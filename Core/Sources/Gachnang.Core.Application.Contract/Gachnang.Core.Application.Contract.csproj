@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <Import Project="../../../Library.props" />
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Gachnang.Core</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="FluentValidation" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+        <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+        <PackageReference Include="Refit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Gachnang.Core.Api.Shared\Gachnang.Core.Api.Shared.csproj" />
+        <ProjectReference Include="..\Gachnang.Core.Domain.Shared\Gachnang.Core.Domain.Shared.csproj" />
+    </ItemGroup>
+</Project>

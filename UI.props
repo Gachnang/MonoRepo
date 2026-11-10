@@ -1,0 +1,17 @@
+﻿<Project>
+    <Import Project="Common.props" />
+    <Import Project="GachnangCoreAnalyzers.props" />
+
+    <PropertyGroup>
+        <!-- GarbageCollection -->
+        <ServerGarbageCollection>false</ServerGarbageCollection>
+        <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    </PropertyGroup>
+
+    <!-- Blazor -->
+    <Target Name="NoWarnOnRazorViewImportedTypeConflicts" BeforeTargets="RazorCoreCompile">
+        <PropertyGroup>
+            <NoWarn>$(NoWarn);0436</NoWarn>
+        </PropertyGroup>
+    </Target>
+</Project>

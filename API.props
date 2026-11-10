@@ -1,0 +1,24 @@
+<Project>
+    <Import Project="Library.props" />
+
+    <!-- Feed each referenced assembly's compiler-generated XML documentation file to source generators as an AdditionalFile -->
+    <Target Name="AddReferencedXmlDocumentation" BeforeTargets="CoreCompile">
+        <ItemGroup>
+            <AdditionalFiles
+                Include="@(ReferencePath->'%(RootDir)%(Directory)%(Filename).xml')"
+                Exclude="@(AdditionalFiles)"
+                Condition="'%(ReferencePath.Extension)' == '.dll' AND
+                Exists('%(ReferencePath.RootDir)%(ReferencePath.Directory)%(ReferencePath.Filename).xml') AND
+                ('%(ReferencePath.ReferenceSourceTarget)' == 'ProjectReference')"
+                KeepMetadata="Identity" />
+        </ItemGroup>
+    </Target>
+
+    <!-- Disable the compile-time OpenAPI XML generator -->
+    <Target Name="DisableCompileTimeOpenApiXmlGenerator" BeforeTargets="CoreCompile">
+        <ItemGroup>
+            <Analyzer
+                Remove="$(PkgMicrosoft_AspNetCore_OpenApi)/analyzers/dotnet/cs/Microsoft.AspNetCore.OpenApi.SourceGenerators.dll" />
+        </ItemGroup>
+    </Target>
+</Project>

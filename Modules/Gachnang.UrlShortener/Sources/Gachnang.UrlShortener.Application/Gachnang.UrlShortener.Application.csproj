@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <Import Project="../../../../\Library.props"/>
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Gachnang.UrlShortener</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Riok.Mapperly"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../../../../Core\Sources\Gachnang.Core.Application\Gachnang.Core.Application.csproj"/>
+        <ProjectReference Include="..\..\..\Gachnang.Auth\Sources\Gachnang.Auth.ApiClient.Public\Gachnang.Auth.ApiClient.Public.csproj"/>
+        <ProjectReference Include="..\Gachnang.UrlShortener.Application.Contract.Private\Gachnang.UrlShortener.Application.Contract.Private.csproj"/>
+        <ProjectReference Include="..\Gachnang.UrlShortener.Domain.Shared.Public\Gachnang.UrlShortener.Domain.Shared.Public.csproj"/>
+        <ProjectReference Include="..\Gachnang.UrlShortener.Domain\Gachnang.UrlShortener.Domain.csproj"/>
+    </ItemGroup>
+</Project>

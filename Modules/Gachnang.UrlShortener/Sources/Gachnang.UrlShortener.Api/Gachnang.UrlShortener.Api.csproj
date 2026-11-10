@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <Import Project="../../../../API.props"/>
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Gachnang.UrlShortener</RootNamespace>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../../../Core/Sources/Gachnang.Core.Api.EndpointGenerator/Gachnang.Core.Api.EndpointGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+        <ProjectReference Include="../../../../Core\Sources\Gachnang.Core.Api\Gachnang.Core.Api.csproj"/>
+        <ProjectReference Include="..\Gachnang.UrlShortener.ApiClient.Private\Gachnang.UrlShortener.ApiClient.Private.csproj"/>
+        <ProjectReference Include="..\Gachnang.UrlShortener.ApiClient.Public\Gachnang.UrlShortener.ApiClient.Public.csproj"/>
+        <ProjectReference Include="..\Gachnang.UrlShortener.Application.Contract.Private\Gachnang.UrlShortener.Application.Contract.Private.csproj"/>
+    </ItemGroup>
+</Project>

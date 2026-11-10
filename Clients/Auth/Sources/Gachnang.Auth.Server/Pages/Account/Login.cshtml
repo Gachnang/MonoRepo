@@ -1,0 +1,160 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Sign In";
+}
+<div class="container-lg">
+    <div class="card p-4">
+        <form asp-antiforgery="true"
+              id="loginForm"
+              method="post">
+            <div class="form-group">
+                <label asp-for="Input.Username"
+                       class="form-label">
+                </label>
+                <input aria-required="true"
+                       asp-for="Input.Username"
+                       autocomplete="username"
+                       class="form-control"
+                       required
+                       type="text"/>
+            </div>
+
+            <div class="form-group mt-4">
+                <label asp-for="Input.Password"
+                       class="form-label">
+                </label>
+                <input aria-required="true"
+                       asp-for="Input.Password"
+                       autocomplete="current-password"
+                       class="form-control"
+                       required
+                       type="password"/>
+            </div>
+
+            <div class="form-group mt-4">
+                <div class="form-check">
+                    <input asp-for="Input.RememberMe"
+                           class="form-check-input"
+                           type="checkbox"/>
+                    <label asp-for="Input.RememberMe"
+                           class="form-check-label">
+                        @Html.DisplayNameFor(m => m.Input.RememberMe)
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group mt-4">
+                @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+                {
+                    @if (Model.LockoutEnd != null && Model.LockoutEnd > DateTime.UtcNow)
+                    {
+                        var lockoutEndUtc = Model.LockoutEnd.Value.ToUniversalTime();
+                        <div class="alert alert-warning">
+                            Your account is locked. Time remaining:
+                            <br/>
+                            <span aria-live="polite"
+                                  data-lockout-end="@lockoutEndUtc.ToString("o")"
+                                  id="lockoutCountdown">
+                            </span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-danger">@Model.ErrorMessage</div>
+                    }
+                }
+                <button class="btn btn-primary"
+                        id="submitBtn"
+                        type="submit">
+                    <span aria-hidden="true"
+                          class="spinner-border spinner-border-sm visually-hidden"
+                          id="submitSpinner"
+                          role="status">
+                    </span>
+                    Sign in
+                </button>
+            </div>
+
+            <div class="container mt-4">
+                <div class="justify-content-between row">
+                    <div class="col-4">
+                        <a asp-page="~/Account/ForgotPassword"
+                           id="forgot-password">
+                            Forgot password
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            // Handles the login form submission: disables the button and shows the spinner.
+            function setupFormSubmission() {
+                var form = document.getElementById('loginForm');
+                var btn = document.getElementById('submitBtn');
+                var spinner = document.getElementById('submitSpinner');
+
+                if (!form || !btn || !spinner) return;
+
+                form.addEventListener('submit', function () {
+                    btn.disabled = true;
+                    spinner.classList.remove('visually-hidden');
+                });
+            }
+
+            // Starts a countdown timer for lockout, updating the UI every second.
+            // countdownEl: HTMLElement to display the countdown
+            // lockoutEnd: Date object (UTC)
+            // btn: HTMLButtonElement to enable/disable
+            var startLockoutCountdown = function (countdownEl, lockoutEnd, btn) {
+                if (!countdownEl || !lockoutEnd || !btn) return;
+
+                function updateCountdown() {
+                    var now = new Date();
+                    var diff = lockoutEnd - now;
+                    if (diff > 0) {
+                        var seconds = Math.floor(diff / 1000) % 60;
+                        var minutes = Math.floor(diff / 60000) % 60;
+                        var hours = Math.floor(diff / 3600000) % 24;
+                        var days = Math.floor(diff / 86400000);
+                        var parts = [];
+                        if (days > 0) parts.push(days + 'd');
+                        if (hours > 0 || days > 0) parts.push(hours + 'h');
+                        if (minutes > 0 || hours > 0 || days > 0) parts.push(minutes + 'm');
+                        parts.push(seconds + 's');
+                        countdownEl.textContent = parts.join(' ');
+                        btn.disabled = true;
+                    } else {
+                        countdownEl.textContent = 'Lockout expired. You may try again.';
+                        clearInterval(timerId);
+                        btn.disabled = false;
+                    }
+                }
+
+                updateCountdown();
+                var timerId = setInterval(updateCountdown, 1000);
+            };
+
+            // Initializes the lockout countdown if present.
+            function setupLockoutCountdown() {
+                var countdown = document.getElementById('lockoutCountdown');
+                var btn = document.getElementById('submitBtn');
+                if (!countdown || !countdown.dataset.lockoutEnd || !btn) return;
+                var lockoutEnd = new Date(countdown.dataset.lockoutEnd);
+                if (isNaN(lockoutEnd.getTime())) return;
+                startLockoutCountdown(countdown, lockoutEnd, btn);
+            }
+
+            // Initialize all features on DOMContentLoaded
+            document.addEventListener('DOMContentLoaded', function () {
+                setupFormSubmission();
+                setupLockoutCountdown();
+            });
+        })();
+    </script>
+}

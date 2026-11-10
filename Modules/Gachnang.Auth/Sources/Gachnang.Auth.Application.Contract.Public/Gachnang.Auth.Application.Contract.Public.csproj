@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <Import Project="../../../../Library.props" />
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Gachnang.Auth</RootNamespace>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../../../Core\Sources\Gachnang.Core.Application.Contract\Gachnang.Core.Application.Contract.csproj" />
+        <ProjectReference Include="..\Gachnang.Auth.Domain.Shared.Public\Gachnang.Auth.Domain.Shared.Public.csproj" />
+    </ItemGroup>
+    <ItemGroup>
+        <Folder Include="AuthPersonalAccessTokens\" />
+    </ItemGroup>
+</Project>

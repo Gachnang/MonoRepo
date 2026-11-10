@@ -1,0 +1,417 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpLogging;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using Microsoft.AspNetCore.Mvc.ApplicationParts;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using NSwag.AspNetCore;
+using Gachnang.Core.Api;
+using Gachnang.Core.Api.Extensions;
+using Gachnang.Core.Common;
+using Gachnang.Core.Extensions;
+using Gachnang.Core.Identity;
+using Gachnang.Core.Localization;
+using Gachnang.Core.Middlewares;
+using Gachnang.Core.OpenApiTransformers;
+using Gachnang.Core.Problems;
+using Gachnang.Core.XmlComments;
+
+namespace Gachnang.Core;
+
+/// <summary>Provides extension methods for <see cref="IServiceCollection" /> to register Gachnang.Core.Api.</summary>
+public static class ServiceRegistrationCoreApi
+{
+    private const string CorsPolicyName = "default";
+
+    /// <summary>Adds the Gachnang.Core.Api services to the specified <see cref="IServiceCollection" />.</summary>
+    /// <param name="serviceCollection">The <see cref="IServiceCollection" /> to add services to.</param>
+    /// <param name="apiAudiences">The current ApiAudience registered in the endpoints.</param>
+    /// <param name="apiVersions">The current ApiVersion registered in the endpoints.</param>
+    /// <param name="applicationParts">
+    ///     List off <see cref="Assembly" />s to add as <see cref="ApplicationPart" />s to the list
+    ///     of <see cref="ApplicationPartManager.ApplicationParts" /> on the <see cref="IMvcBuilder.PartManager" />.
+    /// </param>
+    /// <param name="openApiConfiguration">
+    ///     An <see cref="Action{T}" /> to configure the
+    ///     <see cref="Microsoft.AspNetCore.OpenApi.OpenApiOptions" />.
+    /// </param>
+    /// <returns>The same service collection so that multiple calls can be chained.</returns>
+#pragma warning disable MA0051 // Method is too long, but acceptable for this kind of method
+    public static IServiceCollection AddGachnangCoreApi(
+#pragma warning restore MA0051
+        this IServiceCollection serviceCollection,
+        ApiAudience[]? apiAudiences = null,
+        string[]? apiVersions = null,
+        IEnumerable<Assembly>? applicationParts = null,
+        Action<OpenApiOptions>? openApiConfiguration = null)
+    {
+        // Configuration
+        IConfiguration configuration = serviceCollection.GetConfiguration();
+
+        // application parts
+        if (applicationParts != null)
+        {
+            IMvcBuilder mvcBuilder = serviceCollection.AddControllers().AddControllersAsServices();
+            foreach (Assembly applicationPart in applicationParts)
+            {
+                mvcBuilder.AddApplicationPart(applicationPart);
+            }
+        }
+
+        // OpenApi 
+        serviceCollection.AddOpenApi(configuration, apiAudiences, apiVersions, openApiConfiguration);
+
+        // Prevent duplicate registration of following services
+        if (serviceCollection.TryGetWeakReferenceValue(nameof(AddGachnangCoreApi), out bool alreadyRegistered) &&
+            alreadyRegistered)
+        {
+            return serviceCollection;
+        }
+
+        serviceCollection.SetWeakReferenceValue(nameof(AddGachnangCoreApi), true);
+
+        // OpenApi and API versioning
+        serviceCollection.AddEndpointsApiExplorer();
+
+        // ApiAudience
+        serviceCollection.Configure<RouteOptions>(options =>
+            options.ConstraintMap.Add(ApiConsts.ApiAudienceConstraint, typeof(ApiAudienceConstraint)));
+        serviceCollection.TryAddEnumerable(
+            new[]
+            {
+                ServiceDescriptor.Transient<IApiDescriptionProvider, ApiVersionDescriptionProvider>(),
+                ServiceDescriptor.Transient<IApiDescriptionProvider, ApiAudienceDescriptionProvider>(),
+            });
+
+        // CORS
+        serviceCollection.AddCors(options =>
+        {
+            options.AddPolicy(CorsPolicyName, policy => policy.AllowAnyHeader().AllowAnyMethod().AllowAnyOrigin());
+        });
+
+        // authorization
+        serviceCollection.AddAuthentication();
+        serviceCollection.AddAuthorization();
+
+        // problem details
+        serviceCollection.AddProblemDetails(problemDetailsOptions =>
+            problemDetailsOptions.CustomizeProblemDetails = CustomizeProblemDetails);
+
+        return serviceCollection
+            // dependencies
+            .AddGachnangCoreCommon()
+            .AddGachnangCoreApplicationContract()
+            // middleware
+            .Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor |
+                                           ForwardedHeaders.XForwardedProto |
+                                           ForwardedHeaders.XForwardedHost;
+                options.KnownIPNetworks.Clear();
+                options.KnownProxies.Clear();
+            })
+            .AddHttpLogging(logging =>
+            {
+                logging.LoggingFields = HttpLoggingFields.RequestProperties |
+                                        HttpLoggingFields.RequestQuery |
+                                        HttpLoggingFields.ResponsePropertiesAndHeaders;
+                logging.CombineLogs = false;
+            })
+            .AddSingleton<AuthenticationStateMiddleware>()
+            .AddSingleton<ApiAudienceMiddleware>()
+            // swagger
+            .Configure<OpenApiOption>(configuration.GetSection(nameof(OpenApiOption)))
+            // language
+            .AddLocalization()
+            .AddRequestLocalization(options =>
+            {
+                options
+                    .SetDefaultCulture(LocalizationConsts.DefaultCultureCode)
+                    .AddSupportedCultures(LocalizationConsts.AvailableLanguages)
+                    .AddSupportedUICultures(LocalizationConsts.AvailableLanguages);
+            });
+    }
+
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification =
+            "Single responsibility (configure OpenAPI); each section is a distinct configuration phase necessary for the operation.")]
+    private static IServiceCollection AddOpenApi(
+        this IServiceCollection serviceCollection,
+        IConfiguration configuration,
+        ApiAudience[]? apiAudiences = null,
+        string[]? apiVersions = null,
+        Action<OpenApiOptions>? openApiConfiguration = null)
+    {
+        // schema documentation of the objects the endpoints request and return
+        serviceCollection.TryAddSingleton<XmlCommentSchemaRegistry>();
+
+        IConfigurationSection openApi = configuration.GetSection("OpenApi");
+        OpenApiOption openApiOption = openApi.Get<OpenApiOption>() ?? new OpenApiOption();
+        OpenApiDocumentNameProvider documentNameProvider;
+        if (serviceCollection.TryGet<OpenApiDocumentNameProvider>(out ServiceDescriptor? serviceDescriptor))
+        {
+            documentNameProvider = (OpenApiDocumentNameProvider)serviceDescriptor.ImplementationInstance!;
+
+            // append missing audience and version
+            if (apiVersions != null)
+            {
+                foreach (string apiVersion in apiVersions)
+                {
+                    if (!documentNameProvider.ApiVersions.Contains(apiVersion))
+                    {
+                        documentNameProvider.ApiVersions =
+                            documentNameProvider.ApiVersions.Concat(new[] { apiVersion }).ToArray();
+                    }
+                }
+            }
+
+            if (apiAudiences != null)
+            {
+                foreach (ApiAudience apiAudience in apiAudiences)
+                {
+                    if (!documentNameProvider.ApiAudiences.Contains(apiAudience))
+                    {
+                        documentNameProvider.ApiAudiences =
+                            documentNameProvider.ApiAudiences.Concat(new[] { apiAudience }).ToArray();
+                    }
+                }
+            }
+        }
+        else
+        {
+            documentNameProvider = new(apiAudiences, apiVersions);
+            serviceCollection.AddSingleton(documentNameProvider);
+        }
+
+        foreach ((ApiAudience apiAudience, string apiVersion, string documentName) in documentNameProvider
+                     .GetDocumentNames())
+        {
+            if (serviceCollection.TryGet<IConfigureOptions<OpenApiOptions>>(documentName, out _))
+            {
+                // the version is already registered
+                if (openApiConfiguration != null)
+                {
+                    // Add configuration from caller
+                    serviceCollection.Configure<OpenApiOptions>(documentName, openApiConfiguration.Invoke);
+                }
+
+                continue;
+            }
+
+            // https://learn.microsoft.com/en-gb/aspnet/core/fundamentals/openapi/openapi-comments
+            // The source generator doesn't handle overloads where the documentName parameter isn't a literal string expression.
+            serviceCollection.TryAddSingleton<RequestLocalizationTransformer>();
+            serviceCollection.AddOpenApi(
+                $"{documentName}",
+                options =>
+                {
+                    options
+                        .ApplySecurityScheme()
+                        .ApplyStronglyTypedIds()
+                        .ApplyXmlComments()
+                        .ApplyRequestLocalization()
+                        .ApplyApiAudience(apiAudience)
+                        .ApplyApiVersion(apiVersion);
+
+                    // Clear out the default servers so we can fallback to
+                    // whatever ports have been allocated for the service by Aspire / current environment
+                    options.AddDocumentTransformer((document, _, _) =>
+                    {
+                        document.Servers = [];
+                        return Task.CompletedTask;
+                    });
+
+                    // Add configuration from caller
+                    openApiConfiguration?.Invoke(options);
+                });
+        }
+
+        return serviceCollection;
+    }
+
+
+    private static IApplicationBuilder UseOpenApi(this IApplicationBuilder app)
+    {
+        app.UseEndpoints(endpoints => endpoints.MapOpenApi().CacheOutput());
+
+        return app;
+    }
+
+    /// <summary>Configures the application to use Gachnang.Core.Api.</summary>
+    /// <param name="app">
+    ///     The application builder is used to configure middleware components in the request processing
+    ///     pipeline.
+    /// </param>
+    /// <param name="swaggerUiConfiguration">
+    ///     An <see cref="Action{T}" /> to configure the <see cref="SwaggerUiSettings" /> for
+    ///     the Swagger UI.
+    /// </param>
+#pragma warning disable MA0051 // Method is too long, but acceptable for this kind of method
+    public static IApplicationBuilder UseGachnangCoreApi(
+#pragma warning restore MA0051
+        this IApplicationBuilder app,
+        Action<SwaggerUiSettings>? swaggerUiConfiguration = null)
+    {
+        IOptions<OpenApiOption> openApiOptions = app.ApplicationServices.GetRequiredService<IOptions<OpenApiOption>>();
+        app
+            // middleware / pipeline
+            .UseHttpLogging()
+            .UseHttpsRedirection()
+            .UseCors(CorsPolicyName)
+            .UseRouting()
+            .UseMiddleware<ApiAudienceMiddleware>()
+            .UseForwardedHeaders()
+            // authorization
+            .UseAuthentication()
+            .UseAuthorization()
+            .UseMiddleware<AuthenticationStateMiddleware>()
+            // localization
+            .UseRequestLocalization()
+            // openApi
+            .UseOpenApi()
+            .UseEndpoints(endpoints => endpoints
+                .MapGet(
+                    OpenApiDto.Route,
+                    ([FromServices] OpenApiDocumentNameProvider documentNameProvider) =>
+                    {
+                        // this endpoint is used by the gateway to retrieve infos about documents
+                        return Task.FromResult(
+                            Results.Ok(
+                                documentNameProvider
+                                    .GetDocumentNames()
+                                    .Select(dn => new OpenApiDto
+                                    {
+                                        ApiAudience = dn.ApiAudience.ToStringFast(),
+                                        ApiVersion = dn.ApiVersion,
+                                        DocumentName = dn.DocumentName,
+                                        Url = $"/openapi/{dn.DocumentName}.json",
+                                    })
+                                    .ToList()));
+                    })
+                .ExcludeFromDescription())
+            // swagger
+            .UseSwaggerUi(options =>
+            {
+                options.DocumentPath = "/openapi/{documentName}.json";
+                options.Path = "/swagger";
+
+                options.EnableTryItOut = true;
+                options.WithCredentials = true;
+
+                if (string.IsNullOrEmpty(openApiOptions.Value.OAuth.ClientId))
+                {
+                    // throw new InvalidOperationException("Swagger OAuth Client ID is not configured.");
+                    openApiOptions.Value.OAuth.ClientId = "swagger-ui";
+                }
+
+                if (string.IsNullOrEmpty(openApiOptions.Value.OAuth.ClientSecret))
+                {
+                    // throw new InvalidOperationException("Swagger OAuth Client secret is not configured.");
+                    openApiOptions.Value.OAuth.ClientSecret = "swagger-ui";
+                }
+
+                options.OAuth2Client = new()
+                {
+                    ClientId = openApiOptions.Value.OAuth.ClientId,
+                    ClientSecret = openApiOptions.Value.OAuth.ClientSecret,
+                    AppName = openApiOptions.Value.OAuth.AppName,
+                    UsePkceWithAuthorizationCodeGrant =
+                        openApiOptions.Value.OAuth.UsePkceWithAuthorizationCodeGrant,
+                };
+                options.OAuth2Client.Scopes!.Add(GachnangScopes.OpenId);
+                options.OAuth2Client.Scopes!.Add(GachnangScopes.Profile);
+                options.OAuth2Client.Scopes!.Add(GachnangScopes.Roles);
+
+                options.SwaggerRoutesFactory = (request, _) =>
+                {
+                    OpenApiDocumentNameProvider openApiService = request.HttpContext.RequestServices
+                        .GetRequiredService<OpenApiDocumentNameProvider>();
+
+                    return Task.FromResult(
+                        openApiService
+                            .GetDocumentNames()
+                            .Select(dn => new SwaggerUiRoute(
+                                dn.DocumentName.ToUpperInvariant(),
+                                $"/openapi/{dn.DocumentName}.json")));
+                };
+
+                swaggerUiConfiguration?.Invoke(options);
+            });
+
+        return app;
+    }
+
+    /// <summary>Customizes problem details by adding trace and authentication information to the problem details extensions.</summary>
+    /// <param name="problemDetailsContext">
+    ///     Provides context for the problem details, including HTTP context and extensions to
+    ///     be modified.
+    /// </param>
+    private static void CustomizeProblemDetails(ProblemDetailsContext problemDetailsContext)
+    {
+        // handle ProblemException
+        if (problemDetailsContext.Exception is ProblemException problemException)
+        {
+            // A ProblemException should never be thrown, so the result-pattern is not used right
+            // except for <see cref="ConcurrencyProblem" /> which could be the real error from the data layer.
+            if (problemException.Problem is not ConcurrencyProblem)
+            {
+                ILogger<ProblemDetailsContext>? logger = problemDetailsContext.HttpContext.RequestServices
+                    .GetService<ILogger<ProblemDetailsContext>>();
+
+                logger?.LogWarning(
+                    problemDetailsContext.Exception,
+                    "A ProblemException was thrown which indicates a wrongfully used result-pattern");
+            }
+
+            // we overwrite the ProblemDetails created by the ProblemDetails middleware,
+            // at least take the additional properties from the ProblemDetails created by the middleware, if any
+            IDictionary<string, object?> extensions = problemDetailsContext.ProblemDetails.Extensions;
+
+            problemDetailsContext.ProblemDetails = problemException.Problem.ToProblemDetails();
+
+            foreach (KeyValuePair<string, object?> extension in extensions)
+            {
+                problemException.Problem.Extensions[extension.Key] = extension.Value;
+            }
+
+            // ensure the status code is set correctly
+            problemDetailsContext.HttpContext.Response.StatusCode = problemDetailsContext.ProblemDetails.Status ?? 500;
+        }
+
+        // add trace information
+        IActivityState? activityState = problemDetailsContext.HttpContext.RequestServices.GetService<IActivityState>();
+        if (activityState != null)
+        {
+            problemDetailsContext.ProblemDetails.Extensions["traceId"] = activityState.TraceId;
+            problemDetailsContext.ProblemDetails.Extensions["spanId"] = activityState.SpanId;
+            problemDetailsContext.ProblemDetails.Extensions["parentId"] = activityState.ParentId;
+        }
+
+        // add authentication information
+        IAuthenticationState? authenticationState =
+            problemDetailsContext.HttpContext.RequestServices.GetService<IAuthenticationState>();
+        if (authenticationState != null)
+        {
+            problemDetailsContext.ProblemDetails.Extensions["isAuthenticated"] = authenticationState.IsAuthenticated;
+            if (authenticationState.IsAuthenticated)
+            {
+                problemDetailsContext.ProblemDetails.Extensions["userId"] = authenticationState.UserId;
+                problemDetailsContext.ProblemDetails.Extensions["userName"] = authenticationState.UserName;
+                problemDetailsContext.ProblemDetails.Extensions["tenantId"] = authenticationState.TenantId;
+                problemDetailsContext.ProblemDetails.Extensions["tenantName"] = authenticationState.TenantName;
+            }
+        }
+    }
+}

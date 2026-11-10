@@ -1,0 +1,7 @@
+# Default for everything (Windows-centric repo)
+* text=auto eol=crlf
+
+# Files consumed by Linux tooling must never get a CR
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+*.sh text eol=lf

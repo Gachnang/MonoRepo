@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <Import Project="../../../../API.props"/>
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Gachnang.Auth</RootNamespace>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\Core\Sources\Gachnang.Core.Api\Gachnang.Core.Api.csproj" />
+        <ProjectReference Include="..\..\..\..\Core\Sources\Gachnang.Core.Api.EndpointGenerator\Gachnang.Core.Api.EndpointGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+        <ProjectReference Include="..\Gachnang.Auth.Application.Contract.Private\Gachnang.Auth.Application.Contract.Private.csproj" />
+        <ProjectReference Include="..\Gachnang.Auth.Application\Gachnang.Auth.Application.csproj" />
+    </ItemGroup>
+</Project>

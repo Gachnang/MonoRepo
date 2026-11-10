@@ -1,0 +1,68 @@
+{
+  "include": ["Core/**/*", "Modules/**/*", "Servers/**/*", "Clients/**/*"],
+  "exclude": [
+    "Orchestrations/**/*",
+    "Tools/**/*",
+    "**/TestData/**",
+    "**/*.g.cs",
+    "**/Migrations/*.Designer.cs",
+    "**/*ModelSnapshot.cs"
+  ],
+  "rules": [
+    {
+      "path": "**/*Contract*/**/I*Service*.cs",
+      "rule": "Single HTTP contract shared by client (Refit) and server (EndpointGenerator), defined once in Application.Contracts. Every method returns Result<T, Problem> and ends with CancellationToken cancellationToken = default. Refit route templates must start with ApiConsts.ApiBaseRouteV1 (or V2); [MapApiAudience] is opt-in, so a missing tag exposes the endpoint on every audience route - flag it when the contract is audience specific. Response metadata ([ProducesResponse], [ProducesProblem], [ProducesValidationProblem]) must match what the implementation can actually return. XML doc comments are required, they feed the OpenAPI docs. No implementation code and no state in a contract file.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*.Api/**/*Endpoints.cs",
+      "rule": "Thin transport adapter ([EndpointForRefit<IXxxService>]): HttpContext first, then the bound parameters, call the application service with httpContext.RequestAborted and map the Result with ToOkResult/ToCreatedResult. Authorization, validation, unit of work and business rules belong to the Application layer - flag any logic here beyond calling the service and producing IResult, including DbContext or repository access, hand-rolled problem mapping, try/catch around the service call, and routes that duplicate what the generator derives from the contract.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*Service.cs",
+      "rule": "Application-layer service: per method only authorization (_authenticationState.ValidateRightAsync), DTO validation (validator.ValidateServerAsync, mapped with ToValidationProblem), one unit of work (_unitOfWork.BeginAsync/CommitAsync), the call into a manager or repository, and entity to DTO mapping. Business rules do not belong here - they must live in the Manager so migrators, background workers and other modules cannot bypass them. No LINQ/DbSet queries, no SaveChanges outside the unit of work, no cache writes outside the transaction; exactly one unit of work per scope, so nesting another service's BeginAsync is a defect (call its manager instead). Flows that run without authorization (password reset, e-mail confirmation) must answer an unknown subject with the same problem as a known one.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*Manager.cs",
+      "rule": "Application-layer manager: holds the business logic and reaches data through _unitOfWork repositories, filters, triggers and cache. Must not check auth rights, run DTO validators or call BeginAsync/CommitAsync - the caller owns the transaction; flag any of those here. Invariants of the data (graph consistency, derived rows that must be recomputed, invalidating what just changed in the cache) are enforced here, not in one convenient caller. Operate on domain entities, never on DTOs.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*Repository.cs",
+      "rule": "Persistence-layer data access only: queries and Add/Update/Remove over the module DbContext DbSets. No business rules, no authorization, no DTO mapping, no transaction control (Begin/Commit/SaveChanges is the unit of work's job). Do not add tenant or soft-delete predicates on top of a read - the global query filters already apply them; an unscoped read is opted into by the caller with DatabaseFilters.OwnedByTenant.Disable() / SoftDelete.Disable() inside a method-scoped using.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*DbContext.cs",
+      "rule": "EF mapping configuration: DbSets, entity configuration and the global query filters in CreateFilterExpression (soft delete, tenant, owner). No business logic and no ad-hoc queries. Every new entity that is soft deletable or owned must be covered by the filter expression; do not weaken a filter to satisfy one caller.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*Mapper.cs",
+      "rule": "Pure entity/DTO translation: mapping functions with no I/O, no repository or service dependencies, no side effects and no business decisions. Derived values must come from the input object; anything that needs database state belongs in a manager.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*Validator.cs",
+      "rule": "FluentValidation rules for one DTO: shape and value checks (required, length against XConsts, format, range). Rules that need database state (uniqueness) go in the ValidationRuleSets.Server rule set and call through the service passed via RootContextData, never through a repository or DbContext directly. No authorization, no mutation, no unit of work.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*Dto.cs",
+      "rule": "Client-facing data contract: property declarations mirroring the shared domain interface, plus JSON/validation metadata only - no behavior. XDto carries the Id (auditing where useful); Create and Update DTOs must not expose Id or auditing properties. Keep XDto, XCreateDto and XUpdateDto as separate types even when they are identical today.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/ServiceRegistration*.cs",
+      "rule": "Dependency injection wiring only: service lifetimes, Refit client registration (.AddGachnangCoreRefitClient), endpoint registration (.AddRefitEndpoints). No logic and no state; flag a lifetime that breaks the per-scope unit of work, such as a singleton resolving scoped services.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*.cs",
+      "rule": "Cross-cutting checks for any C# change: no hardcoded secrets or credentials; every mutation reachable from an endpoint is authorized and tenant checked before a caller-supplied id is used as a write target; expected problems are returned as Result<T, Problem>, not thrown; query-filter Disable() calls stay inside a method-scoped using.",
+      "merge_system_rule": true
+    }
+  ]
+}

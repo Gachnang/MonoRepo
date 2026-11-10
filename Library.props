@@ -1,0 +1,29 @@
+﻿<Project>
+    <Import Project="Common.props" />
+    <Import Project="GachnangCoreAnalyzers.props" />
+
+    <PropertyGroup>
+        <NoWarn>$(NoWarn);MA0004;MA0016</NoWarn>
+    </PropertyGroup>
+
+    <!-- Copy local NuGet package XMLs -->
+    <Target Name="_ResolveCopyLocalNuGetPackageXmls" AfterTargets="ResolveReferences">
+        <ItemGroup>
+            <ReferenceCopyLocalPaths
+                Include="@(ReferenceCopyLocalPaths->'%(RootDir)%(Directory)%(Filename).xml')"
+                Condition="'%(ReferenceCopyLocalPaths.NuGetPackageId)' != '' and Exists('%(RootDir)%(Directory)%(Filename).xml')" />
+        </ItemGroup>
+    </Target>
+
+    <!-- Fody => ConfigureAwait(false) -->
+    <ItemGroup>
+        <PackageReference Include="ConfigureAwait.Fody" PrivateAssets="All">
+            <TreatAsUsed>true</TreatAsUsed>
+        </PackageReference>
+        <PackageReference Include="Fody">
+            <PrivateAssets>All</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+            <TreatAsUsed>true</TreatAsUsed>
+        </PackageReference>
+    </ItemGroup>
+</Project>

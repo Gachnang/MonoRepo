@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <Import Project="../../../Library.props"/>
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Gachnang.Core</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Gachnang.Core.Domain.Shared\Gachnang.Core.Domain.Shared.csproj"/>
+        <ProjectReference Include="..\Gachnang.Core.Common\Gachnang.Core.Common.csproj"/>
+    </ItemGroup>
+</Project>

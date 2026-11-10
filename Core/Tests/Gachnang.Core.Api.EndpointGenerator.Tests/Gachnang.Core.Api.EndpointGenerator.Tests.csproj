@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <Import Project="../../../Test.props" />
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Gachnang.Core.Api.EndpointGeneration</RootNamespace>
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+        <NoWarn>$(NoWarn);CA1707</NoWarn>
+        
+    </PropertyGroup>
+
+    <ItemGroup>
+      <Compile Remove="TestData\Expected\IExampleServiceEndpoints.g.cs" />
+      <Compile Remove="TestData\Expected\RefitEndpointRegister.g.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp.SourceGenerators.Testing" />
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp.SourceGenerators.Testing.XUnit" />
+        <PackageReference Include="coverlet.collector">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="Refit" />
+        <PackageReference Include="xunit" />
+        <PackageReference Include="xunit.runner.visualstudio">
+	        <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+	        <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+      <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Include="TestData\Expected\*.cs" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Gachnang.Core.TestFramework\Gachnang.Core.TestFramework.csproj" />
+        <ProjectReference Include="../../Sources/Gachnang.Core.Api/Gachnang.Core.Api.csproj" />
+        <ProjectReference Include="..\..\Sources\Gachnang.Core.ApiClient\Gachnang.Core.ApiClient.csproj" />
+        <ProjectReference Include="..\..\Sources\Gachnang.Core.Api.EndpointGenerator\Gachnang.Core.Api.EndpointGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
+        <ProjectReference Include="..\..\Sources\Gachnang.Core.Persistence\Gachnang.Core.Persistence.csproj" />
+    </ItemGroup>
+
+    <!-- Microsoft's OpenAPI source generator reads our rich XML docs and collides with the custom XmlComment type. -->
+    <Import Project="../../../remove_analyzer.targets" />
+
+    <ItemGroup>
+      <Compile Update="TestData\Expected\*.cs">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Compile>
+      <Compile Update="TestData\Input\*.cs">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Compile>
+    </ItemGroup>
+
+</Project>

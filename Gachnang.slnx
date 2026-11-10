@@ -1,0 +1,113 @@
+<Solution>
+  <Folder Name="/Benchmarks/">
+    <Project Path="Benchmarks/Gachnang.Benchmarks/Gachnang.Benchmarks.csproj" />
+  </Folder>
+  <Folder Name="/Clients/" />
+  <Folder Name="/Clients/Auth/" />
+  <Folder Name="/Clients/Auth/Sources/">
+    <Project Path="Clients/Auth/Sources/Gachnang.Auth.Server/Gachnang.Auth.Server.csproj" />
+  </Folder>
+  <Folder Name="/Clients/Auth/Tests/" />
+  <Folder Name="/Clients/Core/" />
+  <Folder Name="/Clients/Core/Sources/" />
+  <Folder Name="/Clients/Core/Tests/" />
+  <Folder Name="/Clients/Gachnang/" />
+  <Folder Name="/Clients/Gachnang/Sources/" />
+  <Folder Name="/Clients/Gachnang/Tests/" />
+  <Folder Name="/Orchestrations/">
+    <Project Path="Orchestrations/Gachnang.Aspire/Gachnang.Aspire.AppHost/Gachnang.Aspire.AppHost.csproj" />
+    <Project Path="Orchestrations/Gachnang.Aspire/Gachnang.Aspire.ServiceDefaults/Gachnang.Aspire.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/Core/" />
+  <Folder Name="/Core/Sources/">
+    <Project Path="Core/Sources/Gachnang.Core.Analyzers/Gachnang.Core.Analyzers.csproj" />
+    <Project Path="Core/Sources/Gachnang.Core.Api.EndpointGenerator/Gachnang.Core.Api.EndpointGenerator.csproj" Id="72e2699c-3f57-48ad-b326-a2ea780ed781" />
+    <Project Path="Core/Sources/Gachnang.Core.Api.Shared/Gachnang.Core.Api.Shared.csproj" Id="863061f4-cc71-45d5-b062-5df9f4a917b1" />
+    <Project Path="Core/Sources/Gachnang.Core.Api/Gachnang.Core.Api.csproj" />
+    <Project Path="Core/Sources/Gachnang.Core.ApiClient/Gachnang.Core.ApiClient.csproj" />
+    <Project Path="Core/Sources/Gachnang.Core.Application.Contract/Gachnang.Core.Application.Contract.csproj" />
+    <Project Path="Core/Sources/Gachnang.Core.Application/Gachnang.Core.Application.csproj" />
+    <Project Path="Core/Sources/Gachnang.Core.Common/Gachnang.Core.Common.csproj" />
+    <Project Path="Core/Sources/Gachnang.Core.Domain.Shared/Gachnang.Core.Domain.Shared.csproj" />
+    <Project Path="Core/Sources/Gachnang.Core.Domain/Gachnang.Core.Domain.csproj" />
+    <Project Path="Core/Sources/Gachnang.Core.Persistence/Gachnang.Core.Persistence.csproj" />
+    <Project Path="Core/Sources/Gachnang.Core.Shedulers/Gachnang.Core.Shedulers.csproj" />
+  </Folder>
+  <Folder Name="/Core/Tests/">
+    <Project Path="Core/Tests/Gachnang.Core.Analyzers.Tests/Gachnang.Core.Analyzers.Tests.csproj" />
+    <Project Path="Core/Tests/Gachnang.Core.Api.EndpointGenerator.Tests/Gachnang.Core.Api.EndpointGenerator.Tests.csproj" />
+    <Project Path="Core/Tests/Gachnang.Core.Application.Contract.Tests/Gachnang.Core.Application.Contract.Tests.csproj" />
+    <Project Path="Core/Tests/Gachnang.Core.Application.Tests/Gachnang.Core.Application.Tests.csproj" Id="2fd03036-d43a-4eef-b8d1-3c0f099de85b" />
+    <Project Path="Core/Tests/Gachnang.Core.Common.Tests/Gachnang.Core.Common.Tests.csproj" />
+    <Project Path="Core/Tests/Gachnang.Core.Domain.Shared.Tests/Gachnang.Core.Domain.Shared.Tests.csproj" />
+    <Project Path="Core/Tests/Gachnang.Core.Domain.Tests/Gachnang.Core.Domain.Tests.csproj" />
+    <Project Path="Core/Tests/Gachnang.Core.Persistence.Tests/Gachnang.Core.Persistence.Tests.csproj" />
+    <Project Path="Core/Tests/Gachnang.Core.TestFramework/Gachnang.Core.TestFramework.csproj" />
+  </Folder>
+  <Folder Name="/Modules/" />
+  <Folder Name="/Modules/Gachnang.Auth/">
+    <File Path="Modules/Gachnang.Auth/README.md" />
+  </Folder>
+  <Folder Name="/Modules/Gachnang.Auth/Sources/">
+    <Project Path="Modules/Gachnang.Auth/Sources/Gachnang.Auth.Api/Gachnang.Auth.Api.csproj" />
+    <Project Path="Modules/Gachnang.Auth/Sources/Gachnang.Auth.ApiClient.Private/Gachnang.Auth.ApiClient.Private.csproj" />
+    <Project Path="Modules/Gachnang.Auth/Sources/Gachnang.Auth.ApiClient.Public/Gachnang.Auth.ApiClient.Public.csproj" />
+    <Project Path="Modules/Gachnang.Auth/Sources/Gachnang.Auth.Application.Contract.Private/Gachnang.Auth.Application.Contract.Private.csproj" />
+    <Project Path="Modules/Gachnang.Auth/Sources/Gachnang.Auth.Application.Contract.Public/Gachnang.Auth.Application.Contract.Public.csproj" />
+    <Project Path="Modules/Gachnang.Auth/Sources/Gachnang.Auth.Application/Gachnang.Auth.Application.csproj" />
+    <Project Path="Modules/Gachnang.Auth/Sources/Gachnang.Auth.Domain.Shared.Private/Gachnang.Auth.Domain.Shared.Private.csproj" />
+    <Project Path="Modules/Gachnang.Auth/Sources/Gachnang.Auth.Domain.Shared.Public/Gachnang.Auth.Domain.Shared.Public.csproj" />
+    <Project Path="Modules/Gachnang.Auth/Sources/Gachnang.Auth.Domain/Gachnang.Auth.Domain.csproj" />
+    <Project Path="Modules/Gachnang.Auth/Sources/Gachnang.Auth.Migrator/Gachnang.Auth.Migrator.csproj" />
+    <Project Path="Modules/Gachnang.Auth/Sources/Gachnang.Auth.Persistence/Gachnang.Auth.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/Modules/Gachnang.Auth/Tests/">
+    <Project Path="Modules/Gachnang.Auth/Tests/Gachnang.Auth.Api.Tests/Gachnang.Auth.Api.Tests.csproj" />
+    <Project Path="Modules/Gachnang.Auth/Tests/Gachnang.Auth.ApiClient.Tests/Gachnang.Auth.ApiClient.Tests.csproj" />
+    <Project Path="Modules/Gachnang.Auth/Tests/Gachnang.Auth.Application.Tests/Gachnang.Auth.Application.Tests.csproj" />
+    <Project Path="Modules/Gachnang.Auth/Tests/Gachnang.Auth.Persistence.Tests/Gachnang.Auth.Persistence.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Modules/Gachnang.UrlShortener/" />
+  <Folder Name="/Modules/Gachnang.UrlShortener/Sources/">
+    <Project Path="Modules/Gachnang.UrlShortener/Sources/Gachnang.UrlShortener.Api/Gachnang.UrlShortener.Api.csproj" />
+    <Project Path="Modules/Gachnang.UrlShortener/Sources/Gachnang.UrlShortener.ApiClient.Private/Gachnang.UrlShortener.ApiClient.Private.csproj" />
+    <Project Path="Modules/Gachnang.UrlShortener/Sources/Gachnang.UrlShortener.ApiClient.Public/Gachnang.UrlShortener.ApiClient.Public.csproj" />
+    <Project Path="Modules/Gachnang.UrlShortener/Sources/Gachnang.UrlShortener.Application.Contract.Private/Gachnang.UrlShortener.Application.Contract.Private.csproj" />
+    <Project Path="Modules/Gachnang.UrlShortener/Sources/Gachnang.UrlShortener.Application.Contract.Public/Gachnang.UrlShortener.Application.Contract.Public.csproj" />
+    <Project Path="Modules/Gachnang.UrlShortener/Sources/Gachnang.UrlShortener.Application/Gachnang.UrlShortener.Application.csproj" />
+    <Project Path="Modules/Gachnang.UrlShortener/Sources/Gachnang.UrlShortener.Domain.Shared.Public/Gachnang.UrlShortener.Domain.Shared.Public.csproj" />
+    <Project Path="Modules/Gachnang.UrlShortener/Sources/Gachnang.UrlShortener.Domain/Gachnang.UrlShortener.Domain.csproj" />
+    <Project Path="Modules/Gachnang.UrlShortener/Sources/Gachnang.UrlShortener.Persistence/Gachnang.UrlShortener.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/Modules/Gachnang.UrlShortener/Tests/">
+    <Project Path="Modules/Gachnang.UrlShortener/Tests/Gachnang.UrlShortener.Api.Tests/Gachnang.UrlShortener.Api.Tests.csproj" />
+    <Project Path="Modules/Gachnang.UrlShortener/Tests/Gachnang.UrlShortener.ApiClient.Tests/Gachnang.UrlShortener.ApiClient.Tests.csproj" />
+    <Project Path="Modules/Gachnang.UrlShortener/Tests/Gachnang.UrlShortener.Application.Tests/Gachnang.UrlShortener.Application.Tests.csproj" />
+    <Project Path="Modules/Gachnang.UrlShortener/Tests/Gachnang.UrlShortener.Persistence.Tests/Gachnang.UrlShortener.Persistence.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Servers/">
+    <Project Path="Servers/Gachnang.Auth.Migrator.Runner/Gachnang.Auth.Migrator.Runner.csproj" />
+    <Project Path="Servers/Gachnang.Gateway.Server/Gachnang.Gateway.Server.csproj" />
+    <Project Path="Servers/Gachnang.UrlShortener.Server/Gachnang.UrlShortener.Server.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".dockerignore" />
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path=".mcp.json" />
+    <File Path="AGENTS.md" />
+    <File Path="API.props" />
+    <File Path="Common.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="Library.props" />
+    <File Path="LoggerParameterTypes.txt" />
+    <File Path="NuGet.Config" />
+    <File Path="GachnangCoreAnalyzers.props" />
+    <File Path="README.md" />
+    <File Path="Server.props" />
+    <File Path="Test.props" />
+    <File Path="UI.props" />
+  </Folder>
+</Solution>

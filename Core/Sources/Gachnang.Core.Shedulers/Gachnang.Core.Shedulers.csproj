@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <Import Project="../../../Library.props" />
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Gachnang.Core</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Hangfire.Core" />
+        <PackageReference Include="Hangfire.AspNetCore" PrivateAssets="compile" />
+        <PackageReference Include="Hangfire.SqlServer" PrivateAssets="compile" />
+        <PackageReference Include="Microsoft.Data.SqlClient" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Gachnang.Core.Application\Gachnang.Core.Application.csproj" />
+    </ItemGroup>
+</Project>

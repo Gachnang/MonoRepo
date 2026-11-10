@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+    <Import Project="../../../API.props" />
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Gachnang.Core</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Gachnang.Core.Application.Contract\Gachnang.Core.Application.Contract.csproj" />
+        <ProjectReference Include="..\Gachnang.Core.Common\Gachnang.Core.Common.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi">
+            <ExcludeAssets>analyzers</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.OpenApi" />
+        <PackageReference Include="NSwag.AspNetCore" />
+    </ItemGroup>
+
+    <Target Name="DisableCompileTimeOpenApiXmlGenerator" BeforeTargets="CoreCompile">
+        <ItemGroup>
+            <Analyzer
+                Remove="$(PkgMicrosoft_AspNetCore_OpenApi)/analyzers/dotnet/cs/Microsoft.AspNetCore.OpenApi.SourceGenerators.dll" />
+        </ItemGroup>
+    </Target>
+</Project>

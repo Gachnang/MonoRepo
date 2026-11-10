@@ -1,0 +1,59 @@
+# MA0124 - Log parameter type is not valid https://github.com/meziantou/Meziantou.Analyzer/blob/main/docs/Rules/MA0124.md
+# MA0135 - The log parameter has no configured type https://github.com/meziantou/Meziantou.Analyzer/blob/main/docs/Rules/MA0135.md
+# This rules ensures the parameters for Microsoft.Extensions.Logging's logger are of the expected types.
+# You can configure the expected types using this configuration file.
+# This configuration file is like a CSV file with the following columns:
+# ParameterName; FullyQualifiedTypeName
+# You can add multiple types for a parameter by separating them with a semicolon
+# Examples:
+# Name;System.String
+# Count;System.Int32;System.Int64
+# Length;System.Int32;System.Nullable{System.Int32}
+
+# Common types
+CultureCode;System.String
+ValidationErrors;System.String
+
+# Gachnang.Core.Common
+ContextSwitchName;System.String
+ContextValueName;System.String
+ContextValue;System.String
+
+# Gachnang.Core.Persistence
+AttemptCount;System.Int32
+DbContextMigrationsCount;System.Int32
+DbContextTypeName;System.String
+DbContextPendingModelChanges;System.String
+EntityTypeName;System.String
+EntityPrimaryKeyValues;System.Object[];System.Nullable{System.Object[]}
+
+# Gachnang.Gateway
+OpenApiDocumentPaths;System.String
+OpenApiDocumentPath;System.String
+OpenApiDocumentName;System.String
+
+# Gachnang.UrlShortener
+ShortUrlId;System.Int64
+ShortUrlLongUrl;System.String
+
+# Gachnang.Auth
+UserId;System.Guid
+TenantId;System.Guid
+AuthRoleId;System.Guid
+AuthRoleName;System.String
+AuthRoleNameParent;System.String
+AuthRoleNameChild;System.String
+AuthRoleTranslationId;System.Guid
+AuthRightId;System.Guid
+AuthRightName;System.String
+AuthUserTenantId;System.Guid
+AuthMigrationName;System.String
+AuthMigrationCreationTime;System.DateTimeOffset
+PrunedTokenCount;System.Int64
+PrunedAuthorizationCount;System.Int64
+ServiceAccountName;System.String
+AuthApplicationClientId;System.String
+
+# Explicit denylist (without FullyQualifiedTypeName)
+Id;
+Message;

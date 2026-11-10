@@ -1,0 +1,126 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>Gachnang.Core.Benchmarks.ReflectionSave.ReflectionSaveBenchmark-20250317-220942</title>
+
+    <style type="text/css">
+        table {
+            border-collapse: collapse;
+            display: block;
+            overflow: auto;
+            width: 100%;
+        }
+
+        td, th {
+            border: 1px solid #ddd;
+            padding: 6px 13px;
+            text-align: right;
+        }
+
+        tr {
+            background-color: #fff;
+            border-top: 1px solid #ccc;
+        }
+
+        tr:nth-child(even) {
+            background: #f8f8f8;
+        }
+    </style>
+</head>
+<body>
+<pre><code>
+BenchmarkDotNet v0.14.0, Windows 11 (10.0.22631.4460/23H2/2023Update/SunValley3)
+AMD Ryzen 9 5900X, 1 CPU, 24 logical and 12 physical cores
+.NET SDK 9.0.201
+  [Host]                  : .NET 9.0.3 (9.0.325.11113), X64 RyuJIT AVX2
+  ReflectionSaveBenchmark : .NET 9.0.3 (9.0.325.11113), X64 RyuJIT AVX2
+</code></pre>
+<pre><code>Job=ReflectionSaveBenchmark
+</code></pre>
+
+<table>
+    <thead>
+    <tr>
+        <th>Method</th>
+        <th>Count</th>
+        <th>Mean</th>
+        <th>Error</th>
+        <th>StdDev</th>
+        <th>Ratio</th>
+        <th>Gen0</th>
+        <th>Allocated</th>
+        <th>Alloc Ratio</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+        <td>WithReflection</td>
+        <td>1000</td>
+        <td>58.11 &mu;s</td>
+        <td>0.438 &mu;s</td>
+        <td>0.388 &mu;s</td>
+        <td>1.00</td>
+        <td>1.5869</td>
+        <td>27298 B</td>
+        <td>1.00</td>
+    </tr>
+    <tr>
+        <td>WithTypeDict</td>
+        <td>1000</td>
+        <td>15.62 &mu;s</td>
+        <td>0.305 &mu;s</td>
+        <td>0.682 &mu;s</td>
+        <td>0.27</td>
+        <td>0.0305</td>
+        <td>704 B</td>
+        <td>0.03</td>
+    </tr>
+    <tr>
+        <td>WithTypeDictFrozen</td>
+        <td>1000</td>
+        <td>13.75 &mu;s</td>
+        <td>0.267 &mu;s</td>
+        <td>0.274 &mu;s</td>
+        <td>0.24</td>
+        <td>0.0763</td>
+        <td>1496 B</td>
+        <td>0.05</td>
+    </tr>
+    <tr>
+        <td>WithReflection</td>
+        <td>100000</td>
+        <td>5,962.43 &mu;s</td>
+        <td>64.577 &mu;s</td>
+        <td>60.406 &mu;s</td>
+        <td>1.00</td>
+        <td>164.0625</td>
+        <td>2795681 B</td>
+        <td>1.000</td>
+    </tr>
+    <tr>
+        <td>WithTypeDict</td>
+        <td>100000</td>
+        <td>1,706.71 &mu;s</td>
+        <td>7.012 &mu;s</td>
+        <td>5.474 &mu;s</td>
+        <td>0.29</td>
+        <td>-</td>
+        <td>707 B</td>
+        <td>0.000</td>
+    </tr>
+    <tr>
+        <td>WithTypeDictFrozen</td>
+        <td>100000</td>
+        <td>1,768.73 &mu;s</td>
+        <td>6.394 &mu;s</td>
+        <td>5.339 &mu;s</td>
+        <td>0.30</td>
+        <td>-</td>
+        <td>1501 B</td>
+        <td>0.001</td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

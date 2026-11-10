@@ -1,0 +1,12 @@
+﻿<Project>
+    <Import Project="Library.props" />
+
+    <PropertyGroup>
+        <!-- Docker -->
+        <ContainerDevelopmentMode>Fast</ContainerDevelopmentMode>
+
+        <!-- GarbageCollection -->
+        <ServerGarbageCollection>true</ServerGarbageCollection>
+        <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+    </PropertyGroup>
+</Project>

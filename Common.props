@@ -1,0 +1,73 @@
+<Project>
+    <PropertyGroup>
+        <Version>1.0.0</Version>
+        <NoWarn>$(NoWarn);CA1848;IDE0290</NoWarn>
+        <ImplicitUsings>enable</ImplicitUsings>
+
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+
+        <!-- Documentation -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+        <!-- SourceGenerator -->
+        <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+        <DisableRefitSourceGenerator>false</DisableRefitSourceGenerator>
+
+        <!-- Analyzers -->
+        <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
+        <RunAnalyzersDuringLiveAnalysis>true</RunAnalyzersDuringLiveAnalysis>
+        <RunAnalyzers>true</RunAnalyzers>
+        <EnableNETAnalyzers>true</EnableNETAnalyzers>
+        <AnalysisMode>AllEnabledByDefault</AnalysisMode>
+        <AnalysisLevel>latest-Recommended</AnalysisLevel>
+        <MeziantouAnalysisMode>Default</MeziantouAnalysisMode>
+    </PropertyGroup>
+
+    <!-- CI/CD optimazions: Only when release or Azure DevOps (former Team Foundation TF) build -->
+    <PropertyGroup Condition="'$(TF_BUILD)' == 'true' Or '$(Configuration)' == 'Release'">
+        <!-- Deterministic builds: Ensure that the compiler produces identical binary outputs for the same set of inputs -->
+        <Deterministic>true</Deterministic>
+        <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+
+        <!-- Embed source files that are not tracked by the source control manager in the PDB -->
+        <EmbedUntrackedSources>true</EmbedUntrackedSources>
+
+        <!-- Recommended: Embed symbols containing Source Link in the main file (exe/dll) -->
+        <DebugType>embedded</DebugType>
+    </PropertyGroup>
+
+    <!-- Analyzers -->
+    <ItemGroup>
+        <!-- Microsoft -->
+        <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <TreatAsUsed>true</TreatAsUsed>
+        </PackageReference>
+        <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <TreatAsUsed>true</TreatAsUsed>
+        </PackageReference>
+        <!-- Other -->
+        <PackageReference Include="Roslynator.Analyzers">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <TreatAsUsed>true</TreatAsUsed>
+        </PackageReference>
+        <PackageReference Include="SonarAnalyzer.CSharp">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <TreatAsUsed>true</TreatAsUsed>
+        </PackageReference>
+        <PackageReference Include="Meziantou.Analyzer">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <TreatAsUsed>true</TreatAsUsed>
+        </PackageReference>
+        <AdditionalFiles Include="$(MSBuildThisFileDirectory)\LoggerParameterTypes.txt">
+            <Link>$(MSBuildThisFileDirectory)\LoggerParameterTypes.txt</Link>
+        </AdditionalFiles>
+    </ItemGroup>
+</Project>

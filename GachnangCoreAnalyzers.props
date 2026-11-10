@@ -1,0 +1,14 @@
+<Project>
+    <ItemGroup>
+        <ProjectReference
+            Include="$(MSBuildThisFileDirectory)\Core\Sources\Gachnang.Core.Analyzers\Gachnang.Core.Analyzers.csproj"
+            IsAspireProjectResource="false">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+            <TreatAsUsed>true</TreatAsUsed>
+            <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+            <OutputItemType>Analyzer</OutputItemType>
+            <SetTargetFramework>TargetFramework=netstandard2.0</SetTargetFramework>
+        </ProjectReference>
+    </ItemGroup>
+</Project>

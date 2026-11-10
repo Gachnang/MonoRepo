@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+    <Import Project="../../../Library.props" />
+
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <RootNamespace>Gachnang.Core.Api</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Folder Include="Extensions\" />
+    </ItemGroup>
+
+</Project>

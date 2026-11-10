@@ -1,0 +1,22 @@
+{
+  "inherit": false,
+  "version": "0.0-beta",
+  "publicReleaseRefSpec": [
+    "^refs/heads/master$",
+    "^refs/tags/v\\d\u002B\\.\\d\u002B"
+  ],
+  "release": {
+    "tagName": "v{version}",
+    "branchName": "v{version}",
+    "versionIncrement": "minor",
+    "firstUnstableTag": "alpha"
+  },
+  "pathFilters": [
+    ".",
+    "../../../Orchestrations/Gachnang.Aspire/Gachnang.Aspire.ServiceDefaults",
+    "../../Core/Sources/Gachnang.Core.Api",
+    "../../Core/Sources/Gachnang.Core.Application.Contract",
+    "../../Core/Sources/Gachnang.Core.Domain.Shared",
+    "../../Core/Sources/Gachnang.Core.Common"
+  ]
+}

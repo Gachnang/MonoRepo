@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <Import Project="../../../../Library.props" />
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>Gachnang.UrlShortener</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../../../../Core/Sources/Gachnang.Core.ApiClient/Gachnang.Core.ApiClient.csproj" />
+        <ProjectReference Include="..\Gachnang.UrlShortener.Application.Contract.Private\Gachnang.UrlShortener.Application.Contract.Private.csproj" />
+    </ItemGroup>
+</Project>

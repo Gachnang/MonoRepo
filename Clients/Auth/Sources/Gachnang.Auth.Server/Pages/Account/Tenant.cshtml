@@ -1,0 +1,32 @@
+@page
+@using Microsoft.Extensions.Primitives
+@model TenantModel
+@{
+    ViewData["Title"] = "Tenant";
+}
+<div class="container-lg">
+    <div class="card p-4">
+        @if (Model.Tenants.Count > 0)
+        {
+            <p>With which Tenant do you want to log in?</p>
+            <form asp-antiforgery="true"
+                  id="consentForm"
+                  method="post">
+
+                @foreach (var parameter in HttpContext.Request.HasFormContentType ? (IEnumerable<KeyValuePair<string, StringValues>>)HttpContext.Request.Form : HttpContext.Request.Query)
+                {
+                    <input type="hidden" name="@parameter.Key" value="@parameter.Value"/>
+                }
+
+                @foreach (var (tenantId, (userTenant, tenant)) in Model.Tenants)
+                {
+                    <input class="btn btn-lg btn-success" name="@TenantModel.Tenant" type="submit" value="@tenantId" title="@tenant.TenantName"/>
+                }
+            </form>
+        }
+        else
+        {
+            <p>Your account is not assigned to a tenant: Ask your tenant-admin to add your account.</p>
+        }
+    </div>
+</div>

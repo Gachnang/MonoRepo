@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>Gachnang.Benchmarks.DynamicTrigger.DynamicTriggerBenchmark-20251104-132226</title>
+
+    <style type="text/css">
+	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
+	td, th { padding: 6px 13px; border: 1px solid #ddd; text-align: right; }
+	tr { background-color: #fff; border-top: 1px solid #ccc; }
+	tr:nth-child(even) { background: #f8f8f8; }
+</style>
+</head>
+<body>
+<pre><code>
+BenchmarkDotNet v0.15.4, Windows 11 (10.0.26100.6899/24H2/2024Update/HudsonValley)
+Intel Core i9-14900KF 3.20GHz, 1 CPU, 32 logical and 24 physical cores
+.NET SDK 9.0.306
+  [Host]                  : .NET 9.0.10 (9.0.10, 9.0.1025.47515), X64 RyuJIT x86-64-v3 [AttachedDebugger]
+  DynamicTriggerBenchmark : .NET 9.0.10 (9.0.10, 9.0.1025.47515), X64 RyuJIT x86-64-v3
+</code></pre>
+<pre><code>Job=DynamicTriggerBenchmark  
+</code></pre>
+
+<table>
+    <thead>
+    <tr>
+        <th>Method </th><th>Count</th><th>Mean </th><th>Error </th><th>StdDev </th><th>Ratio</th><th>RatioSD</th><th>Allocated</th><th>Alloc Ratio</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+        <td>ContextWithReflection</td><td>10</td><td>186.5 ns</td><td>1.01 ns</td><td>0.95 ns</td><td>1.00</td><td>0.01</td><td>-</td><td>NA</td>
+    </tr>
+    <tr>
+        <td>ContextWithTypeMap</td><td>10</td><td>245.1 ns</td><td>1.65 ns</td><td>1.54 ns</td><td>1.31</td><td>0.01</td><td>-</td><td>NA</td>
+    </tr>
+    <tr>
+        <td>ContextWithTypeMapFrozen</td><td>10</td><td>212.1 ns</td><td>1.06 ns</td><td>0.94 ns</td><td>1.14</td><td>0.01</td><td>-</td><td>NA</td>
+    </tr>
+    <tr>
+        <td>ContextWithTypeMapFrozenEnum</td><td>10</td><td>196.5 ns</td><td>1.35 ns</td><td>1.20 ns</td><td>1.05</td><td>0.01</td><td>-</td><td>NA</td>
+    </tr>
+    <tr>
+        <td>ContextWithReflection</td><td>1000</td><td>21,942.1 ns</td><td>230.25 ns</td><td>215.38 ns</td><td>1.00</td><td>0.01</td><td>-</td><td>NA</td>
+    </tr>
+    <tr>
+        <td>ContextWithTypeMap</td><td>1000</td><td>33,626.2 ns</td><td>256.25 ns</td><td>239.70 ns</td><td>1.53</td><td>0.02</td><td>-</td><td>NA</td>
+    </tr>
+    <tr>
+        <td>ContextWithTypeMapFrozen</td><td>1000</td><td>26,795.6 ns</td><td>244.31 ns</td><td>190.74 ns</td><td>1.22</td><td>0.01</td><td>-</td><td>NA</td>
+    </tr>
+    <tr>
+        <td>ContextWithTypeMapFrozenEnum</td><td>1000</td><td>23,886.8 ns</td><td>130.55 ns</td><td>122.11 ns</td><td>1.09</td><td>0.01</td><td>-</td><td>NA</td>
+    </tr>
+    <tr>
+        <td>ContextWithReflection</td><td>1000000</td><td>30,447,303.1 ns</td><td>488,890.35 ns</td><td>457,308.33 ns</td><td>1.00</td><td>0.02</td><td>-</td><td>NA</td>
+    </tr>
+    <tr>
+        <td>ContextWithTypeMap</td><td>1000000</td><td>37,817,560.5 ns</td><td>489,212.84 ns</td><td>457,609.99 ns</td><td>1.24</td><td>0.02</td><td>-</td><td>NA</td>
+    </tr>
+    <tr>
+        <td>ContextWithTypeMapFrozen</td><td>1000000</td><td>32,830,005.4 ns</td><td>475,195.77 ns</td><td>444,498.42 ns</td><td>1.08</td><td>0.02</td><td>-</td><td>NA</td>
+    </tr>
+    <tr>
+        <td>ContextWithTypeMapFrozenEnum</td><td>1000000</td><td>31,546,625.0 ns</td><td>393,901.54 ns</td><td>368,455.74 ns</td><td>1.04</td><td>0.02</td><td>-</td><td>NA</td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

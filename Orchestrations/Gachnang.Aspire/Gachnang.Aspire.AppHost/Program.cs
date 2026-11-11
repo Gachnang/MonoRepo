@@ -122,10 +122,6 @@ IResourceBuilder<ParameterResource> serviceAccountAuthMigratorEmail =
 IResourceBuilder<ParameterResource> serviceAccountAuthMigratorPassword =
     builder.AddParameter("ServiceAccountAuthMigratorPassword", true);
 
-IResourceBuilder<ParameterResource> serviceAccountLegacyEmail = builder.AddParameter("ServiceAccountLegacyEmail", true);
-IResourceBuilder<ParameterResource> serviceAccountLegacyPassword =
-    builder.AddParameter("ServiceAccountLegacyPassword", true);
-
 // -> Helper RedirectUris for Swagger client
 ReferenceExpression.ExpressionInterpolatedStringHandler GetSwaggerClientRedirectUris()
 {
@@ -163,12 +159,7 @@ builder
     .WithEnvironment("AuthMigratorOptions__ServiceAccountAuthMigratorName", serviceAccountAuthMigratorEmail)
     .WithEnvironment("AuthMigratorOptions__ServiceAccounts__0__ServiceAccountName", serviceAccountAuthMigratorEmail)
     .WithEnvironment("AuthMigratorOptions__ServiceAccounts__0__ServiceAccountEmail", serviceAccountAuthMigratorEmail)
-    .WithEnvironment(
-        "AuthMigratorOptions__ServiceAccounts__0__ServiceAccountPassword",
-        serviceAccountAuthMigratorPassword)
-    .WithEnvironment("AuthMigratorOptions__ServiceAccounts__1__ServiceAccountName", serviceAccountLegacyEmail)
-    .WithEnvironment("AuthMigratorOptions__ServiceAccounts__1__ServiceAccountEmail", serviceAccountLegacyEmail)
-    .WithEnvironment("AuthMigratorOptions__ServiceAccounts__1__ServiceAccountPassword", serviceAccountLegacyPassword)
+    .WithEnvironment("AuthMigratorOptions__ServiceAccounts__0__ServiceAccountPassword", serviceAccountAuthMigratorPassword)
     .WithEnvironment("AuthMigratorOptions__Clients__0__DisplayName", "Swagger UI")
     .WithEnvironment("AuthMigratorOptions__Clients__0__ClientId", swaggerOAuthClientId)
     .WithEnvironment("AuthMigratorOptions__Clients__0__ClientSecret", swaggerOAuthClientSecret)

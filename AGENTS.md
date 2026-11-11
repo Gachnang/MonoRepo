@@ -8,6 +8,7 @@
 ## Project overview and structure
 
 This project is a mono-repository containing a modular solution. While the backend is a modular monolith with infastructure-services like gateways, the clients are treated as own services with different audience and use-cases.
+It uses Aspire to orchestrate the different services and clients, so startup project is "./Orchestrations/Gachnang.Aspire/Gachnang.Aspire.AppHost/Gachnang.Aspire.AppHost.csproj".
 
 ## Folders
 

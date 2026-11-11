@@ -1,127 +1,131 @@
 <Project>
-  <PropertyGroup>
-    <!-- Enable central package management, https://learn.microsoft.com/en-us/nuget/consume-packages/Central-Package-Management -->
-    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
-    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-  </PropertyGroup>
-  <ItemGroup>
-    <!-- Common.props -->
-    <PackageVersion Include="Aspire.Hosting.Redis" Version="13.5.4" />
-    <PackageVersion Include="Microsoft.AspNetCore.Http.Abstractions" Version="2.3.12" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Abstractions" Version="2.3.12" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.12" />
-    <!-- 1.1.2: the *.Testing.XUnit packages pin Microsoft.CodeAnalysis.Analyzer.Testing (= 1.1.2) exactly -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.SourceGenerators.Testing" Version="1.1.2" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.SourceGenerators.Testing.XUnit" Version="1.1.2" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.0.400" />
-    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.11" />
-    <!-- 2.x only: Microsoft.AspNetCore.OpenApi 10.0.11 requires Microsoft.OpenApi >= 2.7.5 && < 3.0.0 -->
-    <PackageVersion Include="Microsoft.OpenApi" Version="2.12.2" />
-    <PackageVersion Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.23.0" />
-    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.7.23" />
-    <PackageVersion Include="Refit" Version="15.2.0" />
-    <PackageVersion Include="Refit.HttpClientFactory" Version="15.2.0" />
-    <PackageVersion Include="Roslynator.Analyzers" Version="5.0.0" />
-    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.33.0.1635" />
-    <PackageVersion Include="Meziantou.Analyzer" Version="3.0.192" />
-    <!-- Library.props -->
-    <PackageVersion Include="Fody" Version="6.9.3" />
-    <PackageVersion Include="ConfigureAwait.Fody" Version="3.4.1" />
-    <!-- Analyzers-->
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis" Version="5.9.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzer.Testing" Version="1.1.2" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
-    <!-- Analyzer testing - provides CSharpAnalyzerTest and related base classes -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing.XUnit" Version="1.1.2" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.Testing.Verifiers.xUnit" Version="1.1.2" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.9.0" />
-    <!-- Transitive pin: EF Core Design pulls Workspaces.MSBuild 5.0.0, which conflicted (NU1608) with the 5.9.0 Workspaces.Common above -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.9.0" />
-    <PackageVersion Include="System.Reflection.Metadata" Version="10.0.11" />
-    <!-- Tests -->
-    <PackageVersion Include="coverlet.collector" Version="10.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.9.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.9.0" />
-    <!-- Testing -->
-    <PackageVersion Include="xunit" Version="2.9.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.11" />
-    <PackageVersion Include="NSubstitute" Version="6.2.0" />
-    <PackageVersion Include="Testcontainers" Version="4.16.0" />
-    <PackageVersion Include="Testcontainers.MsSql" Version="4.16.0" />
-    <!-- Common -->
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.Extensions.Localization.Abstractions" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.Extensions.ObjectPool" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.11" />
-    <PackageVersion Include="StronglyTypedId" Version="1.0.0-beta08" />
-    <!-- Persistence -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.11" />
-    <!-- Application.Contract -->
-    <PackageVersion Include="FluentValidation" Version="12.1.1" />
-    <!-- Api -->
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.11" />
-    <PackageReference Update="Microsoft.AspNetCore.OpenApi">
-      <!-- Deactivate Source-Generator/Analyzers because they don't work with multiple Apis / Multiple files which should get generated -->
-      <ExcludeAssets>analyzers</ExcludeAssets>
-    </PackageReference>
-    <PackageVersion Include="NSwag.AspNetCore" Version="14.7.1" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="2.17.2" />
-    <!-- Application -->
-    <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="10.9.0" />
-    <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
-    <!-- Aspire -->
-    <PackageVersion Include="Aspire.Hosting.Garnet" Version="13.5.3" />
-    <PackageVersion Include="Aspire.Hosting.SqlServer" Version="13.5.4" />
-    <PackageVersion Include="Aspire.Hosting.Docker" Version="13.5.4" />
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="13.5.3" />
-    <PackageVersion Include="Aspire.StackExchange.Redis.DistributedCaching" Version="13.5.4" />
-    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.9.0" />
-    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.9.0" />
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.18.0" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.18.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.18.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.EntityFrameworkCore" Version="1.18.0-beta.1" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.18.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Process" Version="1.18.0-rc.1" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.18.0" />
-    <!-- Benchmarks -->
-    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
-    <!-- Hangfire -->
-    <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
-    <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
-    <PackageVersion Include="Hangfire.SqlServer" Version="1.8.25" />
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.0.2" />
-    <!-- Gachnang.Auth -->
-    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.11" />
-    <PackageVersion Include="Microsoft.Extensions.Identity.Stores" Version="10.0.11" />
-    <PackageVersion Include="OpenIddict.AspNetCore" Version="7.6.1" />
-    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.6.1" />
-    <PackageVersion Include="OpenIddict.EntityFrameworkCore.Models" Version="7.6.1" />
-    <!-- Gachnang.Gateway -->
-    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery.Yarp" Version="10.9.0" />
-    <PackageVersion Include="Microsoft.OpenApi.YamlReader" Version="2.12.2" />
-    <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
-    <!-- Clients -->
-    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.11" />
-    <!-- Security pins: transitives promoted by CentralPackageTransitivePinningEnabled to clear NU1903 advisories -->
-    <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.11" />
-    <PackageVersion Include="SSH.NET" Version="2026.0.0" />
-    <!-- Hangfire.Core still asks for Newtonsoft.Json 11.0.1 (GHSA-5crp-9r3c-p9vr) -->
-    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
-  </ItemGroup>
+    <PropertyGroup>
+        <!-- Enable central package management, https://learn.microsoft.com/en-us/nuget/consume-packages/Central-Package-Management -->
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+        <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
+        <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+    </PropertyGroup>
+    <ItemGroup>
+        <!-- Common.props -->
+        <PackageVersion Include="Aspire.Hosting.Redis" Version="13.6.5" />
+        <PackageVersion Include="Microsoft.AspNetCore.Http.Abstractions" Version="2.3.14" />
+        <PackageVersion Include="Microsoft.AspNetCore.Mvc.Abstractions" Version="2.3.14" />
+        <PackageVersion Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.14" />
+        <!-- 1.1.2: the *.Testing.XUnit packages pin Microsoft.CodeAnalysis.Analyzer.Testing (= 1.1.2) exactly -->
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.SourceGenerators.Testing" Version="1.1.2" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.SourceGenerators.Testing.XUnit" Version="1.1.2" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.100" />
+        <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="10.0.15" />
+        <!-- 2.x only: Microsoft.AspNetCore.OpenApi 10.0.15 requires Microsoft.OpenApi >= 2.7.5 && < 3.0.0 -->
+        <PackageVersion Include="Microsoft.OpenApi" Version="2.13.0" />
+        <PackageVersion Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.23.0" />
+        <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
+        <PackageVersion Include="Refit" Version="16.4.0" />
+        <PackageVersion Include="Refit.HttpClientFactory" Version="16.4.0" />
+        <PackageVersion Include="Roslynator.Analyzers" Version="5.0.1" />
+        <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.36.0.15337" />
+        <PackageVersion Include="Meziantou.Analyzer" Version="3.0.325" />
+        <!-- Library.props -->
+        <PackageVersion Include="Fody" Version="6.9.3" />
+        <PackageVersion Include="ConfigureAwait.Fody" Version="3.4.1" />
+        <!-- Analyzers-->
+        <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis" Version="5.9.0" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.Analyzer.Testing" Version="1.1.2" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
+        <!-- Analyzer testing - provides CSharpAnalyzerTest and related base classes -->
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing.XUnit" Version="1.1.2" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.Testing.Verifiers.xUnit" Version="1.1.2" />
+        <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.9.0" />
+        <!-- Transitive pin: EF Core Design pulls Workspaces.MSBuild 5.0.0, which conflicted (NU1608) with the 5.9.0 Workspaces.Common above -->
+        <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.9.0" />
+        <PackageVersion Include="System.Reflection.Metadata" Version="10.0.15" />
+        <!-- Tests -->
+        <PackageVersion Include="coverlet.collector" Version="10.1.0" />
+        <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.0" />
+        <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+        <!-- Testing -->
+        <PackageVersion Include="xunit" Version="2.9.3" />
+        <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
+        <PackageVersion Include="NSubstitute" Version="6.2.0" />
+        <PackageVersion Include="Testcontainers" Version="4.16.0" />
+        <PackageVersion Include="Testcontainers.MsSql" Version="4.16.0" />
+        <!-- Common -->
+        <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.Localization.Abstractions" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.ObjectPool" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
+        <PackageVersion Include="StronglyTypedId" Version="1.0.0-beta08" />
+        <!-- Persistence -->
+        <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
+        <!-- Application.Contract -->
+        <PackageVersion Include="FluentValidation" Version="12.2.0" />
+        <!-- Api -->
+        <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+        <PackageReference Update="Microsoft.AspNetCore.OpenApi">
+            <!-- Deactivate Source-Generator/Analyzers because they don't work with multiple Apis / Multiple files which should get generated -->
+            <ExcludeAssets>analyzers</ExcludeAssets>
+        </PackageReference>
+        <PackageVersion Include="NSwag.AspNetCore" Version="14.7.1" />
+        <PackageVersion Include="Scalar.AspNetCore" Version="2.20.0" />
+        <!-- Application -->
+        <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="10.11.0" />
+        <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
+        <!-- Aspire -->
+        <PackageVersion Include="Aspire.Hosting.Garnet" Version="13.6.5" />
+        <PackageVersion Include="Aspire.Hosting.SqlServer" Version="13.6.5" />
+        <PackageVersion Include="Aspire.Hosting.Docker" Version="13.6.5" />
+        <PackageVersion Include="Aspire.Hosting.Testing" Version="13.6.5" />
+        <PackageVersion Include="Aspire.StackExchange.Redis.DistributedCaching" Version="13.6.5" />
+        <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.0" />
+        <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.11.0" />
+        <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+        <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+        <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+        <PackageVersion Include="OpenTelemetry.Instrumentation.EntityFrameworkCore" Version="1.21.0-beta.1" />
+        <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
+        <PackageVersion Include="OpenTelemetry.Instrumentation.Process" Version="1.21.0-rc.1" />
+        <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
+        <!-- Benchmarks -->
+        <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+        <!-- Hangfire -->
+        <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
+        <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
+        <PackageVersion Include="Hangfire.SqlServer" Version="1.8.25" />
+        <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.1" />
+        <!-- Gachnang.Auth -->
+        <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
+        <PackageVersion Include="Microsoft.Extensions.Identity.Stores" Version="10.0.15" />
+        <PackageVersion Include="OpenIddict.AspNetCore" Version="7.8.0" />
+        <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.8.0" />
+        <PackageVersion Include="OpenIddict.EntityFrameworkCore.Models" Version="7.8.0" />
+        <!-- Gachnang.Gateway -->
+        <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery.Yarp" Version="10.11.0" />
+        <PackageVersion Include="Microsoft.OpenApi.YamlReader" Version="2.13.0" />
+        <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
+        <!-- Clients -->
+        <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.15" />
+        <!-- Security pins: transitives promoted by CentralPackageTransitivePinningEnabled to clear NU1903 advisories -->
+        <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.15" />
+        <!-- Microsoft.Data.SqlClient 7.1.1 asks for System.Security.Cryptography.Pkcs 9.0.18 (GHSA-846f-f764-76mx, GHSA-2fmv-rv2c-59x7) -->
+        <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+        <!-- Nuke.Common asks for NuGet.Packaging 6.12.1 (GHSA-g4vj-cjjj-v7hg) -->
+        <PackageVersion Include="NuGet.Packaging" Version="6.12.5" />
+        <PackageVersion Include="SSH.NET" Version="2026.0.0" />
+        <!-- Hangfire.Core still asks for Newtonsoft.Json 11.0.1 (GHSA-5crp-9r3c-p9vr) -->
+        <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+    </ItemGroup>
 </Project>

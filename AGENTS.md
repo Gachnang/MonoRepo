@@ -1,464 +1,81 @@
 # AGENTS.md
 
+Instructions for AI agents working in this repository. Humans start in [README.md](README.md).
+
+## Requirement keywords
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and
+"OPTIONAL" in this document are to be interpreted as described below:
+
+- **MUST**, **REQUIRED**, **SHALL**: the definition is an absolute requirement of the specification.
+- **MUST NOT**, **SHALL NOT**: the definition is an absolute prohibition of the specification.
+- **SHOULD**, **RECOMMENDED**: there may exist valid reasons in particular circumstances to ignore a particular item,
+  but the full implications must be understood and carefully weighed before choosing a different course.
+- **SHOULD NOT**, **NOT RECOMMENDED**: there may exist valid reasons in particular circumstances when the particular
+  behavior is acceptable or even useful, but the full implications should be understood and the case carefully weighed
+  before implementing any behavior described with this label.
+- **MAY**, **OPTIONAL**: the item is truly optional.
+
+These meanings apply to every document in this repository, including [CODE-STYLE.md](CODE-STYLE.md) and
+[CONVENTION.md](CONVENTION.md).
+
 ## Common
 
 - Brevity is good. This applies to code, comments and commit messages. Don't write a novel.
 - Don't read or edit files outside of current solution-directory unless asked.
 
-## Project overview and structure
+## Project structure
 
-This project is a mono-repository containing a modular solution. While the backend is a modular monolith with infastructure-services like gateways, the clients are treated as own services with different audience and use-cases.
-It uses Aspire to orchestrate the different services and clients, so startup project is "./Orchestrations/Gachnang.Aspire/Gachnang.Aspire.AppHost/Gachnang.Aspire.AppHost.csproj".
+Mono-repository, modular solution. `Core/` is the own framework and holds no business logic, `Modules/` holds one folder
+per domain, `Servers/` the backend applications, `Clients/` the frontend applications, `Orchestrations/` the Aspire
+startup. The full overview, the folder map and the documentation index are in [README.md](README.md).
 
-## Folders
+## Read before you act
 
-- `Benchmarks/` - benchmarks used to verify the performance and code decisions programmatically
-- `Clients/` - the clients running as the frontend. Each folder inside represent a own client with own audience and use-cases. The clients are running servers.
-  -  `Clients/{ClientName}/Sources/` - contains the source code for the client
-  -  `Clients/{ClientName}/Tests/` - contains the tests of the source code for the client
-- `Core/` - core application code, contains the own framework on which the other modules based on. It will not contain any businesslogic
-  - `Core/Sources/` - contains the source code for the core
-  - `Core/Tests/` - contains the tests of the source code for the core
-- `Modules/` - contains the modules, each folder inside represent separate domain
-  -  `Modules/{ModuleName}/Sources/` - contains the source code for the module
-  -  `Modules/{ModuleName}/Tests/` - contains the tests of the source code for the module
-- `Orchestrations/` - Aspire project which orchestrates the whole project
-- `Servers/` - the servers running as the backend. Each folder inside represent a own server-application running separatly
+| Task | Requirement |
+| --- | --- |
+| Write, change or refactor any code | MUST read [CODE-STYLE.md](CODE-STYLE.md) and [CONVENTION.md](CONVENTION.md) first |
+| Review code, self-review your diff, or open a PR | MUST read [.opencodereview/rule.json](.opencodereview/rule.json) - the same conventions as per-file-pattern review rules |
+| Work inside a project or module | MUST read its `README.md` |
+| Only consume a project as a dependency | MAY read its `README.md` |
 
-## Structures
+A `README.md` that contains nothing but `TODO` documents nothing yet - the rules you need are in
+[CONVENTION.md](CONVENTION.md) and [CODE-STYLE.md](CODE-STYLE.md).
 
-The core and each module has multiple Layers.
-TODO: This section is current work in progress, ignore it for now.
+### Root documentation
 
-## Code style
+- [README.md](README.md) - project overview, folder map, documentation index
+- [CODE-STYLE.md](CODE-STYLE.md) - formatter and linter, build and test commands, XML documentation comment rules
+- [CONVENTION.md](CONVENTION.md) - layers, Result-Pattern, Service versus Manager, Endpoints (Refit &
+  EndpointGenerator), Unit of Work, query filters, domain objects and DTO rules
+- [.opencodereview/rule.json](.opencodereview/rule.json) - mechanical review rules per file pattern
 
-- Formatter: `jb cleanupcode`, Linter: `jb inspectcode`. Run them; do not hand-format.
-  - If the Formatter or Linter tool is not found, inform user to read "https://www.jetbrains.com/help/resharper/ReSharper_Command_Line_Tools.html#install-and-use-resharper-command-line-tools-as-net-core-tools" and install the required  ReSharper Command Line Tools with `dotnet tool install -g JetBrains.ReSharper.GlobalTools`.
-  - `jb inspectcode|cleanupcode --help` for help
-  - To find code issues in a solution, run `jb inspectcode Gachnang.slnx -o=<PathToOutputFile>`
-  - To find code issues in a project, run `jb inspectcode <PathToProjectFile> -o=<PathToOutputFile>`
-  - To reformat code and fix code style in a solution, run `jb cleanupcode Gachnang.slnx`
-  - To reformat code and fix code style in specific files, run `jb cleanupcode <PathToFile1> <PathToFile2> <PathToFile3>`
-  - Make sure to call them from solution-root-path so it finds `.editorconfig`
-- Follow the patterns already in neighboring files.
-- Do not add comments that restate the code.
-- Do not reformat code you are not otherwise changing.
+### Module and project documentation
 
-### Build and test
-
-- Build from the repository root: `dotnet build Gachnang.slnx -m:2`; a single project with `dotnet build <PathToProject.csproj>`.
-- Tests: `dotnet test Gachnang.slnx --no-build`.
-- `error CS2012 ... being used by another process` is a stale MSBuild/Roslyn server holding an output dll, not a code error: run `dotnet build-server shutdown` before investigating it.
-
-### XML documentation comments
-
-`GenerateDocumentationFile` is enabled for every project (`Common.props`), so a missing comment on a publicly visible member is a `CS1591` warning. On service interfaces the comments are also product documentation: `Gachnang.Core.Api.EndpointGenerator` reads them into the OpenAPI documents, so an undocumented contract means an empty Swagger description.
-
-#### Who needs a comment
-
-- Every type and member that can raise `CS1591` (public/protected) must carry one, in source **and** test projects. A change never leaves a new `CS1591` behind.
-- `internal`/`private`: recommended where the code is not self-explaining (complex logic, hidden side effect, non-obvious return), skipped for small obvious members - a comment that goes stale costs more than none.
-- Exempt: `**.g.cs` and `**/Migrations/*.cs`, plus any file with an `<auto-generated/>` header (`dotnet_diagnostic.cs1591.severity = none` in `.editorconfig`).
-
-#### Summary wording
-
-One sentence ending with a period. A type summary starts with a third-person verb naming the role of the declaration; a member summary uses a verb for methods (`Gets`, `Creates`, `Updates`) and a noun phrase for properties, fields and constants (`The unique identifier ...`):
-
-| Declaration | Starts with | Example |
-| --- | --- | --- |
-| Interface / abstract contract | `Defines` | `<summary>Defines a service for managing authentication roles.</summary>` |
-| Implementation of a contract | `Implements` + what is specific here | `<summary>Implements a repository for managing user-tenant associations in the authentication and authorization system.</summary>` |
-| Data/model type (DTO, entity, enum, request, options) | `Represents` or `Defines` | `<summary>Represents the state of the unit of work.</summary>` |
-| Static helper / extension holder | `Provides` | `<summary>Provides extension methods for <see cref="IQueryable{T}" />.</summary>` |
-| Test class | `Tests` + scenario | `<summary>Tests that a deleted right name can be reused.</summary>` |
-
-- An implementation summary must differ from the contract it realises: say what it implements and what sets this type apart (layer, audience, extra guarantees such as caching or tenant scoping). `Implements the interface.` or a copy of the interface text is not allowed.
-- Never describe accessor mechanics: no "Gets or sets ...", no "Returns the ..." on a property or constant. State what the value means: `<summary>The unique identifier of the role to update.</summary>`.
-- Never restate the name ("The id property."). If nothing beyond the name can be said, the member needs no comment.
-- Never describe "asynchronously" or "synchronously" - the signature already says it.
-
-#### Members that implement or override
-
-Document once on the contract (interface or base type) and inherit on the implementation:
-
-```csharp
-/// <inheritdoc />
-public async Task<Result<AuthRoleDto, Problem>> UpdateAuthRoleAsync(
-    AuthRoleId authRoleId,
-    AuthRoleUpdateDto authRoleUpdateDto,
-    CancellationToken cancellationToken = default)
-```
-
-- `<inheritdoc />` self-closing with space. Point it somewhere else only when the source is not an implemented member: `<inheritdoc cref="IAuthRole.Name" />`.
-- Applies to implicit and explicit interface implementations, overrides of documented base members, and DTO/entity properties whose documentation lives on the shared interface (`IEntity<TId>.Id`, `IHasCreationTime.CreationTime`).
-- Behaviour the contract does not state goes into an added `<remarks>`, never into a rewritten summary - copied text drifts away from the contract.
-
-#### Constructors
-
-```csharp
-/// <summary>Initializes a new instance of the <see cref="AuthRoleService" /> class.</summary>
-/// <param name="authenticationState">The authentication state used to validate access rights.</param>
-/// <param name="unitOfWork">The unit of work that commits the role changes.</param>
-```
-
-Fixed wording, exactly as above - no per-class variations. One `<param>` per parameter in declaration order, describing what the dependency is used for, not its type.
-
-#### Parameters
-
-- Every parameter gets a `<param name="...">` in declaration order; empty or name-restating params are not allowed.
-- `CancellationToken` always reads exactly: `<param name="cancellationToken">The token to monitor for cancellation requests.</param>`
-- Refer to siblings and types with `<paramref name="authRoleId" />` / `<see cref="AuthRoleTranslationDto" />` instead of repeating them in prose.
-
-#### Returns
-
-Only where the signature does not already say it: `bool`, `out`/`ref`, tuples, fluent `this` returns, collections whose ordering/paging/nullability matters, and any member whose success/failure semantics need explaining.
-Plain service methods returning the obvious DTO should not omit `<returns>`.
-
-- Never "A task representing the asynchronous operation." - say what the task produces: `<returns>The <see cref="AuthRoleDto" /> of the updated role.</returns>`
-- `Result<T, Problem>`, when documented, uses this form:
-
-```csharp
-/// <returns>
-///     A <see cref="Result{TSuccess, TFailure}" /> containing the deleted <see cref="AuthRoleTranslationDto" /> on
-///     success, or a <see cref="Problem" /> describing the error on failure.
-/// </returns>
-```
-
-- `bool` names both cases: `<returns><see langword="true"/> if a role with the given name exists; otherwise <see langword="false"/>.</returns>`
-
-#### Other tags
-
-- `<remarks>` holds what the summary cannot: state transitions, invariants, why the type exists, privacy behaviour of an endpoint.
-- `<example>` on non-obvious public API - format strings, validation context setup. Escape markup (`&lt;`).
-- `<exception>` only for exceptions actually thrown. Expected failures are a `Problem`, not an exception, so service methods describe problems instead.
-- No `<value>` tag: property meaning belongs in `<summary>`.
-- Never leave a tag empty (`<summary></summary>`): it silences `CS1591` while documenting nothing, which is worse than the warning.
-- Use `<see cref="ClassMethodOrType" />` when mentioning other classes, methods or types. Fix found `CS1574` "unresolved crefs".
-- Use `<see langword="true" />` when mentioning langword like "null", "true" and "false". Otherwise `<c>..</c>` for codeparts.
+| Project | What it answers |
+| --- | --- |
+| [Gachnang.Auth](Modules/Gachnang.Auth/README.md) | RBAC model, tables and relationships, open backlog of the auth module |
+| [Gachnang.UrlShortener](Modules/Gachnang.UrlShortener/README.md) | TODO |
+| [Gachnang.Core.Analyzers](Core/Sources/Gachnang.Core.Analyzers/README.md) | Why each analyzer rule (GA001001, GA001002, GA003001, GA004001) exists |
+| [Gachnang.Core.Api](Core/Sources/Gachnang.Core.Api/README.md) | TODO |
+| [Gachnang.Core.Api.EndpointGenerator](Core/Sources/Gachnang.Core.Api.EndpointGenerator/README.md) | TODO |
+| [Gachnang.Core.Api.Shared](Core/Sources/Gachnang.Core.Api.Shared/README.md) | TODO |
+| [Gachnang.Core.ApiClient](Core/Sources/Gachnang.Core.ApiClient/README.md) | TODO |
+| [Gachnang.Core.Application](Core/Sources/Gachnang.Core.Application/README.md) | TODO |
+| [Gachnang.Core.Application.Contract](Core/Sources/Gachnang.Core.Application.Contract/README.md) | TODO |
+| [Gachnang.Core.Common](Core/Sources/Gachnang.Core.Common/README.md) | TODO |
+| [Gachnang.Core.Domain](Core/Sources/Gachnang.Core.Domain/README.md) | TODO |
+| [Gachnang.Core.Domain.Shared](Core/Sources/Gachnang.Core.Domain.Shared/README.md) | TODO |
+| [Gachnang.Core.Persistence](Core/Sources/Gachnang.Core.Persistence/README.md) | TODO |
+| [Gachnang.Core.Shedulers](Core/Sources/Gachnang.Core.Shedulers/README.md) | TODO |
+| [Gachnang.Gateway.Server](Servers/Gachnang.Gateway.Server/README.md) | TODO |
+| [Gachnang.UrlShortener.Server](Servers/Gachnang.UrlShortener.Server/README.md) | TODO |
+| [Gachnang.Auth.Migrator.Runner](Servers/Gachnang.Auth.Migrator.Runner/README.md) | TODO |
+| [Gachnang.Auth.Server (client)](Clients/Auth/Sources/Gachnang.Auth.Server/README.md) | TODO |
+| [Orchestrations](Orchestrations/README.md) | TODO |
 
 ## Git workflow
 
 - Branch from "main" and PRs target back to "main".
 - Commit format: <convention, e.g. Conventional Commits>.
 - Never commit, push, or open a PR unless asked.
-
-## Conventions
-
-### Result-Pattern with Problem
-
-The result-pattern is a way to handle problems and exceptions in a consistent way and allows to differentiate between expected problems (400: Validation, not found, etc) and unexpected errors (500: Internal Server Error).
-We do not want to throw exceptions for expected problems, as they are not really exceptional and can be handled in a more elegant way. Instead we want to return a Result object that contains the information about the problem and the data if the operation was successful.
-
-At least the exposed service interfaces inside `Application.Contracts` should return a `Result<T, Problem>` object, where `T` is the type of the data that is returned if the operation was successful.
-In the `API` layer, the controllers must return a `ProblemDetails` class when the operation was not successful, this allows for a consistent error handling and allows the client to easily understand what went wrong.
-
-Flows that intentionally run without authorization (token based password reset, e-mail confirmation) must answer an unknown subject with the same problem as a known one. A status difference such as 404 versus 200 turns the endpoint into an enumeration oracle over user ids and lets a caller probe account state.
-
-### Service versus Manager implementation
-
-#### Service
-
-The `IXService` interfaces in the `Application.Contracts` layer must be implemented in the `Application` layer, the implementation should be done in a separate class, e.g. `XService`, that implements the `IXService` interface.
-
-The `XService` must have boilerplate code to check for access rights, validate the input parameters, starting UoW and map the results from the domain objects to the DTOs or vice versa.
-This is because we could call the implementation from different entry points, e.g. from the API layer or from other services, and we want to ensure that the access rights and validation are always checked regardless of the entry point => Application Layer is in charge for the access rights and validation.
-
-#### Manager
-
-The `IXManager` interfaces in the `Application` layer may be implemented, but must be placed in the `Application` layer.
-The `IXManager` must have the same methods as the `IXService` with the difference of using the real domain objects instead of the DTOs and without the boilerplate code for access rights, UoW and validation; this allows for a clear separation of concerns and allows for more complex interactions inside the `Application` layer.
-The `XManager` can for example also be used by other internal services, this allows for code reuse without the boilerplate like access checks and validation.
-
-An invariant of the data itself - graph consistency, derived rows that must be recomputed, cache invalidation of what just changed - belongs in the manager, not in one convenient caller. Managers are reached from entry points that never pass through a service (migrators, background workers, other modules), so a rule enforced only by the first caller is silently bypassed by the second.
-
-#### With or without Manager
-
-There are two cases to implement the service interface:
-
-- **Only the `XService` with the business logic**
-
-  The `IXManager` and `XManager` will not exist and the `XService` will contain all the business logic, this is the simplest way to implement the service interface and is suitable for simple use cases.
-- **The `XService` without any business logic calling the `XManager` with the business logic**
-
-#### Example
-
-For example, the `IUserService` interface in the `Application.Contracts` layer would look like this:
-
-```c#
-public interface IUserService
-{
-    /// <summary>Creates a new user.</summary>
-    /// <param name="userCreateDto">The user to create.</param>
-    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    Task<Result<UserDto, Problem>> CreateAsync(UserCreateDto userCreateDto, CancellationToken cancellationToken = default);
-    ...
-}
-```
-
-The `UserService` implementation in the `Application` layer would look like this:
-
-```c#
-internal sealed class UserService : IUserService
-{
-    private readonly IAuthenticationState _authenticationState;
-    private readonly UserCreateDtoValidator _userCreateDtoValidator;
-    private readonly IUserManager _userManager;
-    private readonly IUserUnitOfWork _unitOfWork;
-
-    public UserService(
-        IAuthenticationState authenticationState,
-        UserCreateDtoValidator userCreateDtoValidator,
-        IUserManager userManager,
-        IUserUnitOfWork unitOfWork)
-    {
-        _authenticationState = authenticationState;
-        _userCreateDtoValidator = userCreateDtoValidator;
-        _userManager = userManager;
-        _unitOfWork = userUnitOfWork;
-    }
-
-    /// <inheritdoc />
-    public async Task<Result<UserDto, Problem>> CreateAsync(UserCreateDto userCreateDto, CancellationToken cancellationToken = default)
-    {
-        // authorization
-        Problem? rightProblem = await _authenticationState.ValidateRightAsync(AuthRights.UserRights.Create, cancellationToken);
-        if (rightProblem != null)
-        {
-            return rightProblem;
-        }
-
-        // validation
-        ValidationResult validationResult = await _userCreateDtoValidator.ValidateServerAsync(
-            userCreateDto,
-            this,
-            cancellationToken);
-        if (!validationResult.IsValid)
-        {
-            return validationResult.ToValidationProblem();
-        }
-
-        // act
-        User user = UserMapper.ToEntity(userCreateDto);
-
-        await using (await _unitOfWork.BeginAsync(cancellationToken))
-        {
-            Result<User, Problem> createUserResult = await _userManager.CreateUserAsync(user, cancellationToken);
-            if (createUserResult.IsFaulted)
-            {
-                return createUserResult.Problem;
-            }
-
-            user = createUserResult.Value;
-
-            await _unitOfWork.CommitAsync(cancellationToken);
-        }
-
-        _logger.LogInformation("User with id {UserId} got created", user.Id.Value);
-        return UserMapper.ToDto(user);
-    }
-
-    ...
-}
-```
-
-While the `IUserManager` and `UserManager` implementation in the `Application` layer contains the business logic and manages repository:
-
-```c#
-internal sealed class UserManager : IUserManager
-{
-    ...
-
-    /// <inheritdoc />
-    public async ValueTask<Result<User, Problem>> CreateUserAsync(
-        User user,
-        CancellationToken cancellationToken = default)
-    {
-        user.NormalizedUserName = _normalizer.NormalizeName(user.UserName);
-        return await _unitOfWork.Users.AddAsync(user, cancellationToken);
-    }
-
-    ...
-}
-```
-
-### Endpoints (Refit & EndpointGenerator)
-
-Endpoints are defined once as a Refit-style service interface and reused on both sides:
-
-- **Client**: the same interface is registered as typed REST client with `AddGachnangCoreRefitClient<IXxxService>(...)` in the module's `ApiClient` project; Refit generates the HTTP client implementation.
-- **Server**: the incremental source generator `Gachnang.Core.Api.EndpointGenerator` reads the interface and generates ASP.NET Core minimal API endpoints (route mapping, model binding, OpenAPI metadata) plus the DI registration.
-
-Reference example: `Core/Tests/Gachnang.Core.Api.EndpointGenerator.Tests/TestData/Input/IExampleService.cs` and its endpoint implementation `ExampleServiceEndpoints.cs`.
-
-#### Service interface (the contract)
-
-The `IXService` interface lives in the module's `Application.Contracts` layer. Follow the Result-Pattern: exposed methods return `Result<T, Problem>`.
-
-- Route: Refit HTTP method attributes (`[Get]`, `[Post]`, `[Put]`, `[Patch]`, `[Delete]`) whose template always starts with `ApiConsts.ApiBaseRouteV1` (= `/api/{apiAudience:apiAudience}/v1`; `V2` exists as well).
-- `[MapApiAudience(ApiAudience.Public)]` / `(ApiAudience.Private)` restrict the audience route segment; `[WithTags("X")]` groups the OpenAPI docs.
-- Audience restriction is opt-in and metadata driven: `ApiAudienceMiddleware` rejects a request only when the endpoint carries audience metadata, so an interface without `[MapApiAudience]` answers on every audience route. Each declared audience turns into one `HasApiAudience(...)` call in the generated `*Endpoints.g.cs`, which is where to look to confirm what an interface actually exposes.
-- Response metadata: `[ProducesResponse<T>(201)]` (default 200), `[ProducesProblem(404)]`, `[ProducesValidationProblem]`.
-- Parameter binding is derived from the Refit parameter attributes:
-  - name matches a `{...}` route segment (or `[AliasAs("x")]`) => `FromRoute`
-  - `[Body]` => `FromBody`; `[Header("X-...")]` => `FromHeader`
-  - `[Query]` simple type => `FromQuery`; `[Query]` object => `[AsParameters]` (each property becomes a query key)
-  - `[Multipart]` methods: file parts (`StreamPart`, `ByteArrayPart`, `FileInfoPart`, `Stream`, `byte[]`, `FileInfo`) are read from `HttpRequest.Form.Files` by the generated code, non-file fields bind via `FromForm`
-- `[AliasAs("x")]` renames the bound parameter (route/query/multipart field name).
-- The `CancellationToken cancellationToken = default` parameter is dropped from the generated endpoint; the generated code passes `httpContext.RequestAborted`.
-- XML doc comments on interface methods/parameters flow into the OpenAPI documentation (`HasXmlComment`).
-
-#### Endpoint implementation (the server side)
-
-In the module's `{Module}.Api` project create a sealed class decorated with `[EndpointForRefit<IXxxService>]`. The generator produces `IXxxServiceEndpoints`; the class implements it:
-
-```c#
-[EndpointForRefit<IExampleService>]
-internal sealed class ExampleServiceEndpoints : IExampleServiceEndpoints
-{
-    public async Task<IResult> GetExampleAsync(HttpContext httpContext, int id)
-    {
-        IExampleService service = httpContext.RequestServices.GetRequiredService<IExampleService>();
-        JsonSerializerOptions options = httpContext.RequestServices.GetRequiredService<JsonSerializerOptions>();
-        return (await service.GetExampleAsync(id, httpContext.RequestAborted)).ToOkResult(options);
-    }
-    ...
-}
-```
-
-Each method takes `HttpContext` first, then the bound parameters (no `CancellationToken`, no Refit attributes), resolves the application service from DI and maps the result with `ToOkResult(options)` / `ToCreatedResult(options)`.
-
-#### Wiring
-
-- The module's Api registration chains `.AddRefitEndpoints()` (registers generated endpoint classes) - see `ServiceRegistrationAuthApi`.
-- The server/program maps them with `routeBuilder.MapRefitEndpoints()` inside the module's `MapGachnangXxxApi(...)` extension.
-- `MapRefitEndpoints` returns the convention builders keyed by endpoint class; audience/version OpenAPI documents are built from the route by `UseGachnangCoreApi()`.
-
-### Unit of Work
-
-The unit of work, or in short UoW, wraps all write-operations in a transaction. This currently includes
-- Entity Framework Core, calling `DbContext.SaveChangesAsync`
-- Caching, calling `ICache.SaveChangesAsync`
-
-#### Implementation
-
-Each module should implement their own interface extending by `Gachnang.Core.UnitOfWorks.IUnitOfWork<TDatabaseFilters, TDatabaseTriggers>`, the base class `Gachnang.Core.UnitOfWorks.UnitOfWork<TDatabaseFilters, TDatabaseTriggers>` should be implemented. The class should have all repositories added to allow easy access to the repositories.
-
-#### Usage
-
-The implementation of services `XService` must have boilerplate code like the start and commiting of UoW. That includes other services like background-worker.
-The implementation of managers `XManager` only use the UoW to access filters, triggers, repositories and cache.
-See [Service versus Manager implementation](#service-versus-manager-implementation).
-
-Scope binding:
-- A whole unit of work is bound to the current dependency injection scope, not only its `ICacheTransaction`: the scoped `DbContext` it commits and rolls back belongs to that same scope, so everything written through the scope is saved or discarded as one unit.
-- There is exactly one unit of work per scope. `BeginAsync` therefore throws when a unit of work is already open in the current scope - a service that needs another service's work inside its transaction calls its manager instead of beginning a second one.
-- Multiple units of work require multiple scopes (create an own `IServiceScope` per parallel or independent operation), never several unit-of-work instances inside one scope: they share the scope's cache transaction, so rolling back one discards the buffered cache changes of the others.
-
-### Query filters (soft delete, tenant, owner)
-
-Reads are scoped automatically by global EF query filters built in `GachnangDbContext.CreateFilterExpression` (`Core/Sources/Gachnang.Core.Persistence/Contexts/GachnangDbContext.cs`) for `ISoftDelete`, `IOwnedByTenant` and `IOwnedByUser`. A module extends that set by overriding the same method in its own DbContext; a filter may cover entities that do not implement any of those interfaces. Example, `AuthDbContext.CreateFilterExpression` (`Modules/Gachnang.Auth/Sources/Gachnang.Auth.Persistence/Contexts/AuthDbContext.cs`) scopes every user through its memberships:
-
-```c#
-!DatabaseFilters.OwnedByTenant.IsEnabled ||
-    user.UserTenants.Any(userTenant => userTenant.TenantId == AuthenticationState.TenantId);
-```
-
-Rules:
-- Service and manager code must not add its own tenant or soft-delete predicate on top of a filtered read.
-- An unscoped read is opt-in only: `_unitOfWork.DatabaseFilters.OwnedByTenant.Disable()` (or `SoftDelete.Disable()`) inside a method-scoped `using`, so it cannot leak into later queries of the same request. Used by the anonymous token flows.
-- To judge whether a read is tenant scoped, check the module DbContext override, not only the entity interfaces. A missing `IOwnedByTenant` implementation is not proof of a tenant leak.
-- Filters scope reads only, they do not authorize writes: a caller-supplied tenant id still has to be validated against `_authenticationState.TenantId` before it is used as the target of a mutation.
-
-### Domain objects and Repository Pattern
-
-TODO: This section is current work in progress, ignore it for now.
-
-### Domain objects - Interfaces from Core.Domain.Shared
-
-TODO: This section is current work in progress, ignore it for now.
-
-### Domain objects - CRUD, DTO and interfaces
-
-While using CRUD operations, the send and recieved domain object are a DTO (Data Transfer Object) and not the actual domain object. The domain object is only used in the internal layers (e.g. Application Layer, Domain Layer, Persistence Layer) and not exposed to the outside world.
-The returned DTO is a XDto, where X is the name of the domain object; The sent DTO is either a XCreateDto for create operations or a XUpdateDto for update operations. Every CRUD operation must return the XDto of the resulting domain object, even if the operation is a delete operation. This allows the client to have the most up-to-date information about the domain object after the operation.
-
-The DTOs and the domain object must have the same interface, this allows for easy mapping between the two and ensures that added properties to the domain object are also available in the DTOs.
-
-#### Example
-
-For example the the shared interface in `Domain.Shared` layer would look like this:
-Only shared properties are defined in the interface.
-
-```c#
-/// <summary>Represents a user in the authentication system.</summary>
-interface IUser
-{
-    /// <summary>The unique username, human readable identifier.</summary>
-    string UserName { get; set; }
-
-    ...
-}
-```
-
-The entity in the `Domain` layer would look like this:
-The entity implements can have additional properties not exposed in the DTOs, most likely for internal use only or auditing purposes.
-
-```c#
-public sealed class User : IEntity<UserId>,
-    IUser,
-    IHasCreationTimeAndCreator,
-    IHasLastModificationTimeAndLastModifier,
-    IHasDeletionTimeAndDeleter,
-    IHasConcurrencyToken
-{
-    /// <inheritdoc/>
-    public UserId Id { get; set; }
-
-    /// <inheritdoc/>
-    public string UserName { get; set; }
-
-    /// <summary>The hashed password.</summary>
-    public string Password { get; set; }
-
-    ...
-}
-```
-
-In the `Application.Contracts` layer will be the DTOs and the service interfaces.
-The main DTO which gets returned should contain the id and could also contain auditing properties.
-
-```c#
-public sealed class UserDto : IUser, IEntity<UserId>
-{
-    /// <inheritdoc/>
-    public UserId Id { get; set; }
-
-    /// <inheritdoc/>
-    public string UserName { get; set; }
-
-    ...
-}
-```
-
-The CreateDto and UpdateDto must not contains the id and auditing properties, as they are not changeable by the client.
-
-```c#
-public sealed class UserCreateDto : IUser
-{
-    /// <inheritdoc/>
-    public string UserName { get; set; }
-
-    ...
-}
-
-public sealed class UserUpdateDto : IUser
-{
-    /// <inheritdoc/>
-    public string UserName { get; set; }
-
-    ...
-}
-```
-
-It is better to make for each DTO, Create and Update, a separate class, even if they currently have the same properties, as they might diverge in the future and it is better to have a clear separation between them.
-For example when the username should not be changeable, it would be removed from the UpdateDto but remain in the CreateDto. Interfaces for this scenario should also be defined, maybe like `IUserUpdate` and `IUser` would then inherit it.

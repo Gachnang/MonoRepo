@@ -1,0 +1,3 @@
+# Gachnang.Core.Common
+
+TODO

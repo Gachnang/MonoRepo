@@ -1,8 +1,8 @@
-# Analyzers
+# Gachnang.Core.Analyzers
 
-# Rules
+## Rules
 
-## GA001001
+### GA001001
 
 **Primary constructors should not be used on class**
 
@@ -10,7 +10,7 @@ In general, to use a function you should understand its intended usage. In [lang
 csharp-9](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-9) we got [
 records](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record) to create structs in a
 fast and easy way.
-The community requested to have the same functionality for classes, this is the reason why we got in In [langversion
+The community requested to have the same functionality for classes, this is the reason why we got in [langversion
 csharp-12](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-12) the new [Primary
 Constructors](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/instance-constructors#primary-constructors).
 The usage of records and classes with primary constructors is to encapsulating data.
@@ -36,22 +36,22 @@ them:
   Also the class has only one description, which is the description of the primary constructor, so the class itself
   loses its description.
 
-## GA001002
+### GA001002
 
 **Results should always be checked if it is a failure or success**
 
 When using the Result pattern, it is important to always check if the result is a success or a failure.
 Without the Result pattern, you would use exceptions to handle errors: Not handling the result is like a empty catch-block.
 
-## GA003001
+### GA003001
 
 **The use of GetMaxConcurrencyToken with entities of type ISoftDelete should disable the DatabaseFilterForSoftDelete**
 
 The Extension "QueryableExtensions.GetMaxConcurrencyTokenAsync" is used to get the maximum concurrency token of a table, allowing to detect changes in the data.
 While some database filters like IDatabaseFilterForOwnedByTenant and IDatabaseFilterForOwnedByUser help distinguishing the right set of data, the IDatabaseFilterForSoftDeleted does quite the opposite.
-If the IDatabaseFilterForSoftDeleted is enabled, the GetMaxConcurrencyTokenAsync will only return the maximum concurrency token of the non-deleted data, resulting in a cache missmatch because an entity got deleted.
+If the IDatabaseFilterForSoftDeleted is enabled, the GetMaxConcurrencyTokenAsync will only return the maximum concurrency token of the non-deleted data, resulting in a cache mismatch because an entity got deleted.
 
-## GA004001
+### GA004001
 
 **The Validation of the ConcurrencyToken should be done before saving of the Entity**
 

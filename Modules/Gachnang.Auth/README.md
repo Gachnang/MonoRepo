@@ -1,6 +1,6 @@
 # Gachnang.Auth
 
-_Comprehensive identity and access Management_
+_Comprehensive identity and access management_
 
 ## Introduction
 
@@ -67,8 +67,8 @@ We decided to add the prefix `Auth` to all entities and tables in the database t
   - Should be dynamic configurable
   - e.g. B2B (Can see all policies of tenant), B2C (Can only see own) => Scope/Right? Customer based access)
 - [ ] Add "Increase" rights for current user based on another user on "IAuthorisation".
-  Some rights are not given to user directly, but incirectly it should access to resources when other right got validated. For example user is not allowed to read calculation-data, but needs access to it for a calculation, so while "CanCalculate" is verified, the user should get access to the calculation-data for this calculation.
+  Some rights are not given to a user directly, but indirectly it should give access to resources when another right got validated. For example user is not allowed to read calculation-data, but needs access to it for a calculation, so while "CanCalculate" is verified, the user should get access to the calculation-data for this calculation.
 - [ ] Add Personal access tokens
   support ([PAT in Azure as example](https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate))
 - [ ] Add Passkeys support ([FIDO standard](https://fidoalliance.org/))
-- [ ] Add Logging-Table for user login, wrong pw, passwort change, password reset link, etc
+- [ ] Add Logging-Table for user login, wrong pw, password change, password reset link, etc

@@ -30,8 +30,8 @@
       "merge_system_rule": true
     },
     {
-      "path": "**/*Repository.cs",
-      "rule": "Persistence-layer data access only: queries and Add/Update/Remove over the module DbContext DbSets. No business rules, no authorization, no DTO mapping, no transaction control (Begin/Commit/SaveChanges is the unit of work's job). Do not add tenant or soft-delete predicates on top of a read - the global query filters already apply them; an unscoped read is opted into by the caller with DatabaseFilters.OwnedByTenant.Disable() / SoftDelete.Disable() inside a method-scoped using.",
+      "path": "**/Repositories/**/*Repository.cs",
+      "rule": "Persistence-layer data access only, implemented as internal sealed and derived from Repository<TDbContext, TEntity, TKey>: queries and Add/Update/Remove over the module DbContext DbSets. Extend the base class extension points (ApplyNavigationProperties, ApplyOrder, GetDbSet) instead of building a parallel query pipeline, and use GetWithLocalChangesAsync when a read must see the staged writes of the transaction. No business rules, no authorization, no DTO mapping, no transaction control (Begin/Commit/SaveChanges is the unit of work's job). Do not add tenant or soft-delete predicates on top of a read - the global query filters already apply them; an unscoped read is opted into by the caller with DatabaseFilters.OwnedByTenant.Disable() / SoftDelete.Disable() inside a method-scoped using.",
       "merge_system_rule": true
     },
     {
@@ -57,6 +57,26 @@
     {
       "path": "**/ServiceRegistration*.cs",
       "rule": "Dependency injection wiring only: service lifetimes, Refit client registration (.AddGachnangCoreRefitClient), endpoint registration (.AddRefitEndpoints). No logic and no state; flag a lifetime that breaks the per-scope unit of work, such as a singleton resolving scoped services.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/I*Repository.cs",
+      "rule": "Repository contract of a module, declared next to its entity in the Domain project and public. Compose it from the core contracts (IRepository<TEntity>, IRepository<TEntity, TKey>, IPagedAndFilteredRepository<TEntity, TRequest>, IPagedRepository<TEntity>, IConcurrencyTokenRepository<TEntity>, IHistoryRepository<TEntity, TKey>) instead of re-declaring their members; anything else is a named query method. It must not take an expression tree or IQueryable from the caller, must not be registered in dependency injection (the module's I<Module>UnitOfWork exposes it as a property), and its implementation must stay internal to the Persistence project.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*.Domain.Shared*/**/*.cs",
+      "rule": "Shared vocabulary only: the IX property interface, XConsts limits, strongly typed identifiers ([StronglyTypedId] readonly partial structs), request and value shapes. No EF Core, no ASP.NET, no HTTP client, no behaviour that touches the outside world - this project must stay compilable from a contract and from a client. Identifiers must be the strongly typed structs; a raw Guid or long id in an entity, DTO or service signature is a defect.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*.csproj",
+      "rule": "Project references must respect the layer direction (Domain.Shared -> Application.Contract -> Domain -> Persistence -> Application -> Api) and must never reference another module's Domain, Application, Application.Contract or Persistence - cross-module calls go through that module's ApiClient.<Audience>. A module ProjectReference carries no Version (versions live in Directory.Packages.props) and the project imports the props of its kind: Library.props for class libraries, API.props for Api projects, Server.props for executable hosts, Test.props for tests.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*Job.cs",
+      "rule": "A Hangfire job is an entry point like a service, not a helper: it opens its own IServiceScope and unit of work, does the authorization and validation a service would, and runs on its own queue ([Queue(\"<module>\")]). Ambient state has to be established explicitly - a job that reads across tenants switches the filters off with a method-scoped using (SoftDelete, OwnedByUser, OwnedByTenant) so the change cannot leak, collects per-step failures instead of aborting the whole run, and surfaces them (AggregateException) so the dashboard shows the job failed. The work itself belongs in a manager or repository, the job only orchestrates.",
       "merge_system_rule": true
     },
     {

@@ -1,16 +1,45 @@
 # CONVENTION.md
 
-How the code of this repository is organized: which layer owns which responsibility and how the pieces talk to each
-other. How code and comments are formatted is in [CODE-STYLE.md](CODE-STYLE.md).
+How the code of this repository is organized: which layer owns which responsibility and how the pieces talk to each other.
+How code and comments are formatted is in [CODE-STYLE.md](CODE-STYLE.md).
 
-The same rules exist as machine-readable review rules, per file pattern, in
-[.opencodereview/rule.json](.opencodereview/rule.json). Change one, change the other.
+The same rules exist as machine-readable review rules, per file pattern, in [.opencodereview/rule.json](.opencodereview/rule.json). Change one, change the other.
 
 ## Layer structures
 
-The core and each module has multiple layers.
+The core and each module are built from the same stack of projects. A project is named `<Owner>.<Layer>` and, when the layer exposes an API surface, `<Owner>.<Layer>.<Audience>` with `Audience` either `Public` or `Private`.
+`Owner` is `Gachnang.Core` for the framework or the module name, e.g. `Gachnang.UrlShortener.Application.Contract.Private`.
 
-TODO: This section is current work in progress, ignore it for now.
+| Layer                                    | Owns                                                                                                                                     | May reference                                                          |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `Domain.Shared[.Public\|.Private]`       | The shared shape of the data: the `IX` property interface, `XConsts` limits, the strongly typed `XId`, request/filter value types         | `Gachnang.Core.Domain.Shared`, another `Domain.Shared` of the same module |
+| `Application.Contract[.Public\|.Private]` | The service interface `IXService`, the DTOs, the validators, the route constants and the Refit attributes. This project *is* the API       | own `Domain.Shared`, `Gachnang.Core.Application.Contract`, `Gachnang.Core.Api.Shared` |
+| `Domain`                                 | Entities, repository interfaces, `I<Module>UnitOfWork`                                                                                     | own `Domain.Shared`, `Gachnang.Core.Domain`                            |
+| `Persistence`                            | `<Module>DbContext`, EF mapping, migrations, repository implementations, the unit-of-work implementation                                   | own `Domain`, `Gachnang.Core.Persistence`                              |
+| `Application`                            | The `XService` / `XManager` implementations, mappers, meters, jobs, background services                                                    | own `Domain`, `Application.Contract`, `Gachnang.Core.Application`. SHOULD NOT reference own `Persistence`, but sometimes needed like for the Auth module because of dependencies. |
+| `Api`                                    | The `[EndpointForRefit<...>]` endpoint classes and the module's API composition (`AddGachnang<Module>Api`, `UseGachnang<Module>Api`)       | own `Application`, `Application.Contract`, `Gachnang.Core.Api`         |
+| `ApiClient[.Public\|.Private]`           | The Refit client registration for callers of this module, reached over HTTP instead of a project reference                                 | own `Application.Contract`, `Gachnang.Core.ApiClient`                  |
+
+Rules:
+
+- Dependencies point downwards in the order of the table. A layer never references a layer above it, and nothing in `Domain.Shared`, `Application.Contract` or `Domain` may reference EF Core or ASP.NET - that is what keeps the contracts usable from a client.
+- A module MUST NOT reference another module's `Domain`, `Application`, `Application.Contract` or `Persistence`.
+  Cross-module work goes through the other module's `Contract.<Audience>` (Based on the application, the implementation of contract is `Application` (Modular-Monolith) or `ApiClient.<Audience>` (Microservices)).
+- `Public` is the audience that unauthenticated or end-user traffic reaches, `Private` is administration.
+  A `Private` contract may inherit the `Public` one, never the other way round. The `{apiAudience:apiAudience}` route token selects the audience at runtime, see [Endpoints (Refit & EndpointGenerator)](#endpoints-refit--endpointgenerator).
+- Only the three surface layers carry an audience suffix. `Application`, `Domain` and `Persistence` stay unsplit
+  - A module without internal-only properties has just `Public`: `Domain.Shared.Public`, `Application.Contract.Public`, `ApiClient.Public`
+  - A module without public-only properties has just `Private`:`Domain.Shared.Private`, `Application.Contract.Private`, `ApiClient.Private`
+- Every layer registers its own services through a static `ServiceRegistration<Owner><Layer>` class with an
+  `Add<Owner><Layer>(this IServiceCollection)` extension that chains the layers below it. A host then calls the registrations for the layers it needs and never wires services one by one.
+- Project plumbing follows the layer:
+  - Class libraries import `Library.props`
+  - `Api` projects import `API.props` (it feeds the referenced assemblies' XML documentation to the endpoint generator)
+  - Executable hosts import `Server.props`
+  - Tests import `Test.props`
+  - Blazor projects `UI.props`
+  - All of them import `Common.props` (analyzers, documentation file).
+  - Package versions belong to `Directory.Packages.props`; a project reference carries no `Version`.
 
 ## Result-Pattern with Problem
 
@@ -170,7 +199,8 @@ internal sealed class UserManager : IUserManager
 
 ## Endpoints (Refit & EndpointGenerator)
 
-<!-- TODO: candidate to move the "how it is wired" detail to Core/Sources/Gachnang.Core.Api/README.md -->
+How the pieces are registered and served - `AddGachnangCoreApi`, `AddRefitEndpoints`, `MapRefitEndpoints`, `UseGachnangCoreApi`, the Swagger documents - is in [Core/Sources/Gachnang.Core.Api/README.md](Core/Sources/Gachnang.Core.Api/README.md).
+This section stays the rule book for writing the contract.
 
 Endpoints are defined once as a Refit-style service interface and reused on both sides:
 
@@ -241,7 +271,8 @@ the application service from DI and maps the result with `ToOkResult(options)` /
 
 ## Unit of Work
 
-<!-- TODO: candidate to move "how the UoW commits and what happens behind the scenes" to Core/Sources/Gachnang.Core.Persistence/README.md -->
+What happens inside a commit - execution strategy, cache ordering, the callbacks, failure behaviour - is in [Core/Sources/Gachnang.Core.Persistence/README.md](Core/Sources/Gachnang.Core.Persistence/README.md).
+This section is the rule book for using it.
 
 The unit of work, or in short UoW, wraps all write-operations in a transaction. This currently includes
 
@@ -301,24 +332,96 @@ Rules:
 
 ## Domain objects and Repository Pattern
 
-TODO: This section is current work in progress, ignore it for now.
+A repository is a contract of the domain and an implementation of the persistence layer. It is never registered in the dependency injection container: the module's unit of work exposes its repositories as properties, and a service or manager only ever injects the unit of work.
+
+```c#
+// Modules/Gachnang.UrlShortener/Sources/Gachnang.UrlShortener.Domain/ShortUrls/IShortUrlRepository.cs
+public interface IShortUrlRepository : IHistoryRepository<ShortUrl, ShortUrlId>,
+    IPagedAndFilteredRepository<ShortUrl, ShortUrlRequest>, IConcurrencyTokenRepository<ShortUrl>
+{
+    Task<ShortUrl?> GetByShortenedUrlAsync(string shortenedUrl, CancellationToken cancellationToken = default);
+}
+
+// .../Gachnang.UrlShortener.Persistence/Repositories/ShortUrlRepository.cs
+internal sealed class ShortUrlRepository : Repository<UrlShortenerDbContext, ShortUrl, ShortUrlId>, IShortUrlRepository
+
+// .../Gachnang.UrlShortener.Domain/IUrlShortenerUnitOfWork.cs
+public interface IUrlShortenerUnitOfWork : IUnitOfWork
+{
+    IShortUrlRepository ShortUrls { get; }
+}
+```
+
+Rules:
+
+- The interface lives next to the entity in the module's `Domain` project, is named `IXRepository` and is public.
+  The implementation lives in the module's `Persistence` project under `Repositories/<Entity>/`, is `internal sealed` and derives from `Repository<TDbContext, TEntity, TKey>` (`Core/Sources/Gachnang.Core.Persistence/Repositories/Repository.cs`).
+- Compose the interface from the core contracts instead of re-declaring them:
+  - `IRepository<TEntity>` for the writes,
+  - `IRepository<TEntity, TKey>` for id lookups
+  - `IPagedAndFilteredRepository<TEntity, TRequest>` for list endpoints
+  - `IConcurrencyTokenRepository<TEntity>` for collection ETags
+  - `IHistoryRepository<TEntity, TKey>` for entities with `IHasHistory<TKey>`.
+  
+  The overview of what each adds is in [Core/Sources/Gachnang.Core.Domain/README.md](Core/Sources/Gachnang.Core.Domain/README.md#repository-contracts).
+- Anything else is a query method on the repository (`GetByShortenedUrlAsync` above). A repository does not accept an expression tree from the caller, and `Application` never touches `DbContext`, `DbSet` or `IQueryable` of the entity.
+- Write methods return `ValueTask` and only stage the change, reads return `Task`. Nothing reaches the database before `CommitAsync`, see [Unit of Work](#unit-of-work).
+- Reads track by default. Pass `asNoTracking: true` on read-only paths; use the base class helpers `GetWithLocalChangesAsync` / `GetFirstOrDefaultWithLocalChangesAsync` when a read has to see the staged writes of the same transaction.
+- Override the three extension points of the base class rather than building your own query pipeline:
+  - `ApplyNavigationProperties` for the `Include`s
+  - `ApplyOrder` for the default ordering (`Repository<TDbContext, TEntity, TKey>` already falls back to `Id` ascending)
+  - `GetDbSet` to return the typed `DbSet` property instead of `DbContext.Set<TEntity>()`
+- One `DbContext` per module, with its own schema (`UrlShortenerDbContext.Schema`), its own migrations history table (`MigrationsHistoryTable("__MigrationsHistory", Schema)`) and its own connection string (`GetConnectionString("UrlShortenerDbContext")`).
+  - Migrations live in the module's `Persistence` project.
+  - Mapping is done in `OnModelCreating` through the shared `ConfigureEntity` helper plus the explicit column rules
+  - The base context is `GachnangDbContext`, which is what applies the filters and triggers
+
+Adding an entity therefore means:
+1. The `IX` interface in `Domain.Shared`
+2. The entity in `Domain` with its `XId`
+3. The `IXRepository` in `Domain`
+4. A `DbSet` and mapping in the module `DbContext`
+5. The repository implementation in `Persistence`
+6. A property on `I<Module>UnitOfWork` and its lazy implementation
+7. Then an EF migration
 
 ## Domain objects - Interfaces from Core.Domain.Shared
 
-TODO: This section is current work in progress, ignore it for now.
+`Gachnang.Core.Domain.Shared` holds the markers a domain object implements to say what it is.
+The declaration is not documentation: the persistence engine reads every one of them and changes the SQL and the written columns accordingly, see [Query filters](#query-filters-soft-delete-tenant-owner) and [Core/Sources/Gachnang.Core.Domain/README.md](Core/Sources/Gachnang.Core.Domain/README.md#filters-and-triggers).
+
+| Marker                            | Implement it when                                                    | What honours it                                                        |
+| --------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `IEntity<TKey>`                   | always, for every aggregate                                          | id lookups, `IRepository<TEntity, TKey>`, default ordering                |
+| `ISoftDelete`                     | rows must survive a delete                                           | `ISoftDelete` filter on reads, delete turned into an update by the trigger |
+| `IOwnedByTenant`                  | the row belongs to exactly one tenant                                | tenant predicate on reads, tenant stamped on writes                        |
+| `IOwnedByUser`                    | the row belongs to exactly one user                                  | owner predicate on reads, owner stamped on writes                          |
+| `IHasCreationTimeAndCreator`      | always, unless the row is technical                                  | audit columns on creation |
+| `IHasLastModificationTimeAndLastModifier` | the row is editable                                          | audit columns on update                                                    |
+| `IHasDeletionTimeAndDeleter`      | together with `ISoftDelete`                                          | audit columns on soft delete                                               |
+| `IHasConcurrencyToken`            | the row is editable through the API                                  | optimistic concurrency (`Problem` on conflict), the HTTP `ETag`             |
+| `IHasHistory<TKey>`               | changes must be traceable per row                                    | a `XHistoryEntries` table written by the history trigger                    |
+| `IMultiLingualObject<TTranslation>` with `IObjectTranslation` | the row carries user-facing text | translation lookup through `MultiLingualObjectExtensions.FindTranslation`    |
+
+The single-property markers (`IHasCreationTime`, `IHasCreator`, ...) exist beside the combined ones - use the combined interface when both halves apply, otherwise the single one.
+
+Rules:
+
+- Identifiers are strongly typed structs generated by `StronglyTypedId`, declared in `Domain.Shared` next to the interface they identify: `[StronglyTypedId(Template.Long)] public readonly partial struct ShortUrlId;`.
+  A raw `Guid` or `long` MUST NOT appear in an entity, DTO or service signature - the point is that a `TenantId` cannot be passed where a `UserId` belongs.
+  Only deviation is Auth module because dependencies require `Guid` for some id, but DTOs use the strongly-typed IDs.
+- The `IX` interface in `Domain.Shared` carries only the properties that are allowed to leave the module. The entity implements it and may add internal members; the DTOs implement the same interface too, see [Domain objects - CRUD, DTO and interfaces](#domain-objects---crud-dto-and-interfaces).
+- `IHasHistory<TKey>` needs the table: a `XHistoryEntries` entity implementing `IHistoryEntry<TKey>`, a cascade FK to the aggregate and the index on `EntityId`, as `ShortUrlsHistoryEntries` does. `PreviousValues` stores the values before the change as JSON; the current values are on the row itself.
+- You MUST add a marker if the entity should implement a property or behaviour. A missing marker is a bug, like property `IsDeleted` without the interface `ISoftDelete` is forbidden.
+- `Result<TValue, Problem>`, `PagedRequest` / `PagedResult<TData>` and `OrderString` come from the same project. A module reuses them and does not invent its own result, envelope or paging shape.
 
 ## Domain objects - CRUD, DTO and interfaces
 
-While using CRUD operations, the send and received domain object are a DTO (Data Transfer Object) and not the actual
-domain object. The domain object is only used in the internal layers (e.g. Application Layer, Domain Layer, Persistence
-Layer) and not exposed to the outside world.
-The returned DTO is a XDto, where X is the name of the domain object; The sent DTO is either a XCreateDto for create
-operations or a XUpdateDto for update operations. Every CRUD operation MUST return the XDto of the resulting domain
-object, even if the operation is a delete operation. This allows the client to have the most up-to-date information
-about the domain object after the operation.
+While using CRUD operations, the send and received domain object are a DTO (Data Transfer Object) and not the actual domain object.
+The domain object is only used in the internal layers (e.g. Application Layer, Domain Layer, Persistence Layer) and not exposed to the outside world.
+The returned DTO is a XDto, where X is the name of the domain object; The sent DTO is either a XCreateDto for create operations or a XUpdateDto for update operations. Every CRUD operation MUST return the XDto of the resulting domain object, even if the operation is a delete operation. This allows the client to have the most up-to-date information about the domain object after the operation.
 
-The DTOs and the domain object MUST have the same interface, this allows for easy mapping between the two and ensures
-that added properties to the domain object are also available in the DTOs.
+The DTOs and the domain object MUST have a shared interface, this allows for easy mapping between the two and ensures that added properties to the domain object are also available in the DTOs.
 
 ### Example
 

@@ -1,6 +1,7 @@
 # CONVENTION.md
 
-How the code of this repository is organized: which layer owns which responsibility and how the pieces talk to each other.
+How the code of this repository is organized: which layer owns which responsibility and how the pieces talk to each
+other.
 How code and comments are formatted is in [CODE-STYLE.md](CODE-STYLE.md).
 
 The same rules exist as machine-readable review rules, per file pattern, in [.opencodereview/rule.json](.opencodereview/rule.json). Change one, change the other.
@@ -23,6 +24,8 @@ The core and each module are built from the same stack of projects. A project is
 Rules:
 
 - Dependencies point downwards in the order of the table. A layer never references a layer above it, and nothing in `Domain.Shared`, `Application.Contract` or `Domain` may reference EF Core or ASP.NET - that is what keeps the contracts usable from a client.
+  A contract that needs the audience, version or response attributes uses `Gachnang.Core.Api.Shared`, never `Gachnang.Core.Api`.
+  Known exception: `Gachnang.Auth.Application.Contract.Private` references `Gachnang.Core.Api` today; it uses nothing from it that `Api.Shared` does not already offer, so narrow it to `Api.Shared` instead of copying it.
 - A module MUST NOT reference another module's `Domain`, `Application`, `Application.Contract` or `Persistence`.
   Cross-module work goes through the other module's `Contract.<Audience>` (Based on the application, the implementation of contract is `Application` (Modular-Monolith) or `ApiClient.<Audience>` (Microservices)).
 - `Public` is the audience that unauthenticated or end-user traffic reaches, `Private` is administration.
@@ -49,7 +52,7 @@ We do not want to throw exceptions for expected problems, as they are not really
 more elegant way. Instead we want to return a Result object that contains the information about the problem and the data
 if the operation was successful.
 
-At least the exposed service interfaces inside `Application.Contracts` MUST return a `Result<T, Problem>` object, where
+At least the exposed service interfaces inside `Application.Contract` MUST return a `Result<T, Problem>` object, where
 `T` is the type of the data that is returned if the operation was successful.
 In the `API` layer, the controllers MUST return a `ProblemDetails` class when the operation was not successful, this
 allows for a consistent error handling and allows the client to easily understand what went wrong.
@@ -62,7 +65,7 @@ an enumeration oracle over user ids and lets a caller probe account state.
 
 ### Service
 
-The `IXService` interfaces in the `Application.Contracts` layer MUST be implemented in the `Application` layer, the
+The `IXService` interfaces in the `Application.Contract` layer MUST be implemented in the `Application` layer, the
 implementation SHOULD be done in a separate class, e.g. `XService`, that implements the `IXService` interface.
 
 The `XService` MUST have boilerplate code to check for access rights, validate the input parameters, starting UoW and
@@ -97,9 +100,9 @@ There are two cases to implement the service interface:
 
 ### Example
 
-For example, the `IUserService` interface in the `Application.Contracts` layer would look like this:
+For example, the `IUserService` interface in the `Application.Contract` layer would look like this:
 
-```c#
+```csharp
 public interface IUserService
 {
     /// <summary>Creates a new user.</summary>
@@ -112,10 +115,11 @@ public interface IUserService
 
 The `UserService` implementation in the `Application` layer would look like this:
 
-```c#
+```csharp
 internal sealed class UserService : IUserService
 {
     private readonly IAuthenticationState _authenticationState;
+    private readonly ILogger<UserService> _logger;
     private readonly UserCreateDtoValidator _userCreateDtoValidator;
     private readonly IUserManager _userManager;
     private readonly IUserUnitOfWork _unitOfWork;
@@ -124,12 +128,14 @@ internal sealed class UserService : IUserService
         IAuthenticationState authenticationState,
         UserCreateDtoValidator userCreateDtoValidator,
         IUserManager userManager,
-        IUserUnitOfWork unitOfWork)
+        IUserUnitOfWork unitOfWork,
+        ILogger<UserService> logger)
     {
         _authenticationState = authenticationState;
         _userCreateDtoValidator = userCreateDtoValidator;
         _userManager = userManager;
-        _unitOfWork = userUnitOfWork;
+        _unitOfWork = unitOfWork;
+        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -179,7 +185,7 @@ internal sealed class UserService : IUserService
 While the `IUserManager` and `UserManager` implementation in the `Application` layer contains the business logic and
 manages repository:
 
-```c#
+```csharp
 internal sealed class UserManager : IUserManager
 {
     ...
@@ -214,7 +220,7 @@ endpoint implementation `ExampleServiceEndpoints.cs`.
 
 ### Service interface (the contract)
 
-The `IXService` interface lives in the module's `Application.Contracts` layer. Follow the Result-Pattern: exposed
+The `IXService` interface lives in the module's `Application.Contract` layer. Follow the Result-Pattern: exposed
 methods MUST return `Result<T, Problem>`.
 
 - Route: Refit HTTP method attributes (`[Get]`, `[Post]`, `[Put]`, `[Patch]`, `[Delete]`) whose template always starts
@@ -233,8 +239,8 @@ methods MUST return `Result<T, Problem>`.
   - `[Multipart]` methods: file parts (`StreamPart`, `ByteArrayPart`, `FileInfoPart`, `Stream`, `byte[]`, `FileInfo`)
     are read from `HttpRequest.Form.Files` by the generated code, non-file fields bind via `FromForm`
 - `[AliasAs("x")]` renames the bound parameter (route/query/multipart field name).
-- The `CancellationToken cancellationToken = default` parameter is dropped from the generated endpoint; the generated
-  code passes `httpContext.RequestAborted`.
+- The `CancellationToken cancellationToken = default` parameter is dropped from the generated endpoint; the endpoint
+  implementation passes `httpContext.RequestAborted` to the application service.
 - XML doc comments on interface methods/parameters flow into the OpenAPI documentation (`HasXmlComment`), see
   [CODE-STYLE.md](CODE-STYLE.md#xml-documentation-comments).
 
@@ -243,7 +249,7 @@ methods MUST return `Result<T, Problem>`.
 In the module's `{Module}.Api` project create a sealed class decorated with `[EndpointForRefit<IXxxService>]`. The
 generator produces `IXxxServiceEndpoints`; the class implements it:
 
-```c#
+```csharp
 [EndpointForRefit<IExampleService>]
 internal sealed class ExampleServiceEndpoints : IExampleServiceEndpoints
 {
@@ -314,7 +320,7 @@ entities that do not implement any of those interfaces. Example, `AuthDbContext.
 (`Modules/Gachnang.Auth/Sources/Gachnang.Auth.Persistence/Contexts/AuthDbContext.cs`) scopes every user through its
 memberships:
 
-```c#
+```csharp
 !DatabaseFilters.OwnedByTenant.IsEnabled ||
     user.UserTenants.Any(userTenant => userTenant.TenantId == AuthenticationState.TenantId);
 ```
@@ -334,7 +340,7 @@ Rules:
 
 A repository is a contract of the domain and an implementation of the persistence layer. It is never registered in the dependency injection container: the module's unit of work exposes its repositories as properties, and a service or manager only ever injects the unit of work.
 
-```c#
+```csharp
 // Modules/Gachnang.UrlShortener/Sources/Gachnang.UrlShortener.Domain/ShortUrls/IShortUrlRepository.cs
 public interface IShortUrlRepository : IHistoryRepository<ShortUrl, ShortUrlId>,
     IPagedAndFilteredRepository<ShortUrl, ShortUrlRequest>, IConcurrencyTokenRepository<ShortUrl>
@@ -360,6 +366,7 @@ Rules:
   - `IRepository<TEntity>` for the writes,
   - `IRepository<TEntity, TKey>` for id lookups
   - `IPagedAndFilteredRepository<TEntity, TRequest>` for list endpoints
+  - `IPagedRepository<TEntity>` for a paged list without a filter request, it is `IPagedAndFilteredRepository<TEntity, PagedRequest>`
   - `IConcurrencyTokenRepository<TEntity>` for collection ETags
   - `IHistoryRepository<TEntity, TKey>` for entities with `IHasHistory<TKey>`.
   
@@ -428,9 +435,9 @@ The DTOs and the domain object MUST have a shared interface, this allows for eas
 For example the shared interface in `Domain.Shared` layer would look like this:
 Only shared properties are defined in the interface.
 
-```c#
+```csharp
 /// <summary>Represents a user in the authentication system.</summary>
-interface IUser
+public interface IUser
 {
     /// <summary>The unique username, human readable identifier.</summary>
     string UserName { get; set; }
@@ -443,7 +450,7 @@ The entity in the `Domain` layer would look like this:
 The entity implements can have additional properties not exposed in the DTOs, most likely for internal use only or
 auditing purposes.
 
-```c#
+```csharp
 public sealed class User : IEntity<UserId>,
     IUser,
     IHasCreationTimeAndCreator,
@@ -464,10 +471,10 @@ public sealed class User : IEntity<UserId>,
 }
 ```
 
-In the `Application.Contracts` layer will be the DTOs and the service interfaces.
+In the `Application.Contract` layer will be the DTOs and the service interfaces.
 The main DTO which gets returned should contain the id and could also contain auditing properties.
 
-```c#
+```csharp
 public sealed class UserDto : IUser, IEntity<UserId>
 {
     /// <inheritdoc />
@@ -482,7 +489,7 @@ public sealed class UserDto : IUser, IEntity<UserId>
 
 The CreateDto and UpdateDto MUST NOT contain the id and auditing properties, as they are not changeable by the client.
 
-```c#
+```csharp
 public sealed class UserCreateDto : IUser
 {
     /// <inheritdoc />

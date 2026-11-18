@@ -110,7 +110,6 @@ what the dependency is used for, not its type.
 
 Only where the signature does not already say it: `bool`, `out`/`ref`, tuples, fluent `this` returns, collections whose
 ordering/paging/nullability matters, and any member whose success/failure semantics need explaining.
-Plain service methods returning the obvious DTO should not omit `<returns>`.
 
 - Never "A task representing the asynchronous operation." - say what the task produces:
   `<returns>The <see cref="AuthRoleDto" /> of the updated role.</returns>`

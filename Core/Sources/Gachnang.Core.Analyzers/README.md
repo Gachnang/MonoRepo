@@ -1,5 +1,12 @@
 # Gachnang.Core.Analyzers
 
+_Why each analyzer rule exists - what breaks when you ignore it._
+
+Three rules are implemented in `Rules/`, all `Usage` / `Warning`, tracked in `AnalyzerReleases.Shipped.md` for release
+1.0. The id groups are fixed by `RuleIdentifiers` and the release file: `GA001XXX` Common, `GA002XXX` Domain,
+`GA003XXX` Persistence, `GA004XXX` Application, `GA005XXX` Api, `GA006XXX` ApiClient - pick the group of the layer the
+rule belongs to, even when that group has no rule yet.
+
 ## Rules
 
 ### GA001001
@@ -48,10 +55,16 @@ Without the Result pattern, you would use exceptions to handle errors: Not handl
 **The use of GetMaxConcurrencyToken with entities of type ISoftDelete should disable the DatabaseFilterForSoftDelete**
 
 The Extension "QueryableExtensions.GetMaxConcurrencyTokenAsync" is used to get the maximum concurrency token of a table, allowing to detect changes in the data.
-While some database filters like IDatabaseFilterForOwnedByTenant and IDatabaseFilterForOwnedByUser help distinguishing the right set of data, the IDatabaseFilterForSoftDeleted does quite the opposite.
-If the IDatabaseFilterForSoftDeleted is enabled, the GetMaxConcurrencyTokenAsync will only return the maximum concurrency token of the non-deleted data, resulting in a cache mismatch because an entity got deleted.
+While some database filters like IDatabaseFilterForOwnedByTenant and IDatabaseFilterForOwnedByUser help distinguishing the right set of data, the IDatabaseFilterForSoftDelete does quite the opposite.
+If the IDatabaseFilterForSoftDelete is enabled, the GetMaxConcurrencyTokenAsync will only return the maximum concurrency token of the non-deleted data, resulting in a cache mismatch because an entity got deleted.
 
 ### GA004001
+
+**Not implemented.** The id is declared in `AnalyzerReleases.Shipped.md` and referenced by `CODE-STYLE.md`,
+`AGENTS.md` and `README.md`, but there is no analyzer for it: `RuleIdentifiers` has no `Application` group and
+`Rules/` contains no matching `DiagnosticAnalyzer`. Nothing reports it, so the rule below is a convention enforced by
+review only. Either implement it or drop the id from the shipped release - leaving it shipped claims a mechanical check
+that does not run.
 
 **The Validation of the ConcurrencyToken should be done before saving of the Entity**
 
@@ -59,3 +72,6 @@ When using optimistic concurrency control, it is important to validate the concu
 Because we want to use Result-Pattern, we can't use the built-in concurrency control of Entity Framework Core, because it will throw a DbUpdateConcurrencyException after the SaveChangesAsync method is called.
 Because we want to return a 409 Conflict, we can't use Validators like FluentValidation, because they will return a 400 Bad Request.
 Therefore, we need to validate the concurrency token manually before saving the entity and return the appropriate problem.
+
+This is what `ShortUrlService.UpdateAsync` does today, and why `CONVENTION.md` describes the pattern by hand rather than
+pointing at a diagnostic.

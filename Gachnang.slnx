@@ -98,12 +98,15 @@
     <File Path=".mcp.json" />
     <File Path="AGENTS.md" />
     <File Path="API.props" />
+    <File Path="CODE-STYLE.md" />
     <File Path="Common.props" />
+    <File Path="CONVENTION.md" />
     <File Path="Directory.Packages.props" />
     <File Path="global.json" />
     <File Path="Library.props" />
     <File Path="LoggerParameterTypes.txt" />
     <File Path="NuGet.Config" />
+    <File Path="DOC-STYLE.md" />
     <File Path="GachnangCoreAnalyzers.props" />
     <File Path="README.md" />
     <File Path="Server.props" />

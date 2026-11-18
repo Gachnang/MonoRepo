@@ -13,7 +13,7 @@ It uses Aspire to orchestrate the different services and clients, so startup pro
 | [CODE-STYLE.md](CODE-STYLE.md) | Which formatter and linter to run, how to build and test, how to write XML documentation comments |
 | [CONVENTION.md](CONVENTION.md) | Which layer owns what: Result-Pattern, Service versus Manager, Endpoints (Refit & EndpointGenerator), Unit of Work, query filters, domain objects and DTOs |
 | [.opencodereview/rule.json](.opencodereview/rule.json) | The same conventions expressed as review rules per file pattern |
-| [DOC-TODO.md](DOC-TODO.md) | The documentation work list and maintenance map: what belongs in which README, which files to read to write or refresh it |
+| [DOC-STYLE.md](DOC-STYLE.md) | The documentation for the documentation: who owns which fact, how a `README.md` is structured, how docs stay current, the maintenance map of all READMEs |
 
 ## Folders
 
@@ -33,26 +33,25 @@ It uses Aspire to orchestrate the different services and clients, so startup pro
 ### Clients
 
 | Name | Summary |
-| --- | --- 
-| [Gachnang.Auth.Server](Clients/Auth/Sources/Gachnang.Auth.Server/README.md) | TODO |
-
+| --- | --- |
+| [Gachnang.Auth.Server](Clients/Auth/Sources/Gachnang.Auth.Server/README.md) | Razor Pages UI and OpenIddict host of the Auth module: login, two-factor, tenant selection, consent and the connect endpoints |
 
 ### Core
 
 | Name | Summary |
 | --- | --- |
-| [Analyzers](Core/Sources/Gachnang.Core.Analyzers/README.md) | TODO |
-| [Api](Core/Sources/Gachnang.Core.Api/README.md) | TODO |
-| [Api.Shared](Core/Sources/Gachnang.Core.Api.Shared/README.md) | TODO |
-| [Api.EndpointGenerator](Core/Sources/Gachnang.Core.Api.EndpointGenerator/README.md) | TODO |
-| [ApiClient](Core/Sources/Gachnang.Core.ApiClient/README.md) | TODO |
-| [Application](Core/Sources/Gachnang.Core.Application/README.md) | TODO |
-| [Application.Contract](Core/Sources/Gachnang.Core.Application.Contract/README.md) | TODO |
-| [Common](Core/Sources/Gachnang.Core.Common/README.md) | TODO |
-| [Domain](Core/Sources/Gachnang.Core.Domain/README.md) | TODO |
-| [Domain.Shared](Core/Sources/Gachnang.Core.Domain.Shared/README.md) | TODO |
-| [Persistence](Core/Sources/Gachnang.Core.Persistence/README.md) | TODO |
-| [Shedulers](Core/Sources/Gachnang.Core.Shedulers/README.md) | TODO |
+| [Analyzers](Core/Sources/Gachnang.Core.Analyzers/README.md) | Why each analyzer rule exists: GA001001, GA001002, GA003001, GA004001 |
+| [Api](Core/Sources/Gachnang.Core.Api/README.md) | The HTTP layer every module API stands on: audiences, versions, OpenAPI documents, problem-to-response mapping |
+| [Api.Shared](Core/Sources/Gachnang.Core.Api.Shared/README.md) | The contract vocabulary both sides compile against: audiences, route constants, metadata attributes |
+| [Api.EndpointGenerator](Core/Sources/Gachnang.Core.Api.EndpointGenerator/README.md) | Source generator that turns a Refit contract into minimal-API endpoints, their OpenAPI metadata and a register class |
+| [ApiClient](Core/Sources/Gachnang.Core.ApiClient/README.md) | The Refit plumbing that keeps `Result<T, Problem>` intact across a remote call |
+| [Application](Core/Sources/Gachnang.Core.Application/README.md) | Application-layer infrastructure: the cache that obeys the unit of work |
+| [Application.Contract](Core/Sources/Gachnang.Core.Application.Contract/README.md) | Shared vocabulary of every service contract: routes, validation, problems, their JSON shape |
+| [Common](Core/Sources/Gachnang.Core.Common/README.md) | The implementations behind the `Domain.Shared` contracts: authentication state, context values and switches, primitives |
+| [Domain](Core/Sources/Gachnang.Core.Domain/README.md) | Domain-side contracts without EF Core: repositories, unit of work, filter and trigger markers |
+| [Domain.Shared](Core/Sources/Gachnang.Core.Domain.Shared/README.md) | The vocabulary every other project speaks: markers, `Result` and `Problem`, strongly typed ids, paging shapes |
+| [Persistence](Core/Sources/Gachnang.Core.Persistence/README.md) | EF Core made to obey the domain: audit triggers, query filters, one unit of work over database and cache |
+| [Shedulers](Core/Sources/Gachnang.Core.Shedulers/README.md) | Hangfire setup: one server per process, module queues, storage from configuration, how a job must be written |
 
 ### Modules
 
@@ -65,9 +64,9 @@ It uses Aspire to orchestrate the different services and clients, so startup pro
 
 | Name | Summary |
 | --- | --- |
-| [Gachnang.Gateway.Server](Servers/Gachnang.Gateway.Server/README.md) | Gateway server for handling incoming requests |
-| [Gachnang.UrlShortener.Server](Servers/Gachnang.UrlShortener.Server/README.md) | URL shortener server |
-| [Gachnang.Auth.Migrator.Runner](Servers/Gachnang.Auth.Migrator.Runner/README.md) | Authentication migrator runner |
+| [Gachnang.Gateway.Server](Servers/Gachnang.Gateway.Server/README.md) | YARP reverse proxy and OpenAPI aggregator in front of the module servers, routing per audience |
+| [Gachnang.UrlShortener.Server](Servers/Gachnang.UrlShortener.Server/README.md) | Host process for the UrlShortener module: what it registers, in which order, and its connection strings |
+| [Gachnang.Auth.Migrator.Runner](Servers/Gachnang.Auth.Migrator.Runner/README.md) | Short-lived console host that runs the Auth data migrations and exits: which ones, in what order, how they are tracked |
 
 ### Orchestrations
 

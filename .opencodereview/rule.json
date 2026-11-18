@@ -11,7 +11,7 @@
   "rules": [
     {
       "path": "**/*Contract*/**/I*Service*.cs",
-      "rule": "Single HTTP contract shared by client (Refit) and server (EndpointGenerator), defined once in Application.Contracts. Every method returns Result<T, Problem> and ends with CancellationToken cancellationToken = default. Refit route templates must start with ApiConsts.ApiBaseRouteV1 (or V2); [MapApiAudience] is opt-in, so a missing tag exposes the endpoint on every audience route - flag it when the contract is audience specific. Response metadata ([ProducesResponse], [ProducesProblem], [ProducesValidationProblem]) must match what the implementation can actually return. XML doc comments are required, they feed the OpenAPI docs. No implementation code and no state in a contract file.",
+      "rule": "Single HTTP contract shared by client (Refit) and server (EndpointGenerator), defined once in Application.Contract. Every method returns Result<T, Problem> and ends with CancellationToken cancellationToken = default. Refit route templates must start with ApiConsts.ApiBaseRouteV1 (or V2); [MapApiAudience] is opt-in, so a missing tag exposes the endpoint on every audience route - flag it when the contract is audience specific. Response metadata ([ProducesResponse], [ProducesProblem], [ProducesValidationProblem]) must match what the implementation can actually return. XML doc comments are required, they feed the OpenAPI docs. No implementation code and no state in a contract file.",
       "merge_system_rule": true
     },
     {
@@ -71,12 +71,12 @@
     },
     {
       "path": "**/*.csproj",
-      "rule": "Project references must respect the layer direction (Domain.Shared -> Application.Contract -> Domain -> Persistence -> Application -> Api) and must never reference another module's Domain, Application, Application.Contract or Persistence - cross-module calls go through that module's ApiClient.<Audience>. A module ProjectReference carries no Version (versions live in Directory.Packages.props) and the project imports the props of its kind: Library.props for class libraries, API.props for Api projects, Server.props for executable hosts, Test.props for tests.",
+      "rule": "Project references must respect the layer direction (Domain.Shared -> Application.Contract -> Domain -> Persistence -> Application -> Api) and must never reference another module's Domain, Application, Application.Contract or Persistence - cross-module calls go through that module's ApiClient.<Audience>. A module ProjectReference carries no Version (versions live in Directory.Packages.props) and the project imports the props of its kind: Library.props for class libraries, API.props for Api projects, Server.props for executable hosts, Test.props for tests. A Domain.Shared, Application.Contract or Domain project must not reference Gachnang.Core.Api (it pulls ASP.NET into a contract) - audience, version and response attributes come from Gachnang.Core.Api.Shared. Gachnang.Auth.Application.Contract.Private is the known exception and is not a pattern to copy.",
       "merge_system_rule": true
     },
     {
       "path": "**/*Job.cs",
-      "rule": "A Hangfire job is an entry point like a service, not a helper: it opens its own IServiceScope and unit of work, does the authorization and validation a service would, and runs on its own queue ([Queue(\"<module>\")]). Ambient state has to be established explicitly - a job that reads across tenants switches the filters off with a method-scoped using (SoftDelete, OwnedByUser, OwnedByTenant) so the change cannot leak, collects per-step failures instead of aborting the whole run, and surfaces them (AggregateException) so the dashboard shows the job failed. The work itself belongs in a manager or repository, the job only orchestrates.",
+      "rule": "A Hangfire job is an entry point like a service, not a helper: it opens its own async scope (`_serviceProvider.CreateAsyncScope()`) and unit of work, does the authorization and validation a service would, and runs on its own queue ([Queue(\"<module>\")]). Ambient state has to be established explicitly - a job that reads across tenants switches the filters off with a method-scoped using (SoftDelete, OwnedByUser, OwnedByTenant) so the change cannot leak, collects per-step failures instead of aborting the whole run, and surfaces them (AggregateException) so the dashboard shows the job failed. The work itself belongs in a manager or repository, the job only orchestrates.",
       "merge_system_rule": true
     },
     {

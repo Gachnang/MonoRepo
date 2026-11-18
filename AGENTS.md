@@ -35,24 +35,19 @@ startup. The full overview, the folder map and the documentation index are in [R
 | Task                                             | Requirement |
 | ------------------------------------------------ | ----------- |
 | Write, change or refactor any code               | MUST read [CODE-STYLE.md](CODE-STYLE.md) and [CONVENTION.md](CONVENTION.md) first |
-| Fill or extend documentation                     | MUST read [DOC-TODO.md](DOC-TODO.md) - the documentation work list |
+| Fill or extend documentation                     | MUST read [DOC-STYLE.md](DOC-STYLE.md) for styling and structuring guidelines |
 | Review code, self-review your diff, or open a PR | MUST read [.opencodereview/rule.json](.opencodereview/rule.json) (the same conventions as per-file-pattern review rules), [CODE-STYLE.md](CODE-STYLE.md) and [CONVENTION.md](CONVENTION.md) |
 | Work inside a project or module                  | MUST read its `README.md` |
 | Only consume a project as a dependency           | MAY read its `README.md` |
 | Debug a service or run the application           | MUST read [Orchestrations/README.md](Orchestrations/README.md) |
 
-A `README.md` that contains nothing but `TODO` documents nothing yet - the rules you need are in
-[CONVENTION.md](CONVENTION.md) and [CODE-STYLE.md](CODE-STYLE.md).
-
 ### Root documentation
 
 - [README.md](README.md) - project overview, folder map, documentation index
 - [CODE-STYLE.md](CODE-STYLE.md) - formatter and linter, build and test commands, XML documentation comment rules
-- [CONVENTION.md](CONVENTION.md) - layers, Result-Pattern, Service versus Manager, Endpoints (Refit &
-  EndpointGenerator), Unit of Work, query filters, domain objects and DTO rules
+- [CONVENTION.md](CONVENTION.md) - layers, Result-Pattern, Service versus Manager, Endpoints (Refit & EndpointGenerator), Unit of Work, query filters, domain objects and DTO rules
 - [.opencodereview/rule.json](.opencodereview/rule.json) - mechanical review rules per file pattern
-- [DOC-TODO.md](DOC-TODO.md) - the documentation work list and maintenance map: what belongs in which README, where to
-  start reading
+- [DOC-STYLE.md](DOC-STYLE.md) - the documentation for the documentation: what belongs in which README, how to keep it current, the maintenance map of all READMEs and how to style, structure and format them
 
 ### Module and project documentation
 
@@ -84,9 +79,9 @@ The rules above make you read the documentation of what you are about to change,
 update it. Documentation that lags behind the code is a defect: the next agent reads it and copies the lie.
 
 - Changed a project: MUST update that project's `README.md` in the same change when the change touches what the README describes: purpose, public types, registration methods, routes, ports, configuration keys, tables, known limits.
-- Changed a rule: MUST update [CONVENTION.md](CONVENTION.md) or [CODE-STYLE.md](CODE-STYLE.md) and the matching entry in [.opencodereview/rule.json](.opencodereview/rule.json); they are the same rules in two shapes.
-- Added, removed or renamed a project: MUST update the index in [README.md](README.md), the table above and [DOC-TODO.md](DOC-TODO.md).
-- Started a new project: MUST add its `README.md` with at least what it is for and how it is used, and remove its row from [DOC-TODO.md](DOC-TODO.md).
+- Changed a rule: MUST update [CONVENTION.md](CONVENTION.md), [CODE-STYLE.md](CODE-STYLE.md) or [DOC-STYLE.md](DOC-STYLE.md); a code rule MUST also update the matching entry in [.opencodereview/rule.json](.opencodereview/rule.json), they are the same rules in two shapes.
+- Added, removed or renamed a project: MUST update the index in [README.md](README.md) and the table above.
+- Started a new project: MUST add its `README.md` with at least what it is for and how it is used, add its row to the maintenance map in [DOC-STYLE.md](DOC-STYLE.md), and remove it from the "Not documented on purpose" list there if it appears.
 - Behavior changed, README untouched: MUST name the reason in the commit message or PR description.
 - Details in implementation that the consumer does not need to know: MUST NOT be copied into the README, keep it in the code. Only write what the consumer of that project must know, keep it general, for more detail the consumer can still read the code. 
 

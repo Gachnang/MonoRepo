@@ -20,12 +20,18 @@ The NuGet Package [OpenIddict](https://github.com/openiddict/openiddict-core) is
 - Multi-tenancy is supported via `AuthUserTenant` and related tables.
   On login, the user is associated with a tenant, either by default or by user selection.
 
-## Tables and Relationships
+## Tables and relationships
 
 We decided to add the prefix `Auth` to all entities and tables in the database to avoid conflicts with names in other modules or context.
 
+The list below names 20 of the 21 entities; the tables are the plural (`AuthUser` -> `AuthUsers`). 14 of them are
+history-tracked and get a second `<Entity>HistoryEntries` table through the history trigger, which makes 35 tables in the
+model snapshot. `AuthUserToken` (table `AuthUserTokens`) derives from `IdentityUserToken<Guid>` - it holds the two-factor
+authenticator key and recovery codes - and is not listed below; the OpenIddict token table is `AuthToken`.
+`AuthTenant` is the one entity without the prefix on its table: entity `AuthTenant`, table `Tenants`.
+
 - `AuthUser`: Represents a user in the system. Users can belong to multiple tenants and have roles, claims, and logins.
-- `Tenant`: Represents a tenant (customer or organization).
+- `AuthTenant` (table `Tenants`): Represents a tenant (customer or organization).
 - `AuthUserTenant`: Maps users to tenants, supporting multi-tenancy. Each entry links a user to a tenant.
 - `AuthRole`: Represents a role (collection of rights). Roles can be assigned to users or user-tenant associations.
 - `AuthRoleTranslation`: Stores localized names for roles.
@@ -43,11 +49,11 @@ We decided to add the prefix `Auth` to all entities and tables in the database t
 - `AuthScope`: Represents an OAuth/OpenId scope.
 - `AuthToken`: Represents issued tokens (access, refresh, identity) for users and applications.
 - `AuthMigration`: Tracks migrations for the module like seeding data for rights, roles, user, tenants or other entities.
-- `AuthPersonalAccessTokens`: Serves as an alternative password for authenticating the user.
+- `AuthPersonalAccessToken` (table `AuthPersonalAccessTokens`): Serves as an alternative password for authenticating the user.
 
-### Entity Relationships Diagram (Textual)
+### Entity relationships diagram (textual)
 
-- `AuthUser` ⬄ `AuthUserTenant` ⬄ `Tenant`
+- `AuthUser` ⬄ `AuthUserTenant` ⬄ `AuthTenant`
 - `AuthUser` ⬄ `AuthUserRole` ⬄ `AuthRole`
 - `AuthUserTenant` ⬄ `AuthUserTenantRole` ⬄ `AuthRole`
 - `AuthRole` ⬄ `AuthRoleTranslation`
@@ -57,7 +63,7 @@ We decided to add the prefix `Auth` to all entities and tables in the database t
 - `AuthUser` ⬄ `AuthUserClaim`
 - `AuthRole` ⬄ `AuthRoleClaim`
 - `AuthUser` ⬄ `AuthUserLogin`
-- `AuthUser` ⬄ `AuthPersonalAccessTokens`
+- `AuthUser` ⬄ `AuthPersonalAccessToken`
 - `AuthApplication` ⬄ `AuthAuthorization` ⬄ `AuthToken`
 - `AuthScope` (referenced by tokens/authorizations)
 

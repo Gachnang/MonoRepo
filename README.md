@@ -3,7 +3,7 @@
 _Mono-Repository for Gachnang_
 
 This project is a mono-repository containing a modular solution. While the backend is a modular monolith with infrastructure-services like gateways, the clients are treated as own services with different audience and use-cases.
-It uses Aspire to orchestrate the different services and clients, so startup project is `./Orchestrations/Gachnang.Aspire/Gachnang.Aspire.AppHost/Gachnang.Aspire.AppHost.csproj`.
+It uses Aspire to orchestrate the different services and clients, so startup project is `./Orchestrations/Gachnang.Aspire.AppHost/Gachnang.Aspire.AppHost.csproj`.
 
 ## Documentation
 
@@ -82,7 +82,7 @@ Aspire 13 ships as an SDK package, no workload install is needed.
 
 ```powershell
 dotnet restore
-dotnet run --project Orchestrations/Gachnang.Aspire/Gachnang.Aspire.AppHost
+dotnet run --project Orchestrations/Gachnang.Aspire.AppHost
 ```
 
 The Aspire dashboard opens at `https://localhost:17186` and starts Redis, SQL Server, both gateways, the auth server,

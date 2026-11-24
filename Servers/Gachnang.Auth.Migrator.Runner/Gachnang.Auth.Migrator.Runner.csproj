@@ -17,7 +17,7 @@
 
     <ItemGroup>
         <ProjectReference
-            Include="..\..\Orchestrations\Gachnang.Aspire\Gachnang.Aspire.ServiceDefaults\Gachnang.Aspire.ServiceDefaults.csproj"/>
+            Include="..\..\Orchestrations\Gachnang.Aspire.ServiceDefaults\Gachnang.Aspire.ServiceDefaults.csproj"/>
         <ProjectReference Include="..\..\Modules\Gachnang.Auth\Sources\Gachnang.Auth.Migrator\Gachnang.Auth.Migrator.csproj"/>
     </ItemGroup>
 

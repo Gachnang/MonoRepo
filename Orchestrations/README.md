@@ -4,16 +4,14 @@ _Aspire app host that starts the whole stack, plus the shared host defaults_
 
 ## Introduction
 
-`Orchestrations/Gachnang.Aspire/` holds two projects:
+`Orchestrations/` holds two projects:
 
 | Project                                                       | Role                                            |
 | ------------------------------------------------------------- | ----------------------------------------------- |
-| [Gachnang.Aspire.AppHost](Gachnang.Aspire/Gachnang.Aspire.AppHost) | starts containers and every service, wires connection strings, gateway routes and OAuth parameters. `Aspire.AppHost.Sdk/13.6.5`; the whole orchestration is `Program.cs`, `ConfigurationConsts.cs` and the two classes in `Extensions/` |
-| [Gachnang.Aspire.ServiceDefaults](Gachnang.Aspire/Gachnang.Aspire.ServiceDefaults) | the shared host configuration each service gets through `builder.AddServiceDefaults()`; `IsAspireSharedProject` |
+| [Gachnang.Aspire.AppHost](Gachnang.Aspire.AppHost) | starts containers and every service, wires connection strings, gateway routes and OAuth parameters. `Aspire.AppHost.Sdk/13.6.5`; the whole orchestration is `Program.cs`, `ConfigurationConsts.cs` and the two classes in `Extensions/` |
+| [Gachnang.Aspire.ServiceDefaults](Gachnang.Aspire.ServiceDefaults) | the shared host configuration each service gets through `builder.AddServiceDefaults()`; `IsAspireSharedProject` |
 
-`Orchestrations/Gachnang.Aspire/aspire.config.json` (`appHost.path`) and
-`Orchestrations/Gachnang.Aspire/.aspire/settings.json` (`appHostPath`) point the Aspire CLI and Visual Studio at the
-AppHost project, so `aspire run` and F5 find it without an argument.
+`Orchestrations/aspire.config.json` (`appHost.path`) and `Orchestrations/.aspire/settings.json` (`appHostPath`) point the Aspire CLI and Visual Studio at the AppHost project, so `aspire run` and F5 find it without an argument.
 
 ## Starting the stack
 
@@ -22,12 +20,10 @@ engine - Redis and SQL Server are containers. No Aspire workload is needed, vers
 
 ```powershell
 dotnet build Gachnang.slnx -m:2
-dotnet run --project Orchestrations/Gachnang.Aspire/Gachnang.Aspire.AppHost
+dotnet run --project Orchestrations/Gachnang.Aspire.AppHost
 ```
 
-`aspire run` (foreground) or `aspire start` (detached, inspect with `aspire ps` / `aspire logs`, stop with `aspire stop`)
-do the same from `Orchestrations/Gachnang.Aspire/` and add nothing the `dotnet run` path lacks - the Aspire CLI is a
-separate installation, `dotnet run` works without it.
+`aspire run` (foreground) or `aspire start` (detached, inspect with `aspire ps` / `aspire logs`, stop with `aspire stop`) do the same from `Orchestrations/` and add nothing the `dotnet run` path lacks - the Aspire CLI is a separate installation, `dotnet run` works without it.
 
 The dashboard opens at `https://localhost:17186` (the `https` launch profile; the OTLP endpoint is
 `https://localhost:21030` and Microsoft's telemetry opt-out is on). Service ports under the dashboard are dynamic -
@@ -50,10 +46,7 @@ alone: gateway private `8000`, gateway public `8005`, auth `8010`, urlshortener 
 | `auth-migrator-runner`  | project `Gachnang.Auth.Migrator.Runner`  | waits for `AuthDbContext`; runs the Auth data migrations and exits |
 | `urlshortener-server`   | project `Gachnang.UrlShortener.Server`   | waits for `UrlShortenerDbContext`; route name `UrlShortner` |
 
-Containers get `TZ=Europe/Zurich`. Both infrastructure containers publish their port as `port + BindPortOffset` on
-localhost (`RedisPort 6000` -> `7000`, `SqlPort 6001` -> `7001`), which is why
-[ConfigurationConsts](Gachnang.Aspire/Gachnang.Aspire.AppHost/ConfigurationConsts.cs) exists - tools outside Aspire
-(SSMS, `redis-cli`) can connect on those fixed ports while services keep using the Aspire-provided connection strings.
+Containers get `TZ=Europe/Zurich`. Both infrastructure containers publish their port as `port + BindPortOffset` on localhost (`RedisPort 6000` -> `7000`, `SqlPort 6001` -> `7001`), which is why [ConfigurationConsts](Gachnang.Aspire.AppHost/ConfigurationConsts.cs) exists - tools outside Aspire (SSMS, `redis-cli`) can connect on those fixed ports while services keep using the Aspire-provided connection strings.
 
 ## Parameters
 
@@ -66,8 +59,7 @@ local-development material.
 
 ## Gateway and Swagger wiring
 
-The services contain no gateway or OAuth knowledge; [Extensions/ResourceBuilderExtensions.cs](Gachnang.Aspire/Gachnang.Aspire.AppHost/Extensions/ResourceBuilderExtensions.cs)
-injects it from the outside:
+The services contain no gateway or OAuth knowledge; [Extensions/ResourceBuilderExtensions.cs](Gachnang.Aspire.AppHost/Extensions/ResourceBuilderExtensions.cs) injects it from the outside:
 
 - `WithReferenceToGateways(project, gatewayPublic, gatewayPrivate, index, routeName, endpointName?)` registers the
   service as a destination in both gateway instances and, through `WithReverseProxyPublic` / `WithReverseProxyPrivate`,

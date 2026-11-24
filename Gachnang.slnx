@@ -15,8 +15,9 @@
   <Folder Name="/Clients/Gachnang/Sources/" />
   <Folder Name="/Clients/Gachnang/Tests/" />
   <Folder Name="/Orchestrations/">
-    <Project Path="Orchestrations/Gachnang.Aspire/Gachnang.Aspire.AppHost/Gachnang.Aspire.AppHost.csproj" />
-    <Project Path="Orchestrations/Gachnang.Aspire/Gachnang.Aspire.ServiceDefaults/Gachnang.Aspire.ServiceDefaults.csproj" />
+    <File Path="Orchestrations/README.md" />
+    <Project Path="Orchestrations/Gachnang.Aspire.AppHost/Gachnang.Aspire.AppHost.csproj" />
+    <Project Path="Orchestrations/Gachnang.Aspire.ServiceDefaults/Gachnang.Aspire.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/Core/" />
   <Folder Name="/Core/Sources/">

@@ -76,15 +76,11 @@ Tracing is limited to `AddOpenTelemetry().WithTracing(t => t.AddSource("Yarp.Rev
 Nothing to change in this project. In the AppHost, one line registers the module in both gateway instances:
 
 ```csharp
-WithReferenceToGateways(urlshortenerServer, "UrlShortner"); // routeName, index handled by the counter
+WithReferenceToGateways(urlshortenerServer, "UrlShortener"); // routeName, index handled by the counter
 ```
 
 which calls `WithReverseProxyPublic` on the public gateway and `WithReverseProxyPrivate` on the private one.
 
 ## Used by
 
-Started by [Gachnang.Aspire.AppHost](../../Orchestrations/README.md) only - and that is the one project that references
-it (`AddProject<T>` needs the compile-time `ProjectReference`). No module or client builds against it. The module
-`ApiClient` projects point at a gateway instance - hard-coded to `https://localhost:8000`, the port of the
-`Gachnang.Gateway.Server.Private` launch profile, which is the address to override when a client runs outside the
-developer machine.
+Started by [Gachnang.Aspire.AppHost](../../Orchestrations/README.md) only, as a project v2 resource added by csproj path - the AppHost holds no `ProjectReference` to this gateway. No module or client builds against it. The module `ApiClient` projects point at a gateway instance - hard-coded to `https://localhost:8000`, the port of the `Gachnang.Gateway.Server.Private` launch profile, which is the address to override when a client runs outside the developer machine.

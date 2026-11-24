@@ -3,7 +3,7 @@ namespace Gachnang.Aspire;
 internal static class ConfigurationConsts
 {
     /// <summary>The name of the Service used for Redis.</summary>
-    public const string RedisServiceName = "Redis";
+    public const string RedisServiceName = "redis";
 
     /// <summary>The name of the Container used for Redis.</summary>
     public const string RedisContainerName = "Gachnang.Aspire." + RedisServiceName;
@@ -11,11 +11,11 @@ internal static class ConfigurationConsts
     /// <summary>The name of the DataVolume used for Redis.</summary>
     public const string RedisDataVolumeName = RedisContainerName + ".DataVolume";
 
-    /// <summary>The port used for Redis (Default of service would be 6379).</summary>
-    public const int RedisPort = 6000;
+    /// <summary>The host port Redis is bound to, the container itself listens on 6379.</summary>
+    public const int RedisPort = 7000;
 
     /// <summary>The name of the Service used for Sql.</summary>
-    public const string SqlServerServiceName = "Sql";
+    public const string SqlServerServiceName = "mssql";
 
     /// <summary>The name of the Container used for Sql.</summary>
     public const string SqlServerContainerName = "Gachnang.Aspire." + SqlServerServiceName;
@@ -23,15 +23,18 @@ internal static class ConfigurationConsts
     /// <summary>The name of the DataVolume used for Sql.</summary>
     public const string SqlServerDataVolumeName = SqlServerContainerName + ".DataVolume";
 
-    /// <summary>The port used for Sql. (Default of service would be 1433)</summary>
-    public const int SqlPort = 6001;
+    /// <summary>The host port Sql is bound to, the container itself listens on 1433.</summary>
+    public const int SqlPort = 7001;
 
     /// <summary>
-    ///     Infrastructure-Services are bound to a port offset to avoid conflicts with other services.
-    ///     <para>
-    ///         For example, Redis runs on port 6000 proxied by aspire for the services. Additionally, it is bound to
-    ///         localhost to 7000 (6000 + 1000) to allow other tools outside of aspire to connect to the service.
-    ///     </para>
+    /// The tags for ressources.
     /// </summary>
-    public const int BindPortOffset = 1000;
+    public static class Tags
+    {
+        public const string Infrastructure = "Infrastructure";
+        public const string Database = "Database";
+        public const string Gateway = "Gateway";
+        public const string Service = "Service";
+        public const string Job = "Job";
+    }
 }

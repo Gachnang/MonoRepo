@@ -1,4 +1,5 @@
 using System.Globalization;
+using Aspire.Hosting.Dotnet;
 using Gachnang.Core.Api;
 using Gachnang.Core.Api.Extensions;
 
@@ -6,47 +7,8 @@ namespace Gachnang.Aspire.Extensions;
 
 internal static class ResourceBuilderExtensions
 {
-    /// <inheritdoc cref="ProjectResourceBuilderExtensions.PublishAsDockerFile{T}" />
-    /// <param name="builder">Resource builder</param>
-    /// <param name="contextPath">Path to be used as the context for the container image build.</param>
-    /// <param name="dockerfilePath">Override path for the Dockerfile if it is not in the <paramref name="contextPath" />.</param>
-    /// <param name="configure">Optional action to configure the container resource</param>
-    public static IResourceBuilder<T> PublishAsDockerFile<T>(
-        this IResourceBuilder<T> builder,
-        string contextPath,
-        string? dockerfilePath = null,
-        Action<IResourceBuilder<ContainerResource>>? configure = null)
-        where T : ProjectResource
-    {
-        if (!builder.ApplicationBuilder.ExecutionContext.IsPublishMode)
-        {
-            return builder;
-        }
-
-        if (string.IsNullOrEmpty(dockerfilePath))
-        {
-            string projectFilePath = builder.Resource.GetProjectMetadata().ProjectPath;
-            string projectDirectoryPath = Path.GetDirectoryName(projectFilePath) ??
-                                          throw new InvalidOperationException(
-                                              $"Unable to get directory name for {projectFilePath}");
-            dockerfilePath = Path.GetFullPath("Dockerfile", projectDirectoryPath);
-        }
-
-        if (!Path.Exists(dockerfilePath))
-        {
-            throw new FileNotFoundException($"Dockerfile not found at {dockerfilePath}");
-        }
-
-        // ReSharper disable once RedundantTypeArgumentsOfMethod
-        return builder.PublishAsDockerFile<T>(c =>
-        {
-            c.WithDockerfile(contextPath, dockerfilePath);
-            configure?.Invoke(c);
-        });
-    }
-
-    public static IResourceBuilder<ProjectResource> WithReverseProxyPrivate(
-        this IResourceBuilder<ProjectResource> project,
+    public static IResourceBuilder<DotnetProjectResource> WithReverseProxyPrivate(
+        this IResourceBuilder<DotnetProjectResource> project,
         int index,
         string name,
         EndpointReference address)
@@ -54,8 +16,8 @@ internal static class ResourceBuilderExtensions
         return WithReverseProxy(project, index, name, address, ApiAudience.Private.ToStringFast());
     }
 
-    public static IResourceBuilder<ProjectResource> WithReverseProxyPublic(
-        this IResourceBuilder<ProjectResource> project,
+    public static IResourceBuilder<DotnetProjectResource> WithReverseProxyPublic(
+        this IResourceBuilder<DotnetProjectResource> project,
         int index,
         string name,
         EndpointReference address)
@@ -63,8 +25,8 @@ internal static class ResourceBuilderExtensions
         return WithReverseProxy(project, index, name, address, ApiAudience.Public.ToStringFast());
     }
 
-    private static IResourceBuilder<ProjectResource> WithReverseProxy(
-        IResourceBuilder<ProjectResource> project,
+    private static IResourceBuilder<DotnetProjectResource> WithReverseProxy(
+        IResourceBuilder<DotnetProjectResource> project,
         int index,
         string name,
         EndpointReference address,
@@ -100,8 +62,8 @@ internal static class ResourceBuilderExtensions
     }
 
     public static EndpointReference WithEnvironmentSwaggerUi(
-        this IResourceBuilder<ProjectResource> project,
-        IResourceBuilder<ProjectResource> authServer,
+        this IResourceBuilder<DotnetProjectResource> project,
+        IResourceBuilder<DotnetProjectResource> authServer,
         IResourceBuilder<ParameterResource> swaggerOAuthClientId,
         IResourceBuilder<ParameterResource> swaggerOAuthClientSecret,
         string? endpointNameProject = null,
@@ -122,9 +84,9 @@ internal static class ResourceBuilderExtensions
     }
 
     public static void WithReferenceToGateways(
-        this IResourceBuilder<ProjectResource> project,
-        IResourceBuilder<ProjectResource> gatewayPublic,
-        IResourceBuilder<ProjectResource> gatewayPrivate,
+        this IResourceBuilder<DotnetProjectResource> project,
+        IResourceBuilder<DotnetProjectResource> gatewayPublic,
+        IResourceBuilder<DotnetProjectResource> gatewayPrivate,
         int withReferenceToGatewaysIndex,
         string routeName,
         string? endpointName = null)

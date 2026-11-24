@@ -77,8 +77,7 @@ Our documentation for [Aspire AppHost and ServiceDefaults](Orchestrations/README
 
 ## Getting started
 
-Prerequisites: a .NET SDK satisfying `global.json` (`10.0.203`, `rollForward: latestMinor`) and a running Docker engine - Redis and SQL Server are started as containers.
-Aspire 13 ships as an SDK package, no workload install is needed.
+Prerequisites: a .NET SDK satisfying `global.json` (`10.0.203`, `rollForward: latestMinor`), a running Docker engine - Redis and SQL Server are started as containers - and the Aspire CLI `17.0` (`dotnet tool install -g Aspire.Cli`), which supplies dashboard and developer control plane. No Aspire workload is needed.
 
 ```powershell
 dotnet restore

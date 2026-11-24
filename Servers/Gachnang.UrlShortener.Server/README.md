@@ -60,7 +60,7 @@ the local launch profile uses `https://localhost:8020`.
 ## Running it
 
 Normally the AppHost starts it as the resource `urlshortener-server` after `UrlShortenerDbContext` is ready, and
-requests arrive through the gateway (route name `UrlShortner`). To start it alone:
+requests arrive through the gateway (route name `UrlShortener`). To start it alone:
 
 ```powershell
 dotnet run --project Servers/Gachnang.UrlShortener.Server
@@ -74,9 +74,7 @@ gateway is not in front, so call the module port directly.
 1. New `Microsoft.NET.Sdk.Web` project under `Servers/` importing `../../Server.props`.
 2. `Program.cs` as above: `AddServiceDefaults()`, then `Add{Module}Api()`, `Add{Module}Application()`,
    `Add{Module}Persistence()`, `MapDefaultEndpoints()`, `Use{Module}Api()`.
-3. In the AppHost: `builder.AddProject<Projects.Gachnang_{Module}_Server>("{module}-server")` with
-   `.WithReference(db).WaitFor(db)`, then `WithReferenceToGateways(server, "{RouteName}")` and
-   `WithEnvironmentSwaggerUi(server)`.
+3. In the AppHost: `builder.AddDotnetProject("{module}-server", "../../Servers/Gachnang_{Module}_Server/Gachnang_{Module}_Server.csproj")` with `.WithReference(db).WaitFor(db)`, then `WithReferenceToGateways(server, "{RouteName}")` and `WithEnvironmentSwaggerUi(server)`.
 
 ## Used by
 

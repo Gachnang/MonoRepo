@@ -1,45 +1,35 @@
-using Projects;
+using Aspire.Hosting.Dotnet;
 using Gachnang.Aspire;
 using Gachnang.Aspire.Extensions;
 
 IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(args);
 
-// => DockerCompose
-builder
-    .AddDockerComposeEnvironment("compose")
-    .ConfigureComposeFile(composeFile =>
-    {
-        composeFile.Services.Remove(ConfigurationConsts.RedisServiceName.ToLowerInvariant());
-        composeFile.Volumes.Remove(ConfigurationConsts.RedisDataVolumeName);
-
-        composeFile.Services.Remove(ConfigurationConsts.SqlServerServiceName.ToLowerInvariant());
-        composeFile.Volumes.Remove(ConfigurationConsts.SqlServerDataVolumeName);
-    });
-
 // => infrastructure
 // ==> redis for caching
-IResourceBuilder<ParameterResource> redisPassword = builder.AddParameter("RedisPassword", true);
+IResourceBuilder<ParameterResource> redisPassword = builder
+    .AddParameter("RedisPassword", true)
+    .WithDescription("Password of the Redis container.");
+
 IResourceBuilder<RedisResource> redisServer = builder
     .AddRedis(ConfigurationConsts.RedisServiceName, ConfigurationConsts.RedisPort, redisPassword)
     .WithIconName("BookDatabase")
-    .PublishAsConnectionString()
     .WithLifetime(ContainerLifetime.Persistent)
     .WithContainerName(ConfigurationConsts.RedisContainerName)
     .WithDataVolume(ConfigurationConsts.RedisDataVolumeName)
-    .WithContainerRuntimeArgs("-p", $"{ConfigurationConsts.RedisPort + ConfigurationConsts.BindPortOffset}:6379")
     .WithEnvironment("TZ", "Europe/Zurich")
     .WithClearCacheCommand();
 
 // ==> sqlServer for persistence
-IResourceBuilder<ParameterResource> sqlPassword = builder.AddParameter("SqlPassword", true);
+IResourceBuilder<ParameterResource> sqlPassword = builder
+    .AddParameter("SqlPassword", true)
+    .WithDescription("Password of the sa login of the SQL Server container.");
+
 IResourceBuilder<SqlServerServerResource> sqlServer = builder
     .AddSqlServer(ConfigurationConsts.SqlServerServiceName, sqlPassword, ConfigurationConsts.SqlPort)
     .WithIconName("Database")
-    .PublishAsConnectionString()
     .WithLifetime(ContainerLifetime.Persistent)
     .WithContainerName(ConfigurationConsts.SqlServerContainerName)
     .WithDataVolume(ConfigurationConsts.SqlServerDataVolumeName)
-    .WithContainerRuntimeArgs("-p", $"{ConfigurationConsts.SqlPort + ConfigurationConsts.BindPortOffset}:1433")
     .WithEnvironment("ACCEPT_EULA", "Y")
     .WithEnvironment("MSSQL_COLLATION", "SQL_Latin1_General_CP1_CI_AS")
     .WithEnvironment("TZ", "Europe/Zurich");
@@ -48,27 +38,65 @@ IResourceBuilder<SqlServerServerResource> sqlServer = builder
 const string databaseNameGachnang = "Gachnang";
 const string databaseNameHangfire = "Gachnang.Hangfire";
 IResourceBuilder<SqlServerDatabaseResource> hangfireDb = sqlServer.AddDatabase("Hangfire", databaseNameHangfire);
+IResourceBuilder<SqlServerDatabaseResource> authDb = sqlServer.AddDatabase("AuthDbContext", databaseNameGachnang);
+IResourceBuilder<SqlServerDatabaseResource> urlShortenerDb = sqlServer.AddDatabase(
+    "UrlShortenerDbContext",
+    databaseNameGachnang);
 
 // => Other configs
 // ==> Swagger UI
 IResourceBuilder<ParameterResource> swaggerOAuthClientId = builder.AddParameter("SwaggerOAuthClientId");
-IResourceBuilder<ParameterResource> swaggerOAuthClientSecret = builder.AddParameter("SwaggerOAuthClientSecret", true);
+IResourceBuilder<ParameterResource> swaggerOAuthClientSecret = builder
+    .AddParameter("SwaggerOAuthClientSecret", true)
+    .WithDescription("Client secret of the OAuth client the auth-migrator-runner registers for the Swagger UIs.");
+IResourceBuilder<ParameterResource> serviceAccountAuthMigratorEmail =
+    builder.AddParameter("ServiceAccountAuthMigratorEmail");
+IResourceBuilder<ParameterResource> serviceAccountAuthMigratorPassword = builder
+    .AddParameter("ServiceAccountAuthMigratorPassword", true)
+    .WithDescription("Password of the service account the Auth data migrations run with.");
 
-// => Configure services
-// ==> gateway-server
+// => services
 // For config see https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/yarp/getting-started?view=aspnetcore-9.0#configuration
-IResourceBuilder<ProjectResource> gatewayPublic = builder
-    .AddProject<Gachnang_Gateway_Server>("gateway-server-public", "Gachnang.Gateway.Server.Public")
+const string gatewayServerProject = "../../Servers/Gachnang.Gateway.Server/Gachnang.Gateway.Server.csproj";
+
+IResourceBuilder<DotnetProjectResource> gatewayPublic = builder
+    .AddDotnetProject(
+        "gateway-server-public",
+        gatewayServerProject,
+        options => options.LaunchProfileName = "Gachnang.Gateway.Server.Public")
     .WithIconName("Globe");
 
-IResourceBuilder<ProjectResource> gatewayPrivate = builder
-    .AddProject<Gachnang_Gateway_Server>("gateway-server-private", "Gachnang.Gateway.Server.Private")
+IResourceBuilder<DotnetProjectResource> gatewayPrivate = builder
+    .AddDotnetProject(
+        "gateway-server-private",
+        gatewayServerProject,
+        options => options.LaunchProfileName = "Gachnang.Gateway.Server.Private")
     .WithIconName("GlobeShield");
+
+IResourceBuilder<DotnetProjectResource> authServer = builder
+    .AddDotnetProject("auth-server", "../../Clients/Auth/Sources/Gachnang.Auth.Server/Gachnang.Auth.Server.csproj")
+    .WithIconName("PersonLock")
+    .WithReference(authDb)
+    .WaitFor(authDb)
+    .WithReference(hangfireDb)
+    .WaitFor(hangfireDb)
+    .WithReference(redisServer, "redis")
+    .WaitFor(redisServer);
+
+IResourceBuilder<DotnetProjectResource> urlshortenerServer = builder
+    .AddDotnetProject(
+        "urlshortener-server",
+        "../../Servers/Gachnang.UrlShortener.Server/Gachnang.UrlShortener.Server.csproj")
+    .WithReference(urlShortenerDb)
+    .WaitFor(urlShortenerDb);
 
 // -> Helper for gatewayRoutes
 int withReferenceToGatewaysIndex = 0;
 
-void WithReferenceToGateways(IResourceBuilder<ProjectResource> project, string routeName, string? endpointName = null)
+void WithReferenceToGateways(
+    IResourceBuilder<DotnetProjectResource> project,
+    string routeName,
+    string? endpointName = null)
 {
     project.WithReferenceToGateways(
         gatewayPublic,
@@ -80,25 +108,14 @@ void WithReferenceToGateways(IResourceBuilder<ProjectResource> project, string r
     withReferenceToGatewaysIndex++;
 }
 
-// ==> auth-server
-IResourceBuilder<SqlServerDatabaseResource> authDb = sqlServer.AddDatabase("AuthDbContext", databaseNameGachnang);
-IResourceBuilder<ProjectResource> authServer = builder
-    .AddProject<Gachnang_Auth_Server>("auth-server")
-    .WithIconName("PersonLock")
-    .WithReference(authDb)
-    .WaitFor(authDb)
-    .WithReference(hangfireDb)
-    .WaitFor(hangfireDb)
-    .WithReference(redisServer, "redis")
-    .WaitFor(redisServer);
-
 WithReferenceToGateways(authServer, "Auth");
+WithReferenceToGateways(urlshortenerServer, "UrlShortener");
 
 // -> Helper for swagger
 List<EndpointReference> redirectUrisSwagger = new();
 
 void WithEnvironmentSwaggerUi(
-    IResourceBuilder<ProjectResource> project,
+    IResourceBuilder<DotnetProjectResource> project,
     string? endpointNameProject = null,
     string? endpointNameAuthServer = null)
 {
@@ -114,13 +131,7 @@ void WithEnvironmentSwaggerUi(
 WithEnvironmentSwaggerUi(gatewayPublic);
 WithEnvironmentSwaggerUi(gatewayPrivate);
 WithEnvironmentSwaggerUi(authServer);
-
-// ==> auth-migrator-runner
-// TODO: Currently does not work in VisualStudio 2026 : https://developercommunity.visualstudio.com/t/10979648 
-IResourceBuilder<ParameterResource> serviceAccountAuthMigratorEmail =
-    builder.AddParameter("ServiceAccountAuthMigratorEmail", true);
-IResourceBuilder<ParameterResource> serviceAccountAuthMigratorPassword =
-    builder.AddParameter("ServiceAccountAuthMigratorPassword", true);
+WithEnvironmentSwaggerUi(urlshortenerServer);
 
 // -> Helper RedirectUris for Swagger client
 ReferenceExpression.ExpressionInterpolatedStringHandler GetSwaggerClientRedirectUris()
@@ -151,30 +162,45 @@ ReferenceExpression.ExpressionInterpolatedStringHandler GetSwaggerClientRedirect
     return handler;
 }
 
-builder
-    .AddProject<Gachnang_Auth_Migrator_Runner>("auth-migrator-runner")
+// ==> auth-migrator-runner
+// Registered last: it reads redirectUrisSwagger, so every Swagger UI of the stack has to be registered before it.
+// TODO: Currently does not work in VisualStudio 2026 : https://developercommunity.visualstudio.com/t/10979648
+IResourceBuilder<DotnetProjectResource> authMigratorRunner = builder
+    .AddDotnetProject(
+        "auth-migrator-runner",
+        "../../Servers/Gachnang.Auth.Migrator.Runner/Gachnang.Auth.Migrator.Runner.csproj")
     .WithIconName("PersonPill")
     .WithReference(authDb)
     .WaitFor(authDb)
     .WithEnvironment("AuthMigratorOptions__ServiceAccountAuthMigratorName", serviceAccountAuthMigratorEmail)
     .WithEnvironment("AuthMigratorOptions__ServiceAccounts__0__ServiceAccountName", serviceAccountAuthMigratorEmail)
     .WithEnvironment("AuthMigratorOptions__ServiceAccounts__0__ServiceAccountEmail", serviceAccountAuthMigratorEmail)
-    .WithEnvironment("AuthMigratorOptions__ServiceAccounts__0__ServiceAccountPassword", serviceAccountAuthMigratorPassword)
+    .WithEnvironment(
+        "AuthMigratorOptions__ServiceAccounts__0__ServiceAccountPassword",
+        serviceAccountAuthMigratorPassword)
     .WithEnvironment("AuthMigratorOptions__Clients__0__DisplayName", "Swagger UI")
     .WithEnvironment("AuthMigratorOptions__Clients__0__ClientId", swaggerOAuthClientId)
     .WithEnvironment("AuthMigratorOptions__Clients__0__ClientSecret", swaggerOAuthClientSecret)
     .WithEnvironment("AuthMigratorOptions__Clients__0__RedirectUris", GetSwaggerClientRedirectUris());
 
-// ==> gachnang-urlshortener-server
-IResourceBuilder<SqlServerDatabaseResource> urlShortenerDb = sqlServer.AddDatabase(
-    "UrlShortenerDbContext",
-    databaseNameGachnang);
-IResourceBuilder<ProjectResource> urlshortenerServer = builder
-    .AddProject<Gachnang_UrlShortener_Server>("urlshortener-server")
-    .WithReference(urlShortenerDb)
-    .WaitFor(urlShortenerDb);
+// => dashboard grouping
+#pragma warning disable ASPIRERESOURCETRAITS001 // Resource traits are experimental in Aspire 17.0
+redisServer.WithTags(ConfigurationConsts.Tags.Infrastructure);
+redisPassword.WithTags(ConfigurationConsts.Tags.Infrastructure);
+sqlServer.WithTags(ConfigurationConsts.Tags.Infrastructure);
+sqlPassword.WithTags(ConfigurationConsts.Tags.Infrastructure);
 
-WithReferenceToGateways(urlshortenerServer, "UrlShortner");
-WithEnvironmentSwaggerUi(urlshortenerServer);
+hangfireDb.WithTags(ConfigurationConsts.Tags.Database);
+authDb.WithTags(ConfigurationConsts.Tags.Database);
+urlShortenerDb.WithTags(ConfigurationConsts.Tags.Database);
+
+gatewayPublic.WithTags(ConfigurationConsts.Tags.Gateway);
+gatewayPrivate.WithTags(ConfigurationConsts.Tags.Gateway);
+
+authServer.WithTags(ConfigurationConsts.Tags.Service);
+urlshortenerServer.WithTags(ConfigurationConsts.Tags.Service);
+
+authMigratorRunner.WithTags(ConfigurationConsts.Tags.Job);
+#pragma warning restore ASPIRERESOURCETRAITS001
 
 await builder.Build().RunAsync().ConfigureAwait(false);

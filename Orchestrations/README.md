@@ -8,54 +8,52 @@ _Aspire app host that starts the whole stack, plus the shared host defaults_
 
 | Project                                                       | Role                                            |
 | ------------------------------------------------------------- | ----------------------------------------------- |
-| [Gachnang.Aspire.AppHost](Gachnang.Aspire.AppHost) | starts containers and every service, wires connection strings, gateway routes and OAuth parameters. `Aspire.AppHost.Sdk/13.6.5`; the whole orchestration is `Program.cs`, `ConfigurationConsts.cs` and the two classes in `Extensions/` |
+| [Gachnang.Aspire.AppHost](Gachnang.Aspire.AppHost) | starts containers and every service, wires connection strings, gateway routes and OAuth parameters. `Microsoft.NET.Sdk` with the Aspire 17.0 `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet` packages; the whole orchestration is `Program.cs`, `ConfigurationConsts.cs` and the two classes in `Extensions/` |
 | [Gachnang.Aspire.ServiceDefaults](Gachnang.Aspire.ServiceDefaults) | the shared host configuration each service gets through `builder.AddServiceDefaults()`; `IsAspireSharedProject` |
 
 `Orchestrations/aspire.config.json` (`appHost.path`) and `Orchestrations/.aspire/settings.json` (`appHostPath`) point the Aspire CLI and Visual Studio at the AppHost project, so `aspire run` and F5 find it without an argument.
 
 ## Starting the stack
 
-Prerequisites: a .NET SDK satisfying `global.json` (`10.0.203`, `rollForward: latestMinor`) and a running Docker
-engine - Redis and SQL Server are containers. No Aspire workload is needed, version 13 ships as an SDK package.
+Prerequisites: a .NET SDK satisfying `global.json` (`10.0.203`, `rollForward: latestMinor`), a running Docker engine - Redis and SQL Server are containers - and the Aspire CLI `17.0`. Dashboard and developer control plane come from the CLI bundle, so `dotnet run` needs the CLI installed as well.
 
 ```powershell
 dotnet build Gachnang.slnx -m:2
 dotnet run --project Orchestrations/Gachnang.Aspire.AppHost
 ```
 
-`aspire run` (foreground) or `aspire start` (detached, inspect with `aspire ps` / `aspire logs`, stop with `aspire stop`) do the same from `Orchestrations/` and add nothing the `dotnet run` path lacks - the Aspire CLI is a separate installation, `dotnet run` works without it.
+`aspire run` (foreground) or `aspire start` (detached, inspect with `aspire ps` / `aspire logs`, stop with `aspire stop`) do the same from `Orchestrations/`.
 
-The dashboard opens at `https://localhost:17186` (the `https` launch profile; the OTLP endpoint is
-`https://localhost:21030` and Microsoft's telemetry opt-out is on). Service ports under the dashboard are dynamic -
-open the service links from the dashboard rather than hard-coding them. The launch profiles of the individual
-services (`Servers/*/Properties/launchSettings.json`) are what makes the fixed local ports work when running a service
-alone: gateway private `8000`, gateway public `8005`, auth `8010`, urlshortener `8020`.
+The dashboard opens at `https://localhost:17186` (the `https` launch profile; the OTLP endpoint is `https://localhost:21030` and Microsoft's telemetry opt-out is on) behind a browser token - use the URL with `?t=` that `aspire start` prints. Service ports under the dashboard are dynamic - open the service links from the dashboard rather than hard-coding them. The launch profiles of the individual services (`Servers/*/Properties/launchSettings.json`) are what makes the fixed local ports work when running a service alone: gateway private `8000`, gateway public `8005`, auth `8010`, urlshortener `8020`.
 
 ## Resources
 
 | Resource                | Kind                                     | Notes                                                     |
 | ----------------------- | ---------------------------------------- | --------------------------------------------------------- |
-| `Redis`                 | container `Gachnang.Aspire.Redis`        | `AddRedis("Redis", 6000, secret RedisPassword)`, `ContainerLifetime.Persistent`, data volume `Gachnang.Aspire.Redis.DataVolume`, published as connection string, extra `WithClearCacheCommand()`; only `auth-server` references it, under the connection-string name `redis` (`.WithReference(redisServer, "redis")`) |
-| `Sql`                   | container `Gachnang.Aspire.Sql`          | `AddSqlServer(secret SqlPassword, 6001)`, persistent, `ACCEPT_EULA=Y`, `MSSQL_COLLATION=SQL_Latin1_General_CP1_CI_AS` |
+| `redis`                 | container `Gachnang.Aspire.redis`        | `AddRedis("redis", 7000, secret RedisPassword)`, `ContainerLifetime.Persistent`, data volume `Gachnang.Aspire.redis.DataVolume`, extra `WithClearCacheCommand()`; only `auth-server` references it, under the connection-string name `redis` (`.WithReference(redisServer, "redis")`) |
+| `mssql`                 | container `Gachnang.Aspire.mssql`        | `AddSqlServer(secret SqlPassword, 7001)`, persistent, `ACCEPT_EULA=Y`, `MSSQL_COLLATION=SQL_Latin1_General_CP1_CI_AS` |
 | `AuthDbContext`         | database `Gachnang`                      | the Auth module schema                                    |
 | `UrlShortenerDbContext` | database `Gachnang`                      | same database, separate schema `UrlShortener`              |
 | `Hangfire`              | database `Gachnang.Hangfire`             | job storage for the scheduler                              |
 | `gateway-server-public` | `Gachnang.Gateway.Server`, launch profile `Gachnang.Gateway.Server.Public` | see [gateway](../Servers/Gachnang.Gateway.Server/README.md) |
 | `gateway-server-private` | same csproj, launch profile `Gachnang.Gateway.Server.Private` | second instance of one project, private audience routes   |
-| `auth-server`           | project `Gachnang.Auth.Server`           | waits for `AuthDbContext`, `Hangfire` and `Redis`; route name `Auth` |
-| `auth-migrator-runner`  | project `Gachnang.Auth.Migrator.Runner`  | waits for `AuthDbContext`; runs the Auth data migrations and exits |
-| `urlshortener-server`   | project `Gachnang.UrlShortener.Server`   | waits for `UrlShortenerDbContext`; route name `UrlShortner` |
+| `auth-server`           | project `Gachnang.Auth.Server`           | waits for `AuthDbContext`, `Hangfire` and `redis`; route name `Auth` |
+| `auth-migrator-runner`  | project `Gachnang.Auth.Migrator.Runner`  | waits for `AuthDbContext`; runs the Auth data migrations and exits; registered last because it reads the redirect-uri list |
+| `urlshortener-server`   | project `Gachnang.UrlShortener.Server`   | waits for `UrlShortenerDbContext`; route name `UrlShortener` |
 
-Containers get `TZ=Europe/Zurich`. Both infrastructure containers publish their port as `port + BindPortOffset` on localhost (`RedisPort 6000` -> `7000`, `SqlPort 6001` -> `7001`), which is why [ConfigurationConsts](Gachnang.Aspire.AppHost/ConfigurationConsts.cs) exists - tools outside Aspire (SSMS, `redis-cli`) can connect on those fixed ports while services keep using the Aspire-provided connection strings.
+Services are Aspire project v2 resources: `builder.AddDotnetProject(name, path, options)` resolves the csproj by a path relative to the AppHost instead of through a `ProjectReference`, and Aspire builds them itself - the AppHost therefore references no service project. Container, volume and host-port values live in [ConfigurationConsts](Gachnang.Aspire.AppHost/ConfigurationConsts.cs); `WithTags` groups the dashboard into `Infrastructure`, `Database`, `Gateway`, `Service` and `Job`.
+
+Containers get `TZ=Europe/Zurich`. The `port` argument of `AddRedis` and `AddSqlServer` is the host port the container is bound to, so Redis answers on `127.0.0.1:7000` and SQL Server on `127.0.0.1:7001` - tools outside Aspire (SSMS, `redis-cli`) connect there while services keep using the Aspire-provided connection strings. Neither container pins an image tag: both follow the default image of the Aspire version the AppHost builds against.
 
 ## Parameters
 
-`appsettings.json` of the AppHost carries development values for `SqlPassword`, `RedisPassword`, `SwaggerOAuthClientId`,
-`SwaggerOAuthClientSecret`, `ServiceAccountAuthMigratorEmail` and `ServiceAccountAuthMigratorPassword`. All of them
-except `SwaggerOAuthClientId` are declared with `builder.AddParameter(name, secret: true)`, which marks the value as a
-secret and reads it from configuration - `Parameters:*` here, or the AppHost's user-secrets
-(`FD54196E-7F43-4C71-904D-4105EFE3A60E`) to keep a real value off disk. Everything in that file is
-local-development material.
+`appsettings.json` of the AppHost carries the development values of all six parameters - `SqlPassword`, `RedisPassword`, `SwaggerOAuthClientId`, `SwaggerOAuthClientSecret`, `ServiceAccountAuthMigratorEmail` and `ServiceAccountAuthMigratorPassword` - so a fresh clone starts without any setup. None of it is worth protecting; the four credentials are still declared with `builder.AddParameter(name, secret: true)`, which keeps their values out of the dashboard and out of the resource's printed environment, while `SwaggerOAuthClientId` and `ServiceAccountAuthMigratorEmail` are plain configuration.
+
+Aspire resolves a parameter from the `Parameters__*` environment variables, then from configuration - `appsettings.json` or the AppHost secret store at `%USERPROFILE%\.aspire\secrets\<UserSecretsId>\<environment>.json`, here `FD54196E-7F43-4C71-904D-4105EFE3A60E` with environment `Development` - and prompts in the dashboard only when no value exists at all. The store is how one machine runs different values than the committed ones, written from `Orchestrations/Gachnang.Aspire.AppHost`:
+
+```powershell
+aspire secret set Parameters:SqlPassword <value>
+```
 
 ## Gateway and Swagger wiring
 
@@ -77,13 +75,7 @@ The services contain no gateway or OAuth knowledge; [Extensions/ResourceBuilderE
   turns that list into `AuthMigratorOptions__Clients__0__RedirectUris` - one entry per service, each with
   `/swagger/oauth2-redirect.html` appended - so every Swagger UI is a registered redirect uri of the client it logs
   into. Add a service, forget the call, and its Swagger login fails with a redirect mismatch.
-- `PublishAsDockerFile<T>` exists for publishing a resource from a Dockerfile; no Aspire resource uses it today. The
-  hosts do have Dockerfiles (`Servers/Gachnang.Gateway.Server`, `Servers/Gachnang.UrlShortener.Server`,
-  `Servers/Gachnang.Auth.Migrator.Runner`, `Clients/Auth/Sources/Gachnang.Auth.Server`) for their own image builds,
-  which are independent of the Aspire publish path.
-
-`AddDockerComposeEnvironment("compose")` generates a compose file in publish mode, and `ConfigureComposeFile` removes
-the Redis and SQL services and volumes from it, because Aspire creates and owns those containers itself.
+- The AppHost publishes nothing: there is no compose or manifest publisher wired into `Program.cs`, and the hosts keep their own Dockerfiles (`Servers/Gachnang.Gateway.Server`, `Servers/Gachnang.UrlShortener.Server`, `Servers/Gachnang.Auth.Migrator.Runner`, `Clients/Auth/Sources/Gachnang.Auth.Server`) for their image builds.
 
 ## ServiceDefaults
 
@@ -101,10 +93,10 @@ the Redis and SQL services and volumes from it, because Aspire creates and owns 
 
 ## Adding a service
 
-1. Add the project resource: `builder.AddProject<Projects.Gachnang_X_Server>("x-server")`.
+1. Add the project resource: `builder.AddDotnetProject("x-server", "../../Servers/Gachnang.X.Server/Gachnang.X.Server.csproj")`; no `ProjectReference` in the AppHost is needed.
 2. `.WithReference(db).WaitFor(db)` for every database it needs (and Redis if it uses the cache).
 3. `WithReferenceToGateways(server, "RouteName")` - the name becomes the YARP cluster and route prefix.
-4. `WithEnvironmentSwaggerUi(server)` so its Swagger UI can log in.
+4. `WithEnvironmentSwaggerUi(server)` so its Swagger UI can log in - above the `auth-migrator-runner` registration, which reads the redirect-uri list at that point.
 5. Give it an icon with `.WithIconName(...)` if the dashboard needs one; keep the resource name in kebab-case, the
    display name in the project's naming.
 
@@ -113,11 +105,7 @@ the Redis and SQL services and volumes from it, because Aspire creates and owns 
 - The `auth-migrator-runner` registration carries a note that it currently does not work in Visual Studio 2026
   ([developercommunity 10979648](https://developercommunity.visualstudio.com/t/10979648)); `dotnet run` on the AppHost
   is the reliable path.
-- Route names are configuration keys, not display strings: `UrlShortner` is spelled that way in the code and therefore
-  in the URL namespace; renaming it changes the public routes of the module.
-- The redirect-uri list is read when the `auth-migrator-runner` registration runs, and `urlshortener-server` registers
-  its Swagger UI after that line - so the Swagger client the migrator creates does not know the UrlShortener redirect
-  uri. Register a new service's `WithEnvironmentSwaggerUi(...)` above the migrator, or its Swagger login hits a
-  redirect mismatch.
-- The dashboard port (`17186`/`15105`) is per launch profile and shared between developers on one machine - change it
-  in `Properties/launchSettings.json` locally if that collides.
+- Route names are configuration keys, not display strings: they become the YARP cluster and route ids in the gateway environment, never part of the URL, which is `/api/{audience}/{**catch-all}`.
+- Project v2 resources have no `aspire run --watch` and no hot reload yet; the coordinated initial build and IDE debugging work. Resources added with the legacy `AddProject` would keep watch, and none is left.
+- `WithTags` is experimental in 17.0 and carries a paired `ASPIRERESOURCETRAITS001` suppression in `Program.cs`.
+- The dashboard port (`17186`) is per launch profile and shared between developers on one machine - change it in `Properties/launchSettings.json` locally if that collides.

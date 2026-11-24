@@ -14,20 +14,6 @@
                 // https://learn.microsoft.com/en-us/dotnet/aspire/fundamentals/dashboard/microsoft-collected-dashboard-telemetry?tabs=powershell
                 "ASPIRE_DASHBOARD_TELEMETRY_OPTOUT": "true"
             }
-        },
-        "http": {
-            "commandName": "Project",
-            "dotnetRunMessages": true,
-            "launchBrowser": true,
-            "applicationUrl": "http://localhost:15105",
-            "environmentVariables": {
-                "ASPNETCORE_ENVIRONMENT": "Development",
-                "DOTNET_ENVIRONMENT": "Development",
-                "DOTNET_DASHBOARD_OTLP_ENDPOINT_URL": "http://localhost:19081",
-                "DOTNET_RESOURCE_SERVICE_ENDPOINT_URL": "http://localhost:20144",
-                // https://learn.microsoft.com/en-us/dotnet/aspire/fundamentals/dashboard/microsoft-collected-dashboard-telemetry?tabs=powershell
-                "ASPIRE_DASHBOARD_TELEMETRY_OPTOUT": "true"
-            }
         }
     }
 }

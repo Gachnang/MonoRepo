@@ -90,3 +90,16 @@ open or tighten it is to stop calling this method and map the dashboard in the h
 
 `Gachnang.Auth.Application` (queue `auth`, the `OpenIddictCleanupJob` recurring job) and therefore every server that
 hosts the auth module.
+
+## TODOs
+
+- [ ] Accept dashboard options. `UseGachnangCoreShedulers()` has no overload for the dashboard path or its options, so a host cannot authorise, move or restrict the dashboard without calling Hangfire itself.
+  - Why: the dashboard is local-requests-only by default, which is correct on a developer machine and means no dashboard at all in a container, and the escape hatch this README offers is to stop calling the core method - which also drops the server registration the host still needs.
+- [ ] Make storage and enablement configurable. The storage is SQL Server and nothing else, and a host without a `Hangfire` connection string gets `No connection string named 'Hangfire' found in the configuration.` at startup.
+  - Why: a host that schedules no work still has to carry a Hangfire database to boot, and an integration test or a container without SQL Server cannot start at all; an option to choose the storage, or to switch the whole feature off, is what makes the project usable outside the development orchestrator.
+- [ ] Add a test project. The promise of one server per process, however many modules call in, is untested, and so is the queue registration a module passes in.
+  - Why: two servers in one process run every job twice, and the protection is a register-once trick a later refactor can undo without any test failing; a queue name that no server listens to is the other silent failure, and neither is visible from the code that causes it.
+- [ ] Provide a recurring-job helper. Each module reaches for the recurring job manager itself and picks its own queue name.
+  - Why: a job scheduled into a queue no server serves never runs and never reports a problem, which this README warns about in prose; a helper that takes the queue from the same place the server list is built would make the mistake impossible instead of undocumented.
+- [ ] Decide on the misspelled project name. `Shedulers` is spelled wrong and the README says it stays.
+  - Why: the misspelling is in the namespace, the assembly name and the registration method every host calls, so the cost of renaming rises with each module that adopts it, and the point at which it stops being cheap has to be chosen deliberately rather than by default.

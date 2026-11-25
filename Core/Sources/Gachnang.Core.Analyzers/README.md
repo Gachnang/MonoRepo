@@ -75,3 +75,16 @@ Therefore, we need to validate the concurrency token manually before saving the 
 
 This is what `ShortUrlService.UpdateAsync` does today, and why `CONVENTION.md` describes the pattern by hand rather than
 pointing at a diagnostic.
+
+## TODOs
+
+- [ ] Implement `GA004001` or retire the id. It is declared in `AnalyzerReleases.Shipped.md` and referenced by `CODE-STYLE.md`, `AGENTS.md` and the root `README.md`, and the rule text here says plainly that nothing reports it.
+  - Why: three documents tell a module author that the concurrency token is checked before the save mechanically, and it is not; this is the one rule every module must not break, a hand-enforced convention is the rule that gets missed, and a shipped id can never be reused once withdrawn.
+- [ ] Run the house rules on test code. `Test.props` does not import `GachnangCoreAnalyzers.props`; only `Library.props:3` and `UI.props:3` do.
+  - Why: a test is the code most often written by copying a neighbouring file, so it is where a pattern violation gets propagated; today a test project can break `GA001001` or `GA001002` freely and the violation becomes the example the next test copies.
+- [ ] Add the layer rule as a rule. Nothing stops an `Application.Contract` project from referencing `Gachnang.Core.Api`, which is exactly the deviation the api README has to document as the one exception.
+  - Why: an exception that no tool prevents becomes a pattern the next module copies, and the free id groups in the release file exist for precisely this - a check on the project references of a contract assembly is small, mechanical and never argues.
+- [ ] Ship a code fix with each diagnostic. There is no `CodeFixProvider` for any rule.
+  - Why: a warning the developer cannot fix with a keystroke gets suppressed instead, and a suppression in a module is indistinguishable from correct code afterwards, which quietly turns the analyzer off for the file it matters in.
+- [ ] Declare the remaining id groups in code. `RuleIdentifiers` has `Common` and `Persistence` while the release file reserves `GA002XXX`, `GA005XXX` and `GA006XXX` for Domain, Api and ApiClient.
+  - Why: the first rule for those layers starts by editing the identifier file in the middle of a task, which is where an id gets duplicated or skipped, and a duplicated id in a shipped analyzer cannot be fixed without withdrawing a release.

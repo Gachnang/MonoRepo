@@ -179,3 +179,18 @@ Known deviation: `Gachnang.Auth.Application.Contract.Private` references this wh
 `Api.Shared`, which pulls ASP.NET into a contract project against the layer rule in
 [CONVENTION.md - Layer structures](../../../CONVENTION.md#layer-structures). Narrowing that reference to `Api.Shared` would
 remove it; until then treat it as the one exception, not a pattern to copy.
+
+## TODOs
+
+- [ ] Add a test project. Nothing here is covered: the audience gate (`ApiAudienceMiddleware`, `ApiAudienceConstraint`), the problem mapping (`ProblemExtensions.ToProblemDetails`, `CustomizeProblemDetails`), the OpenAPI document cross-product and `GET /openapi`, `ETagHelper`, and the pipeline order `UseGachnangCoreApi` builds.
+  - Why: this project decides who may reach an endpoint and what a rejected caller sees. An audience rule that stops answering 404 answers with somebody else's data, and the pipeline order is the kind of defect that only shows up in production, so it needs tests rather than a review.
+- [ ] Support conditional writes. `Caches/ETagHelper.cs` implements `If-None-Match` and 304 only - there is no `If-Match` and no 412.
+  - Why: the core publishes an ETag a client cannot use to write safely, so optimistic concurrency still rides on the token inside the DTO; two mechanisms are documented and only one of them is standard HTTP, which means a client written against the spec gets no protection against lost updates.
+- [ ] Make CORS configurable. `ServiceRegistrationCoreApi.cs:99` registers the policy `default` as allow any header, any method, any origin.
+  - Why: that is acceptable for a local development gateway and wrong for anything deployed, and it permanently rules out credentialed cross-origin calls; the origins have to come from configuration with the wildcard limited to Development.
+- [ ] Restrict the forwarded headers. `ServiceRegistrationCoreApi.cs:120-121` clear `KnownIPNetworks` and `KnownProxies`, so every client is trusted as a proxy.
+  - Why: behind the gateway that lets a caller forge its own address in the logs and audit trail, and a forged `X-Forwarded-Proto` switches the https redirect and HSTS behaviour off; the proxies have to be declared per host for the values to mean anything.
+- [ ] Apply the OpenAPI options. `OpenApiOption` binds a document title and description that no code reads, and `ServiceRegistrationCoreApi.cs:160` reads an `OpenApi` configuration section into a local that is never used.
+  - Why: a host can set both keys, observe nothing and no warning, and then hunt for the cause in the wrong project; a bound option that does nothing is worse than no option because it claims to work.
+- [ ] Stop guessing the Swagger client. The OAuth client id and secret fall back to `swagger-ui` where the fail-fast check is commented out.
+  - Why: a missing or wrong client id then surfaces as an unexplained redirect inside the Swagger UI instead of a startup message naming the key, and every developer pays for the guess in debugging time.

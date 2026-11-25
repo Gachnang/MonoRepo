@@ -74,3 +74,16 @@ issued (`GetScopeByClaim`, `GetClaimsByScope`), so token content and claim readi
 Directly: `Gachnang.Core.Common`, `Gachnang.Core.Application.Contract`, `Gachnang.Core.Domain`. Because those are the
 base of the graph, effectively every project in the solution - and each module's `*.Domain.Shared.*` project - sees
 these types.
+
+## TODOs
+
+- [ ] Test the shared value types. `OrderString.Parse`, `PagedRequest`/`PagedResult` and `Language`/`CultureCode` have no unit test anywhere in the solution.
+  - Why: the order string becomes the `ORDER BY` of every list endpoint of every module, and a segment naming no property is dropped in silence, so a typo today returns an unordered page instead of an error; a test is what pins the contract (sort direction, unknown column, empty segment, case) before more than one module builds on it.
+- [ ] Clamp the page size in the core. `PagedRequest.Take` is honoured exactly as the client sent it, and nothing caps it.
+  - Why: `?take=1000000` materialises a whole table, and paging is a core promise, so the maximum belongs beside the default of 50 in [Gachnang.Core.Persistence](../Gachnang.Core.Persistence/README.md) rather than in each module, where a forgotten cap is invisible until the query times out.
+- [ ] Test the scope table. `GachnangScopes` maps claims to scopes and back, and neither direction has a test; `GetClaimsByScope` has no caller at all.
+  - Why: the table decides which claims may enter a token, so an entry pointing a claim at the wrong scope leaks data into a token another audience reads, and no test in the repository would fail.
+- [ ] Decide what `GachnangRoles` is for. It declares `System` and `Developer`, and no project in the solution uses either value.
+  - Why: role names are a security contract; leaving an unused vocabulary in the shared layer invites a module to grant `GachnangRoles.Developer` while the Auth module issues its own role names, and the two never overlap at check time.
+- [ ] Test the shared extension helpers. `SoftDeleteExtensions`, `CollectionExtensions`, `AsyncEnumerableExtensions` and `StringExtensions` are uncovered.
+  - Why: the soft-delete helpers decide what a caller is allowed to see after a delete, and a wrong one returns deleted rows to every module at once - the failure is silent data, not an exception.

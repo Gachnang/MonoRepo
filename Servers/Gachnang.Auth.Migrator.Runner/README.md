@@ -89,3 +89,12 @@ resource currently does not work in Visual Studio 2026
 
 [Gachnang.Aspire.AppHost](../../Orchestrations/README.md) as the resource `auth-migrator-runner`; references
 [Gachnang.Auth.Migrator](../../Modules/Gachnang.Auth/README.md).
+
+## TODOs
+
+- [ ] Exit non-zero when a migration fails. `AuthMigratorRunnerHostedService.StartAsync` ignores the result of `MigrateAsync`, so the process ends with code 0 after a failed run.
+  - Why: the caveats above make this the runner's central limitation - nobody can tell a good start from a bad one without reading the log - and every orchestrator, CI step and restart policy keys off the exit code; a failed migration that reports success is how a half-migrated database reaches a server.
+- [ ] Let the servers wait for it. The orchestrator starts `auth-server` after its databases, not after `auth-migrator-runner`, so a first start has both running at once.
+  - Why: until the runner finishes, the schema, the right catalogue and the service accounts do not exist, so the auth server answers its first requests - and its own login - against an empty database; it needs a completion signal, a readiness check on the catalogue, or an explicit wait in the app host.
+- [ ] Add a test project. Neither the runner nor the migration assembly has tests; ordering, the skip branch, the service account a scope runs under, and the upsert idempotency are all unverified.
+  - Why: these migrations are the only thing that makes a fresh database usable, they run in production start-up paths, and their ordering is a contract - two scopes or rights registered in the wrong order leave a client that can never be authorised, which no other test in the solution would catch.

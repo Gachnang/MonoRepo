@@ -101,3 +101,15 @@ Two things to remember when extending contracts:
 `Gachnang.Core.Api`, `Gachnang.Core.ApiClient`, `Gachnang.Core.Application` and every module's
 `Application.Contract.Public` / `Application.Contract.Private`, which is what puts it on both the server and the
 generated client.
+
+## TODOs
+
+- [ ] Test the validation helpers. `ValidationRuleSets`, `ValidatorExtensions.ValidateAsync` and `ValidationResultExtensions.ToValidationProblem` have no tests.
+  - Why: this project documents that a rule used with the wrong strategy is dropped in silence and that the errors dictionary is the response body a client parses; a rule that stops firing changes what a caller may send without changing a single line of the contract.
+- [ ] Test the JSON options wiring. `ConfigureJsonSerializerOptions` - keyed and non-keyed resolution, additive registration, converters - is uncovered.
+  - Why: the options instance is a singleton that has to be complete before the first request leaves the process, so a registration that runs too late shows up as broken serialisation in a host, far from here, where nobody thinks to look.
+- [ ] Check every problem type against the resolver. Each `Problem` subclass has to appear in a `[JsonSerializable]` list, and nothing enforces that it does.
+  - Why: a problem type that is missing from the list arrives on the client as the wrong type or as an empty problem - see [Gachnang.Core.ApiClient](../Gachnang.Core.ApiClient/README.md) - so only a test that walks the subclasses can catch it, and a module adds problem types without ever touching this project.
+- [ ] Test `ResultExtensions`. `RouteTemplateExtensions.Format` is tested, `IfFaulted`/`Match` are not.
+  - Why: The result helpers are in every service's happy path; a wrong join produces a route that answers 404 and reads like a missing endpoint.
+- [ ] Remove `RouteString` and replace its usages with normal strings (Also get rid of consts holding the path, that was for a manual client, but refit replaces them also), the pattern is not used anymore, Refit needs string.

@@ -86,3 +86,14 @@ errors are not caught either). `GeneratorTestHelper.cs` runs the generator over 
 ## Used by
 
 `Gachnang.Auth.Api` and `Gachnang.UrlShortener.Api` as their endpoint source, and the generator tests.
+
+## TODOs
+
+- [ ] Diagnose a contract that forgets the cancellation token. A generated endpoint is expected to pass `httpContext.RequestAborted`, and a contract method without a `CancellationToken` is only caught in review.
+  - Why: cancellation is the difference between a client disconnect releasing a request and one holding a database connection until the query finishes, and the reason the endpoints are generated at all is that no human has to remember that line - so the one thing a human can forget should be a diagnostic.
+- [ ] Diagnose a contract outside the result pattern. The existing diagnostics cover the route and the produced types; a method returning anything other than `Task<Result<T, Problem>>` still generates.
+  - Why: [CONVENTION.md](../../../CONVENTION.md) requires the result pattern on every service interface, and a generated endpoint for a raw return type hands the caller an exception instead of a problem, so the break appears in the calling module, far from the contract that caused it.
+- [ ] Add the golden cases for the verbs no contract uses. `Options` and `Head` are supported by the generator and absent from the input contracts in the tests.
+  - Why: an unsupported verb produces no route rather than an error, so the only thing that shows what the generator emits for those verbs is a golden file; today both verbs are shipped untested.
+- [ ] Narrow the suppression in the generated header. `Constants.cs:25` opens every generated file with a bare `#pragma warning disable`.
+  - Why: that silences every compiler and analyzer finding inside generated endpoints, including the ones the contract author could fix, so a real defect in the emitted code stays invisible for as long as the assembly compiles.

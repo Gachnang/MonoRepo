@@ -109,3 +109,12 @@ A first feature usually touches three places, in this order:
 A new domain is a new folder under `Modules/` with the layers of
 [CONVENTION.md - Layer structures](CONVENTION.md#layer-structures), registered in `Gachnang.slnx`, hosted by a server and
 added to the AppHost; `Gachnang.UrlShortener` is the smallest complete example.
+
+## TODOS
+
+- [ ] Module "Communication" is missing
+  Module to handle all communication, including Mail and Notifications. Overview of what was sent when to whom.
+  - Deliver mail, everything private. `AuthEmailSender` in `Sources/Gachnang.Auth.Application/AuthUsers/AuthEmailSender.cs` is a placeholder that returns a "mail delivery is not implemented yet" problem.
+  - Deliver Notification, client can request and read them (public) but sending them is only allowed by module itself (private)
+- [ ] Module "Localisation" is missing
+  Deliver localisation, `NullStringLocalizer` is the only `IStringLocalizer` implementation. Localisations are chared, some module may use the same localisation, so a own module handling them is the best approach.

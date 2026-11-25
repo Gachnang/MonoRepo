@@ -73,3 +73,10 @@ Referenced **directly** by `Gachnang.Core.Application.Contract`, `Gachnang.Core.
 `Gachnang.Core.Api` and the Auth projects see it only **transitively**, through `Application.Contract` - none of them
 declares the reference itself. That works today, but `Core.Api` is the main user of `ApiAudience`, `ApiConsts` and the
 attributes, so a direct reference there is safer than relying on the transitive path.
+
+## TODOs
+
+- [ ] Add a test project. The assembly is pure logic - the audience conversions and the api version regex - and no project in `Core/Tests` references it.
+  - Why: the fast conversions have to stay in step with the enum and the regex decides which routes count as a versioned document; both are string contracts where a typo matches nothing and fails quietly, and both are cheap to pin with a table of cases.
+- [ ] Declare the dependency `Gachnang.Core.Api` actually has. It uses `ApiAudience`, `ApiConsts` and the attributes through a transitive reference.
+  - Why: one dependency cleanup in `Application.Contract` breaks the build of the api core, and the fix is a single `ProjectReference` that says what the code uses.

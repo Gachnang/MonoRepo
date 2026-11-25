@@ -90,3 +90,14 @@ implementation by being registered later... which it must be - see `TryGet` belo
 ## Used by
 
 `Gachnang.Core.Api`, `Gachnang.Core.Application`, `Gachnang.Core.Domain` and, through them, every module and server.
+
+## TODOs
+
+- [ ] Deliver localisation or withdraw it. `NullStringLocalizer` is the only `IStringLocalizer` implementation and the repository contains no resource file at all, while `Gachnang.Core.Api` adds and uses request localisation and `[HasLocalization]` advertises a language parameter to clients.
+  - Why: a caller that sends another language today gets the default text with no signal that the request was ignored, and `IMultiLingualObject` has translations to store but nowhere to serve them from; either ship resources for the text that reaches a client - validation messages and problem titles first - or stop advertising the parameter.
+- [ ] Test `Identity/AuthenticationState.cs`. Claim reading, `Change`, the `IsAuthenticated` pairing and the delegated-access path have no tests.
+  - Why: every service of every module opens with a right check against this type, so it is the identity gate of the platform; a wrong claim name does not fail, it reads as anonymous, which is the worst possible failure mode for an authorisation primitive.
+- [ ] Test the primitives. `Common/GuidGenerator.cs` (version 7 ordering), `Common/UpperInvariantLookupNormalizer.cs`, `Common/ActivityState.cs` and the `Caching/CacheTryGetResult.cs` conversions are uncovered.
+  - Why: the v7 ordering is what keeps clustered indexes cheap and the normalizer is what makes a unique name lookup case-insensitive; both are behaviour a caller relies on that no signature and no compiler can express.
+- [ ] Test the registration guard of `AddGachnangCoreCommon`. The check against registering twice is itself untested.
+  - Why: hosts reach this method both directly and through `AddGachnangCoreApi`, so the second call happens in practice, and the outcome of a broken guard is a container that resolves a different implementation than the one a module registered.

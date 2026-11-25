@@ -95,3 +95,11 @@ fallback culture, anything" lookup.
 
 `Gachnang.Core.Persistence` (which implements everything declared here) and every module's `Domain` project -
 `Gachnang.Auth.Domain` and `Gachnang.UrlShortener.Domain` declare their repository interfaces on these contracts.
+
+## TODOs
+
+- [ ] Put count reads on `IRepository<TEntity>`. The contract does not offer `CountAsync`.
+- [ ] Implement the history plumbing once. `IHistoryRepository<TKey, TEntity>` is a core contract, but each repository supplies its two members as its own one-line delegation to the history helper - 30 times over in the Auth module.
+  - Why: a repository that forgets the interface simply has no audit trail, and the compiler says nothing; providing the members on the core `Repository` makes history the default instead of per-entity work a module can skip.
+- [ ] Test the filter and trigger registration. `AddGachnangCoreDomain`, the filter markers and the trigger markers have no test beyond the multilingual lookup.
+  - Why: these are the switches that turn security behaviour off for a whole unit of work, and the rules around them (idempotent registration, the shared switch state, resetting in a `finally`) are written down in [CONVENTION.md](../../../CONVENTION.md); a test is the only thing that keeps a module from leaving a filter disabled after a migration.

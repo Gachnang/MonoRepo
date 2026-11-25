@@ -73,3 +73,12 @@ Practical consequences for calling code:
 
 The `ApiClient.Public` / `ApiClient.Private` project of each module - which is the only sanctioned way to call another
 module or a remote system, as used by `Gachnang.UrlShortener.Application` on `Auth.ApiClient.Public`.
+
+## TODOs
+
+- [ ] Add a test project. `ApiAudienceHandler`, the result JSON converter factory and `ToResultAsync` have no tests.
+  - Why: these three are the reason a module call still returns a result instead of throwing; a regression here turns a handled 404 in one module into an unhandled 500 in another, and the stack trace points at the caller, not at this project.
+- [ ] Provide a way to resolve the address of another module. Nothing here reads configuration or service discovery, so every module client hard-codes a loopback address with a `Define how to save and retrieve the BaseAddress of modules` comment left in its registration.
+  - Why: the transport is owned by this project, so the address resolution belongs here too - a configuration key per audience, or Aspire service discovery; until then no module can be deployed anywhere except behind a gateway on that fixed address.
+- [ ] Carry the caller's identity across the hop. No handler attaches an access token to an outgoing request.
+  - Why: a call from one module to another therefore arrives anonymous, so the receiving module cannot tell who asked and the audience constraint is the only authorisation a remote call gets; a client-credentials or on-behalf-of flow has to exist before a module can enforce its own rights on a call it received.

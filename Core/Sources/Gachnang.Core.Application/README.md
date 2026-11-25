@@ -81,3 +81,16 @@ touches cached state.
 `AssemblyInfo.cs` grants `InternalsVisibleTo` to `Gachnang.Core.Application.Tests`, `Gachnang.Auth.Application.Tests`
 and `DynamicProxyGenAssembly2` - so module tests can reach internals here; new internals should stay internal rather than
 widening the list further.
+
+## TODOs
+
+- [ ] Test the paging mapper. `PagedResultExtensions.Map` has no test.
+  - Why: it sits between an entity page and a DTO page in every list service of every module, and a page count or skip value that is quietly wrong is only visible to a client showing the user the wrong number of pages.
+- [ ] Test the cache stack beyond the transactional buffer. `Caching/HybridCacheProxy.cs` and the idempotency of `AddGachnangCoreApplication` are uncovered.
+  - Why: the proxy is where the two documented expirations, the tag handling and the try-get conversions meet, and a host can call the registration twice without anything pinning what the second call leaves behind.
+- [ ] Expose the rest of the HybridCache entry options. `CacheEntryOptions` carries only the absolute expiration; there is no local (in-process) expiration and no per-entry priority.
+  - Why: the documented pair of expirations is a global default, so a hot lookup that wants a short local cache and a setting that wants none get the same behaviour, and the caller cannot influence it without bypassing `ICache`.
+- [ ] Define a cache key convention. Keys and tags are free-form strings with no builder and no validation before they reach HybridCache.
+  - Why: HybridCache rejects invalid keys at the call site, so a module learns its key format in production, and nothing prevents two features from choosing the same key for two different objects - which reads as corrupt data.
+- [ ] Make a failed cache flush visible. A flush that throws during commit is logged and swallowed while the entries stay buffered.
+  - Why: the documented consequence is a stale entry for as long as the expiration, but there is no counter, so an operator cannot tell one unlucky restart from a cache that has failed to invalidate for a week.

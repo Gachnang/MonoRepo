@@ -140,3 +140,16 @@ interfaces carry the per-entity-type information both the trigger pipeline and t
 
 Every module's `Persistence` project (`Gachnang.Auth.Persistence`, `Gachnang.UrlShortener.Persistence`) and, through
 them, the module `Application` projects and the servers that host them.
+
+## TODOs
+
+- [ ] Fill the empty concurrency test. `Core/Tests/Gachnang.Core.Persistence.Tests/Integration/UnitOfWorks/UnitOfWorkTests.cs:186` - `CommitAsync_ShouldThrow_ConcurrencyProblem_Async` exists with a body of `// TODO`.
+  - Why: turning `DbUpdateConcurrencyException` into a concurrency problem is why the core does not use EF's own concurrency handling, and it is the only source of a 409 in the pipeline; nothing proves that a commit with a stale token still fails.
+- [ ] Test `Contexts/ConcurrencyTokenBigIntInterceptor.cs`. The SQL rewrite of INSERT and UPDATE has no test.
+  - Why: it runs on every write of every entity of every module, and a broken rewrite writes a wrong token or mangles the statement, which surfaces as a lost update nobody can reproduce rather than as an error.
+- [ ] Test the commit-callback contract. `AfterCommit` and `AfterRollback` (each callback guarded on its own, pending entries cleared on the opposite transition) and the swallowed cache flush failure are uncovered.
+  - Why: these rules decide whether an invalidation runs for data that was rolled back and whether one throwing callback cancels the rest; all of it is promised by this README and none of it is enforced.
+- [ ] Make the context pool size configurable. `AddGachnangDbContextPool` defaults to `byte.MaxValue` pooled contexts (`Extensions/ServiceCollectionExtensions.cs:86`) and no host can set it from configuration.
+  - Why: 255 pooled contexts, each holding a connection, is a guess that fits neither a small module host nor a busy one, and changing it today means editing every host that registers a context.
+- [ ] Surface schema drift. `GetModelDifferences` is only used by `Contexts/DbContextMigrator.cs` and the test framework.
+  - Why: a model that no longer matches the database is discovered today by the first failing query; reporting it at startup turns it into a deploy failure, which is the difference between a bad pod and a bad page.

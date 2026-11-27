@@ -5,113 +5,131 @@ using Gachnang.Core.Api.Extensions;
 
 namespace Gachnang.Aspire.Extensions;
 
+/// <summary>Provides extension methods that put a service behind the two gateways and give its Swagger UI the OAuth
+///     login of the stack.</summary>
 internal static class ResourceBuilderExtensions
 {
-    public static IResourceBuilder<DotnetProjectResource> WithReverseProxyPrivate(
-        this IResourceBuilder<DotnetProjectResource> project,
-        int index,
-        string name,
-        EndpointReference address,
+    /// <summary>The path a Swagger UI answers its OAuth redirect on.</summary>
+    private const string SwaggerRedirectPath = "/swagger/oauth2-redirect.html";
+
+    /// <summary>Registers a service as one destination of a cluster in both gateway instances, so both route it and read
+    ///     its OpenAPI documents.</summary>
+    /// <param name="service">The service to route to, referenced by both gateways.</param>
+    /// <param name="gatewayPublic">The gateway instance that serves <see cref="ApiAudience.Public" />.</param>
+    /// <param name="gatewayPrivate">The gateway instance that serves <see cref="ApiAudience.Private" />.</param>
+    /// <param name="clusterName">The YARP cluster the gateways route the service onto. A configuration key, never part of
+    ///     a url.</param>
+    /// <param name="routes">Route patterns the gateway cannot read from the documents of the service, such as the
+    ///     discovery endpoint OpenIddict answers itself.</param>
+    /// <remarks>The destination is keyed by the resource name of the service, so the keys do not depend on the order the
+    ///     services are registered in and registering one service twice overwrites it instead of duplicating it.</remarks>
+    public static void WithReferenceToGateways(
+        this IResourceBuilder<DotnetProjectResource> service,
+        IResourceBuilder<DotnetProjectResource> gatewayPublic,
+        IResourceBuilder<DotnetProjectResource> gatewayPrivate,
+        string clusterName,
         IEnumerable<string>? routes = null)
     {
-        return WithReverseProxy(project, index, name, address, ApiAudience.Private.ToStringFast(), routes);
+        // both gateways route the same patterns, so the list is read once and joined once
+        string? joinedRoutes = routes is null ? null : string.Join(';', routes);
+
+        gatewayPublic
+            .WithReference(service)
+            .WithGatewayDestination(service, clusterName, ApiAudience.Public, joinedRoutes);
+        gatewayPrivate
+            .WithReference(service)
+            .WithGatewayDestination(service, clusterName, ApiAudience.Private, joinedRoutes);
     }
 
-    public static IResourceBuilder<DotnetProjectResource> WithReverseProxyPublic(
-        this IResourceBuilder<DotnetProjectResource> project,
-        int index,
-        string name,
-        EndpointReference address,
-        IEnumerable<string>? routes = null)
+    /// <summary>Writes the configuration of one destination into the environment of a gateway, in the shape
+    ///     "Gachnang.Gateway.OpenApi.ReverseProxyDocumentConfig" binds.</summary>
+    /// <param name="gateway">The gateway to configure.</param>
+    /// <param name="service">The destination service, addressed through its <c>https</c> endpoint.</param>
+    /// <param name="clusterName">The YARP cluster the destination belongs to.</param>
+    /// <param name="audience">The audience the documents of the destination are filtered by.</param>
+    /// <param name="routes">The <c>;</c>-separated route patterns no OpenAPI document of the destination names.</param>
+    private static void WithGatewayDestination(
+        this IResourceBuilder<DotnetProjectResource> gateway,
+        IResourceBuilder<DotnetProjectResource> service,
+        string clusterName,
+        ApiAudience audience,
+        string? routes)
     {
-        return WithReverseProxy(project, index, name, address, ApiAudience.Public.ToStringFast(), routes);
-    }
-
-    /// <summary>
-    ///     Defines the configuration for the reverse proxy "Gachnang.Gateway.OpenApi.ReverseProxyDocumentConfig".
-    /// </summary>
-    private static IResourceBuilder<DotnetProjectResource> WithReverseProxy(
-        IResourceBuilder<DotnetProjectResource> project,
-        int index,
-        string name,
-        EndpointReference address,
-        string audience,
-        IEnumerable<string>? routes)
-    {
-        string indexStr = index.ToString(CultureInfo.InvariantCulture);
+        EndpointReference address = service.GetEndpoint("https");
+        string destination = $"ReverseProxy__Clusters__{clusterName}__Destinations__{service.Resource.Name}";
 
         // address to route to
-        project.WithEnvironment($"ReverseProxy__Clusters__{name}__Destinations__{indexStr}__Address", address);
+        gateway.WithEnvironment($"{destination}__Address", address);
 
         // health check endpoint
-        project.WithEnvironment(
-            $"ReverseProxy__Clusters__{name}__Destinations__{indexStr}__Health",
-            $"{address}/health");
+        gateway.WithEnvironment($"{destination}__Health", $"{address}/health");
 
         // OpenAPI endpoint to get <see cref="OpenApiDto" /> from / list of all OpenApi-Documents
-        project.WithEnvironment(
-            $"ReverseProxy__Clusters__{name}__Destinations__{indexStr}__OpenApi",
-            $"{address}/{OpenApiDto.Route}");
+        gateway.WithEnvironment($"{destination}__OpenApi", $"{address}/{OpenApiDto.Route}");
 
         // audience of the endpoint. OpenApi-Documents are filtered by audience, and with them the routes the
         // gateway reads out of those documents
-        project.WithEnvironment($"ReverseProxy__Clusters__{name}__Destinations__{indexStr}__Audience", audience);
+        gateway.WithEnvironment($"{destination}__Audience", audience.ToStringFast());
 
         // route patterns no OpenAPI document of this destination shows, and the gateway therefore cannot read them
         if (routes != null)
         {
-            project.WithEnvironment($"ReverseProxy__Clusters__{name}__Destinations__{indexStr}__Routes", string.Join(';', routes));
+            gateway.WithEnvironment($"{destination}__Routes", routes);
         }
+    }
+
+    /// <summary>Adds the Swagger UI of a service to the dashboard and points it at the OAuth client the
+    ///     auth-migrator-runner registers, so the UI logs in through the auth server.</summary>
+    /// <param name="project">The service whose Swagger UI is configured.</param>
+    /// <param name="authServer">The auth server that serves the authorization and token endpoints.</param>
+    /// <param name="clientId">The id of the OAuth client the UI logs in with.</param>
+    /// <param name="clientSecret">The secret of that OAuth client.</param>
+    /// <returns>The service, for chaining.</returns>
+    /// <remarks>Configure a service here and list it with <see cref="CreateSwaggerRedirectUris" />: the client only
+    ///     accepts a redirect to a listed service, so a service that is missing there fails its Swagger login with a
+    ///     redirect mismatch.</remarks>
+    public static IResourceBuilder<DotnetProjectResource> WithSwaggerUiOAuth(
+        this IResourceBuilder<DotnetProjectResource> project,
+        IResourceBuilder<DotnetProjectResource> authServer,
+        IResourceBuilder<ParameterResource> clientId,
+        IResourceBuilder<ParameterResource> clientSecret)
+    {
+        project.WithUrl("/swagger", "Swagger");
+        project.WithEnvironment("OpenApiOption__OAuth__ClientId", clientId);
+        project.WithEnvironment("OpenApiOption__OAuth__ClientSecret", clientSecret);
+
+        EndpointReference authServerEndpoint = authServer.GetEndpoint("https");
+        project.WithEnvironment("OpenApiOption__OAuth__AuthorizationUrl", $"{authServerEndpoint}/connect/authorize");
+        project.WithEnvironment("OpenApiOption__OAuth__TokenUrl", $"{authServerEndpoint}/connect/token");
 
         return project;
     }
 
-    public static EndpointReference WithEnvironmentSwaggerUi(
-        this IResourceBuilder<DotnetProjectResource> project,
-        IResourceBuilder<DotnetProjectResource> authServer,
-        IResourceBuilder<ParameterResource> swaggerOAuthClientId,
-        IResourceBuilder<ParameterResource> swaggerOAuthClientSecret,
-        string? endpointNameProject = null,
-        string? endpointNameAuthServer = null)
+    /// <summary>Creates the redirect uris of the OAuth client as one JSON array, every service of the list with its
+    ///     <c>https</c> endpoint and <c>/swagger/oauth2-redirect.html</c>.</summary>
+    /// <param name="projects">The services whose Swagger UIs log in with that client.</param>
+    /// <returns>The expression Aspire fills with one quoted url per service.</returns>
+    /// <remarks>The auth-migrator-runner binds a single environment variable and reads it as JSON, so the quotes belong
+    ///     to the value; every url stays a format slot of the expression, so Aspire resolves the endpoint addresses.</remarks>
+    public static ReferenceExpression CreateSwaggerRedirectUris(
+        this IEnumerable<IResourceBuilder<DotnetProjectResource>> projects)
     {
-        EndpointReference projectEndpoint = project.GetEndpoint(endpointNameProject ?? "https");
+        ReferenceExpressionBuilder expression = new();
 
-        project.WithUrl("/swagger", "Swagger");
-        project.WithEnvironment("OpenApiOption__OAuth__ClientId", swaggerOAuthClientId);
-        project.WithEnvironment("OpenApiOption__OAuth__ClientSecret", swaggerOAuthClientSecret);
+        expression.AppendLiteral("[");
 
-        EndpointReference authServerEndpoint = authServer.GetEndpoint(endpointNameAuthServer ?? "https");
+        List<EndpointReference> endpoints = [.. projects.Select(project => project.GetEndpoint("https"))];
 
-        project.WithEnvironment("OpenApiOption__OAuth__AuthorizationUrl", $"{authServerEndpoint}/connect/authorize");
-        project.WithEnvironment("OpenApiOption__OAuth__TokenUrl", $"{authServerEndpoint}/connect/token");
+        for (int i = 0; i < endpoints.Count; i++)
+        {
+            expression.AppendLiteral(i == 0 ? "\"" : ",\"");
+            expression.AppendFormatted(endpoints[i]);
+            expression.AppendLiteral(SwaggerRedirectPath + "\"");
+        }
 
-        return projectEndpoint;
-    }
+        expression.AppendLiteral("]");
 
-    public static void WithReferenceToGateways(
-        this IResourceBuilder<DotnetProjectResource> project,
-        IResourceBuilder<DotnetProjectResource> gatewayPublic,
-        IResourceBuilder<DotnetProjectResource> gatewayPrivate,
-        int withReferenceToGatewaysIndex,
-        string routeName,
-        string? endpointName = null,
-        IEnumerable<string>? routes = null)
-    {
-        gatewayPublic
-            .WithReference(project)
-            .WithReverseProxyPublic(
-                withReferenceToGatewaysIndex,
-                routeName,
-                project.GetEndpoint(endpointName ?? "https"),
-                routes);
-
-        gatewayPrivate
-            .WithReference(project)
-            .WithReverseProxyPrivate(
-                withReferenceToGatewaysIndex,
-                routeName,
-                project.GetEndpoint(endpointName ?? "https"),
-                routes);
+        return expression.Build();
     }
 
     /// <summary>Rewrites the <c>https</c> addresses the gateway configuration of a destination holds (<c>Address</c>,

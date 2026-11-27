@@ -4,7 +4,7 @@ _How the AppHost is published to a Docker Compose artifact, and how a human runs
 
 The AppHost is the deployment definition: `aspire publish` turns its app model into a Docker Compose stack. [publish-deployment.ps1](publish-deployment.ps1) collects the result - compose file, environment files, one image archive per service - into a single folder, and [deploy.sh](deploy.sh) starts that folder on the target machine. The server needs Docker and Compose and nothing else: no .NET, no Aspire, no source code, no pipeline.
 
-Everything that shapes a deployed stack sits behind `if (!builder.ExecutionContext.IsRunMode)` in [Program.cs](Gachnang.Aspire.AppHost/Program.cs), so `aspire run` and F5 never see it. The images come from the .NET SDK container publish, so the repository holds no Dockerfiles.
+Everything that shapes a deployed stack sits behind `if (!builder.ExecutionContext.IsRunMode)` in [Program.cs](Gachnang.Aspire.AppHost/Program.cs) and is written by [WithDockerComposeDeployment](Gachnang.Aspire.AppHost/Extensions/DockerComposeDeploymentExtensions.cs), so `aspire run` and F5 never see it. The images come from the .NET SDK container publish, so the repository holds no Dockerfiles.
 
 ## Requirements
 
@@ -112,7 +112,7 @@ The default output path `publish` under the repository root is gitignored (`publ
 
 ## Configuration
 
-The deployment block reads three optional keys through normal configuration, in the environment form `deployment__<key>`:
+`WithDockerComposeDeployment` reads three optional keys through normal configuration, in the environment form `deployment__<key>`:
 
 | Key                        | Default                                  | Effect                                                            |
 | -------------------------- | ---------------------------------------- | ----------------------------------------------------------------- |
@@ -138,7 +138,7 @@ The deployment block reads three optional keys through normal configuration, in 
 
 Every service listens on container port `8080`, published as `<RESOURCE>_PORT` in `.env.Production`, and all of them sit on the `aspire` bridge network of the compose project. Only the two gateways and the loopback dashboard are reachable from outside the machine.
 
-Every container runs in `Europe/Zurich`. Redis and SQL Server carry it from the AppHost as in development; the application images come from the SDK container publish and have no timezone of their own, unlike the Dockerfiles they replaced, so `TZ` is set on them in the deployment block. Without it the logs and the Hangfire schedules of the auth server run UTC.
+Every container runs in `Europe/Zurich`. Redis and SQL Server carry it from the AppHost as in development; the application images come from the SDK container publish and have no timezone of their own, unlike the Dockerfiles they replaced, so `ConfigureImages` sets `TZ` on them. Without it the logs and the Hangfire schedules of the auth server run UTC.
 
 The compose file names no project, so Docker prefixes the project with the folder it sits in: the `publish` folder gives the network `publish_aspire` and the volumes `publish_Gachnang.Aspire.redis.DataVolume` and `publish_Gachnang.Aspire.mssql.DataVolume`. The declared volume names `Gachnang.Aspire.redis.DataVolume` and `Gachnang.Aspire.mssql.DataVolume` therefore never share data with a development container of the same Docker host, and two folders of the same name run two independent stacks.
 
@@ -158,11 +158,11 @@ The compose file names no project, so Docker prefixes the project with the folde
 | `docker-compose-up-docker` | Runs the stack right here, what `aspire deploy` ends with        |
 | `docker-compose-down-docker`, `destroy-compose-docker`, `destroy` | Teardown, `destroy` removes the volumes too |
 
-A resource that is not reachable from a compute environment gets no `build-` step, and without a compute environment `aspire publish` runs green and writes nothing - no folder, no manifest. That is why `AddDockerComposeEnvironment` lives in the deployment block and not in the dev model.
+A resource that is not reachable from a compute environment gets no `build-` step, and without a compute environment `aspire publish` runs green and writes nothing - no folder, no manifest. That is why `AddDockerComposeEnvironment` lives in `AddEntryPoints`, behind the run-mode check, and not in the dev model.
 
 ### Images
 
-`AddDotnetProject` resources publish their image with the .NET SDK: `dotnet publish` produces it, no Dockerfile and no daemon. Left to itself the image is named after the resource with the tag `aspire-deploy-<timestamp>`, which is no release identity, so the block sets `WithRemoteImageTag(imageTag)` for every built resource. Two destinations exist:
+`AddDotnetProject` resources publish their image with the .NET SDK: `dotnet publish` produces it, no Dockerfile and no daemon. Left to itself the image is named after the resource with the tag `aspire-deploy-<timestamp>`, which is no release identity, so `ConfigureImages` sets `WithRemoteImageTag(imageTag)` for every built resource. Two destinations exist:
 
 - `ContainerImageDestination.Archive` through `WithContainerBuildOptions` writes a `docker load`-able tar and needs no daemon at all.
 - `AddContainerRegistry` plus `WithContainerRegistry` pushes instead.
@@ -175,7 +175,7 @@ TLS ends in front of the stack and the containers answer plain http, so `WithPla
 
 ### Databases
 
-`AddDatabase` only tells Aspire about a database in development, the compose publisher ships the SQL Server container alone. The deployment block therefore adds a `create-databases` one-shot that runs `sqlcmd` out of the server image itself, with idempotent `IF DB_ID(...) IS NULL CREATE DATABASE` statements, and every service that reads a database gets `depends_on: create-databases: service_completed_successfully`.
+`AddDatabase` only tells Aspire about a database in development, the compose publisher ships the SQL Server container alone. `AddDatabases` therefore adds a `create-databases` one-shot that runs `sqlcmd` out of the server image itself, with idempotent `IF DB_ID(...) IS NULL CREATE DATABASE` statements, and every service that reads a database gets `depends_on: create-databases: service_completed_successfully`.
 
 Nothing in that chain waits for readiness, so both one-shots retry instead, and `on-failure` counts attempts, not minutes: Docker doubles the delay per attempt starting at 100 ms and caps it at one minute, so ten attempts span roughly 100 s and thirty roughly 20 min. Compose starts `create-databases` the moment the SQL Server *container* is up, and 30 attempts outlast its first-boot setup, or the databases never exist and nothing downstream ever starts. `auth-migrator-runner` is ordered after the auth server (`depends_on: auth-server: service_started`) because the Auth *schema* is written by that host on its own startup while the runner only adds data - process order is not readiness, so it also retries `on-failure:20`, roughly ten minutes, which is what a cold SQL Server plus the startup migrations of the auth server need. Its migrations skip what is already applied, so starting over is safe, while `restart: no` left the service account and the Swagger client uncreated behind an `Exited (1)` nobody reads.
 

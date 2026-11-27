@@ -1,7 +1,12 @@
 namespace Gachnang.Aspire;
 
+/// <summary>Defines the fixed values of the containers of the stack: names, volumes, host ports, timezone and the
+///     dashboard tags.</summary>
 internal static class ConfigurationConsts
 {
+    /// <summary>The timezone every container of the stack runs in; .NET on Linux takes it from <c>TZ</c>.</summary>
+    public const string TimeZoneId = "Europe/Zurich";
+
     /// <summary>The name of the Service used for Redis.</summary>
     public const string RedisServiceName = "redis";
 

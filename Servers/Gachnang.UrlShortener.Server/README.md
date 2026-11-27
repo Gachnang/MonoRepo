@@ -74,7 +74,7 @@ gateway is not in front, so call the module port directly.
 1. New `Microsoft.NET.Sdk.Web` project under `Servers/` importing `../../Server.props`.
 2. `Program.cs` as above: `AddServiceDefaults()`, then `Add{Module}Api()`, `Add{Module}Application()`,
    `Add{Module}Persistence()`, `MapDefaultEndpoints()`, `Use{Module}Api()`.
-3. In the AppHost: `builder.AddDotnetProject("{module}-server", "../../Servers/Gachnang_{Module}_Server/Gachnang_{Module}_Server.csproj")` with `.WithReference(db).WaitFor(db)`, then `WithReferenceToGateways(server, "{RouteName}")` and `WithEnvironmentSwaggerUi(server)`.
+3. In the AppHost: `builder.AddDotnetProject("{module}-server", "../../Servers/Gachnang_{Module}_Server/Gachnang_{Module}_Server.csproj")` with `.WithReference(db).WaitFor(db)`, then `server.WithReferenceToGateways(gatewayPublic, gatewayPrivate, "{RouteName}")`, `server.WithSwaggerUiOAuth(authServer, swaggerOAuthClientId, swaggerOAuthClientSecret)` and the service added to `swaggerUiServices` - see [Orchestrations](../../Orchestrations/README.md#adding-a-service).
 
 ## Used by
 

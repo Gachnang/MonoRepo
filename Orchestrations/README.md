@@ -10,7 +10,7 @@ Publishing the same app model to Docker is in [Deployment](Deployment.md).
 
 | Project                                                       | Role                                            |
 | ------------------------------------------------------------- | ----------------------------------------------- |
-| [Gachnang.Aspire.AppHost](Gachnang.Aspire.AppHost) | starts containers and every service, wires connection strings, gateway routes and OAuth parameters. `Microsoft.NET.Sdk` with the Aspire 17.0 `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet` packages; the whole orchestration is `Program.cs`, `ConfigurationConsts.cs` and the two classes in `Extensions/` |
+| [Gachnang.Aspire.AppHost](Gachnang.Aspire.AppHost) | starts containers and every service, wires connection strings, gateway routes and OAuth parameters. `Microsoft.NET.Sdk` with the Aspire 17.0 `Aspire.Hosting.AppHost` and `Aspire.Hosting.Dotnet` packages; the whole orchestration is `Program.cs` (the resource graph), `ConfigurationConsts.cs` and the classes in `Extensions/` (gateway and Swagger wiring, the Docker Compose deployment) |
 | [Gachnang.Aspire.ServiceDefaults](Gachnang.Aspire.ServiceDefaults) | the shared host configuration each service gets through `builder.AddServiceDefaults()`; `IsAspireSharedProject` |
 
 `Orchestrations/aspire.config.json` (`appHost.path`) and `Orchestrations/.aspire/settings.json` (`appHostPath`) point the Aspire CLI and Visual Studio at the AppHost project, so `aspire run` and F5 find it without an argument.
@@ -63,15 +63,15 @@ Deployment reads three further optional keys outside `Parameters:` - `deployment
 
 The services contain no gateway or OAuth knowledge; [Extensions/ResourceBuilderExtensions.cs](Gachnang.Aspire.AppHost/Extensions/ResourceBuilderExtensions.cs) injects it from the outside:
 
-- `WithReferenceToGateways(project, gatewayPublic, gatewayPrivate, index, routeName, endpointName?)` registers the service as a destination in both gateway instances and, through `WithReverseProxyPublic` / `WithReverseProxyPrivate`, writes the YARP configuration into the gateway environment: `ReverseProxy__Clusters__{routeName}__Destinations__{index}__{Address,Health,OpenApi,Audience,Routes}` (health at `{address}/health`, document list at `{address}/openapi`, audience from `ApiAudience.ToStringFast()`). It writes no route of a module: the gateway reads the paths out of the `OpenApi` documents itself and claims a catch-all for the api module prefix alone - see [Gachnang.Gateway.Server](../Servers/Gachnang.Gateway.Server/README.md#how-the-routes-get-there). `Routes` is the way out for every other prefix and for a path no document names, and the only one the AppHost holds: the auth server passes `/.well-known/{**catch-all}`, the discovery endpoint OpenIddict answers itself. `Program.cs` wraps this in a local function of the same name that keeps the destination index and calls it once per module.
-- `WithEnvironmentSwaggerUi(project, authServer, clientId, clientSecret, endpointNameProject?, endpointNameAuthServer?)`
-  adds a `/swagger` URL to the resource and sets `OpenApiOption__OAuth__{ClientId,ClientSecret,AuthorizationUrl,
-  TokenUrl}`, the last two pointing at `{authServer}/connect/authorize` and `{authServer}/connect/token`. It returns the
-  project's `https` `EndpointReference`, which `Program.cs` appends to `redirectUrisSwagger`; the migrator registration
-  turns that list into `AuthMigratorOptions__Clients__0__RedirectUris` - one entry per service, each with
+- `service.WithReferenceToGateways(gatewayPublic, gatewayPrivate, clusterName, routes?)` registers the service as one destination of `clusterName` in both gateway instances and writes the YARP configuration into the gateway environment: `ReverseProxy__Clusters__{clusterName}__Destinations__{resourceName}__{Address,Health,OpenApi,Audience,Routes}` (health at `{address}/health`, document list at `{address}/openapi`, audience from `ApiAudience.ToStringFast()` of the gateway it is written for). The destination is keyed by the resource name of the service, so no counter and no registration order is involved. It writes no route of a module: the gateway reads the paths out of the `OpenApi` documents itself and claims a catch-all for the api module prefix alone - see [Gachnang.Gateway.Server](../Servers/Gachnang.Gateway.Server/README.md#how-the-routes-get-there). `Routes` is the way out for every other prefix and for a path no document names, and the only one the AppHost holds: the auth server passes `/.well-known/{**catch-all}`, the discovery endpoint OpenIddict answers itself.
+- `service.WithSwaggerUiOAuth(authServer, clientId, clientSecret)` adds a `/swagger` URL to the resource and sets
+  `OpenApiOption__OAuth__{ClientId,ClientSecret,AuthorizationUrl,TokenUrl}`, the last two pointing at
+  `{authServer}/connect/authorize` and `{authServer}/connect/token`. `Program.cs` keeps the services that log in that
+  way in one array, `swaggerUiServices`, and hands the same array to `CreateSwaggerRedirectUris()`, which turns it into
+  the JSON array of `AuthMigratorOptions__Clients__0__RedirectUris` - one `https` url per service with
   `/swagger/oauth2-redirect.html` appended - so every Swagger UI is a registered redirect uri of the client it logs
-  into. Add a service, forget the call, and its Swagger login fails with a redirect mismatch.
-- Everything that shapes a deployed stack sits behind `if (!builder.ExecutionContext.IsRunMode)` in `Program.cs`, so `aspire run` and F5 never see it: the Docker Compose environment, the fixed host ports, the image tag, the database one-shot and the restart policies. [Deployment](Deployment.md) describes what they produce and [publish-deployment.ps1](publish-deployment.ps1) builds the artifact; the images come from the .NET SDK container publish, so the repository holds no Dockerfiles.
+  into. Add a service to one and not the other, and its Swagger login fails with a redirect mismatch.
+- Everything that shapes a deployed stack sits behind `if (!builder.ExecutionContext.IsRunMode)` in `Program.cs` and in [Extensions/DockerComposeDeploymentExtensions.cs](Gachnang.Aspire.AppHost/Extensions/DockerComposeDeploymentExtensions.cs), so `aspire run` and F5 never see it: the Docker Compose environment, the fixed host ports, the image tag, the database one-shot and the restart policies. [Deployment](Deployment.md) describes what they produce and [publish-deployment.ps1](publish-deployment.ps1) builds the artifact; the images come from the .NET SDK container publish, so the repository holds no Dockerfiles.
 
 ## ServiceDefaults
 
@@ -90,11 +90,11 @@ The services contain no gateway or OAuth knowledge; [Extensions/ResourceBuilderE
 
 1. Add the project resource: `builder.AddDotnetProject("x-server", "../../Servers/Gachnang.X.Server/Gachnang.X.Server.csproj")`; no `ProjectReference` in the AppHost is needed.
 2. `.WithReference(db).WaitFor(db)` for every database it needs (and Redis if it uses the cache).
-3. `WithReferenceToGateways(server, "RouteName")` - the name becomes the YARP cluster the gateway routes onto; add `routes:` for a path no OpenAPI document of that server names.
-4. `WithEnvironmentSwaggerUi(server)` so its Swagger UI can log in - above the `auth-migrator-runner` registration, which reads the redirect-uri list at that point.
+3. `server.WithReferenceToGateways(gatewayPublic, gatewayPrivate, "RouteName")` - the name becomes the YARP cluster the gateways route onto; add `routes:` for a path no OpenAPI document of that server names.
+4. `service.WithSwaggerUiOAuth(authServer, swaggerOAuthClientId, swaggerOAuthClientSecret)` and add it to `swaggerUiServices`, so its Swagger UI can log in - both above the `auth-migrator-runner` registration, which reads that array.
 5. Give it an icon with `.WithIconName(...)` if the dashboard needs one; keep the resource name in kebab-case, the
    display name in the project's naming.
-6. Put it in `builtImages` (it gets an image and a tag) and, if it runs continuously, in `longRunning` (it gets `restart: unless-stopped`) in the deployment block of `Program.cs`; a service in neither is only in the dev model.
+6. Put it in `BuiltProjects` (it gets an image and a tag) and, if it runs continuously, in `longRunning` (it gets `restart: unless-stopped`) of [DockerComposeDeploymentExtensions](Gachnang.Aspire.AppHost/Extensions/DockerComposeDeploymentExtensions.cs), and hand it to `WithDockerComposeDeployment` through `DockerComposeDeploymentTargets`; a service in none of them is only in the dev model.
 
 ## Caveats
 
@@ -106,4 +106,4 @@ The services contain no gateway or OAuth knowledge; [Extensions/ResourceBuilderE
 - Project v2 resources have no `aspire run --watch` and no hot reload yet; the coordinated initial build and IDE debugging work. Resources added with the legacy `AddProject` would keep watch, and none is left.
 - `WithTags` is experimental in 17.0 and carries a paired `ASPIRERESOURCETRAITS001` suppression in `Program.cs`.
 - The dashboard port (`17186`) is per launch profile and shared between developers on one machine - change it in `Properties/launchSettings.json` locally if that collides.
-- `AddDatabase` only tells Aspire about a database in development, the compose publisher ships the SQL Server container alone; the deployment block compensates with a `create-databases` one-shot, see [Deployment](Deployment.md#databases).
+- `AddDatabase` only tells Aspire about a database in development, the compose publisher ships the SQL Server container alone; `AddDatabases` compensates with a `create-databases` one-shot, see [Deployment](Deployment.md#databases).

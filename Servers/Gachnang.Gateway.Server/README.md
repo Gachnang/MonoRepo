@@ -13,17 +13,17 @@ The gateway forwards every request to the module server that owns the path and s
 
 ## How the routes get there
 
-`appsettings.json` contains an empty `"ReverseProxy": { }`. The AppHost injects the clusters and their destinations as environment variables, through `WithReverseProxyPublic`/`WithReverseProxyPrivate` in [Orchestrations](../../Orchestrations/README.md):
+`appsettings.json` contains an empty `"ReverseProxy": { }`. The AppHost injects the clusters and their destinations as environment variables, through `WithReferenceToGateways` in [Orchestrations](../../Orchestrations/README.md):
 
 | Key                                                        | Value                                                      |
 | ---------------------------------------------------------- | ---------------------------------------------------------- |
-| `ReverseProxy__Clusters__{routeName}__Destinations__{i}__Address` | upstream endpoint, resolved by Aspire service discovery |
+| `ReverseProxy__Clusters__{routeName}__Destinations__{serviceName}__Address` | upstream endpoint, resolved by Aspire service discovery |
 | `...__Health`                                              | `{address}/health`                                         |
 | `...__OpenApi`                                             | `{address}/openapi` (the document list of that module)     |
 | `...__Audience`                                            | `Public`, `Private`, or both `;`-separated                 |
 | `...__Routes`                                               | optional `;`-separated route patterns no document of that destination shows |
 
-The index numbers the **destination** only. There is no `ReverseProxy__Routes__*`: the [refresh service](Routing/OpenApiRouteRefreshService.cs) asks every destination for its document list, keeps the documents whose `apiAudience` the destination's `Audience` names, and turns every path of those documents into a route onto that cluster. A module documents its paths with the audience already filled in (`/api/public/v1/shortener/short-urls/{shortUrlId}`), so a public instance only ever builds `/api/public/...` routes and the audience split is enforced by the route table itself. The OpenIddict `/connect/authorize` and `/connect/token` of the auth server are documented and therefore routed like any other path.
+A destination is keyed by the resource name of its service, an identifier and nothing else. There is no `ReverseProxy__Routes__*`: the [refresh service](Routing/OpenApiRouteRefreshService.cs) asks every destination for its document list, keeps the documents whose `apiAudience` the destination's `Audience` names, and turns every path of those documents into a route onto that cluster. A module documents its paths with the audience already filled in (`/api/public/v1/shortener/short-urls/{shortUrlId}`), so a public instance only ever builds `/api/public/...` routes and the audience split is enforced by the route table itself. The OpenIddict `/connect/authorize` and `/connect/token` of the auth server are documented and therefore routed like any other path.
 
 One **module prefix** gets an additional `{**catch-all}` route onto the same cluster, so an endpoint that is not documented is still reachable under the prefix of its module. The prefix is the path up to the module segment (`/api/{audience}/{version}/{module}`) and is claimed only when two conditions hold: the path starts with the api base route and names at least `api` and the module, and the cluster documents exactly one such prefix. Nothing else is ever claimed, because every shorter prefix covers paths that are not the module's: `/api` alone would hand the whole api to one cluster, and `/s/{shortenedUrl}` of the UrlShortener - outside the api base route, so routed by its documented path - would hand `/s` to it. A path or a cluster that gets no catch-all is named in the log with the place that takes it: the `Routes` of its destination. The concrete route wins over the catch-all.
 
@@ -85,10 +85,10 @@ Tracing is limited to `AddOpenTelemetry().WithTracing(t => t.AddSource("Yarp.Rev
 Nothing to change in this project, and in the AppHost one line registers the module in both gateway instances:
 
 ```csharp
-WithReferenceToGateways(urlshortenerServer, "UrlShortener"); // routeName, index handled by the counter
+urlshortenerServer.WithReferenceToGateways(gatewayPublic, gatewayPrivate, "UrlShortener");
 ```
 
-which calls `WithReverseProxyPublic` on the public gateway and `WithReverseProxyPrivate` on the private one. The module itself has to document at least one path of every prefix it wants the gateway to expose - a prefix no OpenAPI document of that module shows is not routed, and only `/api/{audience}/{version}/{module}` gets one automatically. Everything else is written by hand into the optional argument, which reaches both instances: `WithReferenceToGateways(authServer, "Auth", routes: "/.well-known/{**catch-all}")` for the discovery endpoint OpenIddict answers itself without documenting it.
+which writes the destination into the public gateway with the `Public` audience and into the private one with `Private`, keyed by the resource name of the service. The module itself has to document at least one path of every prefix it wants the gateway to expose - a prefix no OpenAPI document of that module shows is not routed, and only `/api/{audience}/{version}/{module}` gets one automatically. Everything else is written by hand into the optional argument, which reaches both instances: `authServer.WithReferenceToGateways(gatewayPublic, gatewayPrivate, "Auth", routes: ["/.well-known/{**catch-all}"])` for the discovery endpoint OpenIddict answers itself without documenting it.
 
 ## Used by
 

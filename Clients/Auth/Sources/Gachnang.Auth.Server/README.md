@@ -19,7 +19,10 @@ app.UseGachnangAuthApi();
 app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
+app.MapDefaultEndpoints();
 ```
+
+`MapDefaultEndpoints()` maps `/health` and `/alive` ([Orchestrations - ServiceDefaults](../../../../Orchestrations/README.md#servicedefaults)), which is what the `...__Health` url the AppHost writes for this host as a gateway destination points at.
 
 `AddGachnangAuthApi()` is `AddGachnangCoreApi()` + `AddRefitEndpoints()` + `AddGachnangAuthApplicationContractPrivate()` +
 `AddGachnangAuthApplication(true)` - the

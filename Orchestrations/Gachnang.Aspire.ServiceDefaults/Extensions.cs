@@ -29,7 +29,10 @@ public static class Extensions
     ///     This parameter represents the application builder instance that will be modified with default
     ///     service configurations.
     /// </param>
-    public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
+    /// <param name="configureResilience">
+    ///     <see langword="true" /> to add the standard resilience handler to the default <see cref="HttpClient" /> configuration. A host that gives every named client its own handler sets it to <see langword="false" />, or the two stack.
+    /// </param>
+    public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder, bool configureResilience = true)
         where TBuilder : IHostApplicationBuilder
     {
         builder.ConfigureOpenTelemetry();
@@ -39,7 +42,10 @@ public static class Extensions
         builder.Services.ConfigureHttpClientDefaults(http =>
         {
             // Turn on resilience by default
-            http.AddStandardResilienceHandler();
+            if (configureResilience)
+            {
+                http.AddStandardResilienceHandler();
+            }
 
             // Turn on service discovery by default
             http.AddServiceDiscovery();

@@ -3,16 +3,11 @@
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
         <RootNamespace>Gachnang.UrlShortener</RootNamespace>
-        <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
-        <DockerfileContext>..\..\..\</DockerfileContext>
     </PropertyGroup>
     <ItemGroup>
         <None Include="appsettings.json">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
-    </ItemGroup>
-    <ItemGroup>
-        <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets"/>
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\Orchestrations\Gachnang.Aspire.ServiceDefaults\Gachnang.Aspire.ServiceDefaults.csproj"/>

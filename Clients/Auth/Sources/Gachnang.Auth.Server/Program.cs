@@ -27,7 +27,8 @@ public class Program
         app.UseAntiforgery();
         app.MapStaticAssets();
         app.MapRazorPages().WithStaticAssets();
-        
+        app.MapDefaultEndpoints();
+
         app.Run();
     }
 }

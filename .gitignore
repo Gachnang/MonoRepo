@@ -255,3 +255,6 @@ paket-files/
 
 # Local git worktrees (agent and build scratch copies)
 .worktrees/
+
+# Aspire publish and deploy artifacts
+aspire-output/

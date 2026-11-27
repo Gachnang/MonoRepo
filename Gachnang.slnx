@@ -16,6 +16,9 @@
   <Folder Name="/Clients/Gachnang/Tests/" />
   <Folder Name="/Orchestrations/">
     <File Path="Orchestrations/README.md" />
+    <File Path="Orchestrations/Deployment.md" />
+    <File Path="Orchestrations/publish-deployment.ps1" />
+    <File Path="Orchestrations/deploy.sh" />
     <Project Path="Orchestrations/Gachnang.Aspire.AppHost/Gachnang.Aspire.AppHost.csproj" />
     <Project Path="Orchestrations/Gachnang.Aspire.ServiceDefaults/Gachnang.Aspire.ServiceDefaults.csproj" />
   </Folder>

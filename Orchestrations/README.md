@@ -2,6 +2,8 @@
 
 _Aspire app host that starts the whole stack, plus the shared host defaults_
 
+Publishing the same app model to Docker is in [Deployment](Deployment.md).
+
 ## Introduction
 
 `Orchestrations/` holds two projects:
@@ -55,19 +57,13 @@ Aspire resolves a parameter from the `Parameters__*` environment variables, then
 aspire secret set Parameters:SqlPassword <value>
 ```
 
+Deployment reads three further optional keys outside `Parameters:` - `deployment:imageTag`, `deployment:imageOutputPath` and `deployment:registry` - which [Deployment](Deployment.md#configuration) documents.
+
 ## Gateway and Swagger wiring
 
 The services contain no gateway or OAuth knowledge; [Extensions/ResourceBuilderExtensions.cs](Gachnang.Aspire.AppHost/Extensions/ResourceBuilderExtensions.cs) injects it from the outside:
 
-- `WithReferenceToGateways(project, gatewayPublic, gatewayPrivate, index, routeName, endpointName?)` registers the
-  service as a destination in both gateway instances and, through `WithReverseProxyPublic` / `WithReverseProxyPrivate`,
-  writes the YARP configuration into the gateway environment:
-  `ReverseProxy__Clusters__{routeName}__Destinations__{index}__{Address,Health,OpenApi,Audience}` (health at
-  `{address}/health`, document list at `{address}/openapi`, audience from `ApiAudience.ToStringFast()`) and
-  `ReverseProxy__Routes__{routeName}_1__{ClusterId, Match__Path}` with
-  `Match__Path = /api/{audience}/{**catch-all}`. The gateways' own `appsettings.json` therefore stays empty.
-  `Program.cs` wraps this in a local function of the same name that keeps the destination index and calls it once per
-  module.
+- `WithReferenceToGateways(project, gatewayPublic, gatewayPrivate, index, routeName, endpointName?)` registers the service as a destination in both gateway instances and, through `WithReverseProxyPublic` / `WithReverseProxyPrivate`, writes the YARP configuration into the gateway environment: `ReverseProxy__Clusters__{routeName}__Destinations__{index}__{Address,Health,OpenApi,Audience,Routes}` (health at `{address}/health`, document list at `{address}/openapi`, audience from `ApiAudience.ToStringFast()`). It writes no route of a module: the gateway reads the paths out of the `OpenApi` documents itself and claims a catch-all for the api module prefix alone - see [Gachnang.Gateway.Server](../Servers/Gachnang.Gateway.Server/README.md#how-the-routes-get-there). `Routes` is the way out for every other prefix and for a path no document names, and the only one the AppHost holds: the auth server passes `/.well-known/{**catch-all}`, the discovery endpoint OpenIddict answers itself. `Program.cs` wraps this in a local function of the same name that keeps the destination index and calls it once per module.
 - `WithEnvironmentSwaggerUi(project, authServer, clientId, clientSecret, endpointNameProject?, endpointNameAuthServer?)`
   adds a `/swagger` URL to the resource and sets `OpenApiOption__OAuth__{ClientId,ClientSecret,AuthorizationUrl,
   TokenUrl}`, the last two pointing at `{authServer}/connect/authorize` and `{authServer}/connect/token`. It returns the
@@ -75,7 +71,7 @@ The services contain no gateway or OAuth knowledge; [Extensions/ResourceBuilderE
   turns that list into `AuthMigratorOptions__Clients__0__RedirectUris` - one entry per service, each with
   `/swagger/oauth2-redirect.html` appended - so every Swagger UI is a registered redirect uri of the client it logs
   into. Add a service, forget the call, and its Swagger login fails with a redirect mismatch.
-- The AppHost publishes nothing: there is no compose or manifest publisher wired into `Program.cs`, and the hosts keep their own Dockerfiles (`Servers/Gachnang.Gateway.Server`, `Servers/Gachnang.UrlShortener.Server`, `Servers/Gachnang.Auth.Migrator.Runner`, `Clients/Auth/Sources/Gachnang.Auth.Server`) for their image builds.
+- Everything that shapes a deployed stack sits behind `if (!builder.ExecutionContext.IsRunMode)` in `Program.cs`, so `aspire run` and F5 never see it: the Docker Compose environment, the fixed host ports, the image tag, the database one-shot and the restart policies. [Deployment](Deployment.md) describes what they produce and [publish-deployment.ps1](publish-deployment.ps1) builds the artifact; the images come from the .NET SDK container publish, so the repository holds no Dockerfiles.
 
 ## ServiceDefaults
 
@@ -87,25 +83,27 @@ The services contain no gateway or OAuth knowledge; [Extensions/ResourceBuilderE
 - Health checks: a `self` check tagged `live`; `MapDefaultEndpoints()` maps `/health` (all checks, including the
   DbContext checks from [Gachnang.Core.Persistence](../Core/Sources/Gachnang.Core.Persistence/README.md)) and `/alive`
   (only the `live` tag).
-- `AddServiceDiscovery()` plus default `HttpClient` configuration with `AddStandardResilienceHandler()` and
-  `AddServiceDiscovery()`, so `http://auth-server` style addresses resolve through Aspire.
+- `AddServiceDiscovery()` plus default `HttpClient` configuration with `AddStandardResilienceHandler()` and `AddServiceDiscovery()`, so `http://auth-server` style addresses resolve through Aspire. `AddServiceDefaults(configureResilience: false)` leaves the standard handler off that default configuration - what the gateway does, because it builds one named client per proxy destination with its own resilience handler and would otherwise stack two.
 - `AddRedisDistributedCache("redis")` when a `redis` connection string is present.
 
 ## Adding a service
 
 1. Add the project resource: `builder.AddDotnetProject("x-server", "../../Servers/Gachnang.X.Server/Gachnang.X.Server.csproj")`; no `ProjectReference` in the AppHost is needed.
 2. `.WithReference(db).WaitFor(db)` for every database it needs (and Redis if it uses the cache).
-3. `WithReferenceToGateways(server, "RouteName")` - the name becomes the YARP cluster and route prefix.
+3. `WithReferenceToGateways(server, "RouteName")` - the name becomes the YARP cluster the gateway routes onto; add `routes:` for a path no OpenAPI document of that server names.
 4. `WithEnvironmentSwaggerUi(server)` so its Swagger UI can log in - above the `auth-migrator-runner` registration, which reads the redirect-uri list at that point.
 5. Give it an icon with `.WithIconName(...)` if the dashboard needs one; keep the resource name in kebab-case, the
    display name in the project's naming.
+6. Put it in `builtImages` (it gets an image and a tag) and, if it runs continuously, in `longRunning` (it gets `restart: unless-stopped`) in the deployment block of `Program.cs`; a service in neither is only in the dev model.
 
 ## Caveats
 
 - The `auth-migrator-runner` registration carries a note that it currently does not work in Visual Studio 2026
   ([developercommunity 10979648](https://developercommunity.visualstudio.com/t/10979648)); `dotnet run` on the AppHost
   is the reliable path.
-- Route names are configuration keys, not display strings: they become the YARP cluster and route ids in the gateway environment, never part of the URL, which is `/api/{audience}/{**catch-all}`.
+- Route names are configuration keys, not display strings: they become the YARP cluster id in the gateway environment and never part of a URL - the URLs are whatever the module documents.
+- The published stack has limits a production rollout must close - it is not browser ready, `.env.Production` carries the development parameter values, and compose orders process starts instead of readiness. The full list is [Known limits](Deployment.md#known-limits).
 - Project v2 resources have no `aspire run --watch` and no hot reload yet; the coordinated initial build and IDE debugging work. Resources added with the legacy `AddProject` would keep watch, and none is left.
 - `WithTags` is experimental in 17.0 and carries a paired `ASPIRERESOURCETRAITS001` suppression in `Program.cs`.
 - The dashboard port (`17186`) is per launch profile and shared between developers on one machine - change it in `Properties/launchSettings.json` locally if that collides.
+- `AddDatabase` only tells Aspire about a database in development, the compose publisher ships the SQL Server container alone; the deployment block compensates with a `create-databases` one-shot, see [Deployment](Deployment.md#databases).

@@ -67,7 +67,7 @@ startup. The full overview, the folder map and the documentation index are in [R
 | [Gachnang.Core.Domain.Shared](Core/Sources/Gachnang.Core.Domain.Shared/README.md) | Marker interfaces, `Result` and `Problem`, strongly typed ids, paging shapes |
 | [Gachnang.Core.Persistence](Core/Sources/Gachnang.Core.Persistence/README.md) | EF Core plumbing: audit triggers, query filters, what a commit really does, DbContext registrations |
 | [Gachnang.Core.Shedulers](Core/Sources/Gachnang.Core.Shedulers/README.md) | Hangfire setup: one server per process, module queues, storage connection, how a job must be written |
-| [Gachnang.Gateway.Server](Servers/Gachnang.Gateway.Server/README.md) | YARP routing per audience, how routes get injected, OpenAPI and Swagger aggregation across upstreams |
+| [Gachnang.Gateway.Server](Servers/Gachnang.Gateway.Server/README.md) | YARP routing per audience, how the routes come from the OpenAPI documents of the modules, OpenAPI and Swagger aggregation across upstreams |
 | [Gachnang.UrlShortener.Server](Servers/Gachnang.UrlShortener.Server/README.md) | What a module host registers and in which order, connection strings, how to add another host |
 | [Gachnang.Auth.Migrator.Runner](Servers/Gachnang.Auth.Migrator.Runner/README.md) | Which data migrations run, in what order, under which service account, how they are tracked |
 | [Gachnang.Auth.Server (client)](Clients/Auth/Sources/Gachnang.Auth.Server/README.md) | The login, two-factor, tenant-selection and consent pages and the OpenIddict endpoints they serve |

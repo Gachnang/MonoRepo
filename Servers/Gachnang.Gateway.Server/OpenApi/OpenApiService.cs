@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
@@ -18,6 +19,9 @@ internal sealed class OpenApiService : IDisposable
     private readonly ILogger<OpenApiService> _logger;
 
     private readonly IMemoryCache _memoryCache;
+
+    /// <summary>The paths of a document, with the bytes they were read from, keyed by the url of that document.</summary>
+    private readonly ConcurrentDictionary<string, CachedDocumentPaths> _documentPaths = new(StringComparer.Ordinal);
 
     public OpenApiService(
         IMemoryCache memoryCache,
@@ -106,6 +110,90 @@ internal sealed class OpenApiService : IDisposable
         }
 
         return result;
+    }
+
+    /// <summary>Reads the path of every documented operation of every destination, keyed by cluster.</summary>
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> GetOperationPathsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, IReadOnlyList<string>> result = new(StringComparer.Ordinal);
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, OpenApiDestination>> openApiDtos =
+            await GetOpenApiDocumentsAsync(cancellationToken);
+
+        // foreach cluster
+        foreach ((string clusterKey, IReadOnlyDictionary<string, OpenApiDestination> destinations) in openApiDtos)
+        {
+            List<string> paths = [];
+
+            // foreach destination
+            foreach ((string destinationKey, OpenApiDestination openApiDestination) in destinations)
+            {
+                HttpClient httpClient = _httpClientFactory.CreateClient($"{clusterKey}_{destinationKey}");
+
+                // foreach OpenApi-Document of the destination
+                foreach (OpenApiDto openApi in openApiDestination.OpenApiDtos)
+                {
+                    Uri requestUri = new(
+                        new(openApiDestination.Destination.Address, UriKind.Absolute),
+                        new Uri(openApi.Url, UriKind.Relative));
+                    paths.AddRange(
+                        await GetDocumentPathsAsync(httpClient, requestUri, openApi.DocumentName, cancellationToken));
+                }
+            }
+
+            result.Add(
+                clusterKey,
+                paths
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(path => path, StringComparer.Ordinal)
+                    .ToList());
+        }
+
+        return result;
+    }
+
+    /// <summary>The paths of the operations a single OpenAPI document of a destination documents, empty when it cannot
+    ///     be read.</summary>
+    private async Task<string[]> GetDocumentPathsAsync(
+        HttpClient httpClient,
+        Uri requestUri,
+        string documentName,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            string key = requestUri.ToString();
+            byte[] document = await httpClient.GetByteArrayAsync(requestUri, cancellationToken);
+            byte[] hash = SHA256.HashData(document);
+
+            // the route refresh asks for every document every 10 s, and a parse costs the size of the upstream api -
+            // an unchanged document therefore costs the request, not the parse
+            if (_documentPaths.TryGetValue(key, out CachedDocumentPaths? cached) &&
+                cached.Hash.AsSpan().SequenceEqual(hash))
+            {
+                return cached.Paths;
+            }
+
+            ReadResult readResult = await OpenApiDocument.LoadAsync(
+                new MemoryStream(document),
+                OpenApiConstants.Json,
+                cancellationToken: cancellationToken);
+
+            string[] paths =
+                readResult.Document?.Paths.Select(path => path.Key).Where(path => path.Length > 1).ToArray() ?? [];
+            _documentPaths[key] = new CachedDocumentPaths(hash, paths);
+            return paths;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Failed to load OpenApiDocument {OpenApiDocumentName} at '{OpenApiDocumentPath}'",
+                documentName,
+                requestUri.ToString());
+
+            return [];
+        }
     }
 
     public async Task<OpenApiDocument> GetOpenApiDocumentAsync(
@@ -355,6 +443,8 @@ internal sealed class OpenApiService : IDisposable
 
         return baseDocument;
     }
+
+    private sealed record CachedDocumentPaths(byte[] Hash, string[] Paths);
 
     public sealed record OpenApiDestination
     {

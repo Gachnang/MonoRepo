@@ -64,7 +64,7 @@ It uses Aspire to orchestrate the different services and clients, so startup pro
 
 | Name | Summary |
 | --- | --- |
-| [Gachnang.Gateway.Server](Servers/Gachnang.Gateway.Server/README.md) | YARP reverse proxy and OpenAPI aggregator in front of the module servers, routing per audience |
+| [Gachnang.Gateway.Server](Servers/Gachnang.Gateway.Server/README.md) | YARP reverse proxy and OpenAPI aggregator in front of the module servers, routing per audience, routes read from the module documents |
 | [Gachnang.UrlShortener.Server](Servers/Gachnang.UrlShortener.Server/README.md) | Host process for the UrlShortener module: what it registers, in which order, and its connection strings |
 | [Gachnang.Auth.Migrator.Runner](Servers/Gachnang.Auth.Migrator.Runner/README.md) | Short-lived console host that runs the Auth data migrations and exits: which ones, in what order, how they are tracked |
 
@@ -73,7 +73,7 @@ It uses Aspire to orchestrate the different services and clients, so startup pro
 [Aspire](https://aspire.dev/) is an agent-ready, code-first tool for composing, debugging, and deploying distributed applications.
 Use the `aspire docs` and `aspire docs api` command groups to browse, search, and retrieve Aspire documentation and API reference content without leaving the terminal.
 
-Our documentation for [Aspire AppHost and ServiceDefaults](Orchestrations/README.md).
+Our documentation for [Aspire AppHost and ServiceDefaults](Orchestrations/README.md) and, for publishing the model to Docker, [Deployment](Orchestrations/Deployment.md).
 
 ## Getting started
 

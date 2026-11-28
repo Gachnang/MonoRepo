@@ -41,6 +41,7 @@ internal static class DockerComposeDeploymentExtensions
 
         AddEntryPoints(builder, targets);
         ConfigureImages(targets, imageTag);
+        ConfigureBrowserOrigins(builder, targets);
         ConfigureImageDestination(builder, targets, imageTag);
         ConfigureRestartPolicies(targets);
         AddDatabases(builder, targets);
@@ -90,6 +91,45 @@ internal static class DockerComposeDeploymentExtensions
         // model wrote into the gateway configuration become http in the deployed stack.
         targets.GatewayPublic.WithPlainHttpProxyTargets();
         targets.GatewayPrivate.WithPlainHttpProxyTargets();
+    }
+
+    /// <summary>Points the OAuth login of the Swagger UIs at the origins a browser can reach instead of at the auth
+    ///     server endpoint of the development model.</summary>
+    /// <remarks>Only the two gateways face the machine and the private one routes <c>/connect</c>, so the auth server
+    ///     address the development model wrote is unreachable from outside the compose network. Both origins are
+    ///     parameters - <c>GatewayPublicBaseUrl</c> and <c>GatewayPrivateBaseUrl</c>, see
+    ///     [Parameters](../README.md#parameters) - so a stack behind a name and a TLS terminator sets its own values in
+    ///     <c>.env.Production</c>. The redirect uris name both gateway origins and nothing else: the Swagger UIs of the
+    ///     auth server and of the shortener are not published, nothing could redirect to them.</remarks>
+    private static void ConfigureBrowserOrigins(
+        IDistributedApplicationBuilder builder,
+        DockerComposeDeploymentTargets targets)
+    {
+        IResourceBuilder<ParameterResource> publicBaseUrl = builder.AddParameter("GatewayPublicBaseUrl");
+        IResourceBuilder<ParameterResource> privateBaseUrl = builder.AddParameter("GatewayPrivateBaseUrl");
+        string swaggerRedirect = ResourceBuilderExtensions.SwaggerRedirectPath;
+
+        // every service WithSwaggerUiOAuth configured, the migrator runner is not one of them
+        IResourceBuilder<DotnetProjectResource>[] swaggerLoginServices =
+        [
+            targets.GatewayPublic, targets.GatewayPrivate, targets.AuthService, targets.UrlShortenerService,
+        ];
+
+        foreach (IResourceBuilder<DotnetProjectResource> service in swaggerLoginServices)
+        {
+            service.WithEnvironment(
+                "OpenApiOption__OAuth__AuthorizationUrl",
+                ReferenceExpression.Create($"{privateBaseUrl}/connect/authorize"));
+            service.WithEnvironment(
+                "OpenApiOption__OAuth__TokenUrl",
+                ReferenceExpression.Create($"{privateBaseUrl}/connect/token"));
+        }
+
+        // the runner binds one environment variable and reads it as JSON, so the quotes belong to the value
+        targets.AuthMigratorRunner.WithEnvironment(
+            "AuthMigratorOptions__Clients__0__RedirectUris",
+            ReferenceExpression.Create(
+                $"[\"{publicBaseUrl}{swaggerRedirect}\",\"{privateBaseUrl}{swaggerRedirect}\"]"));
     }
 
     /// <summary>Chooses where the built images ship: archives next to the compose file, or a registry they get pushed

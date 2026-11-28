@@ -580,9 +580,11 @@ internal static class Transformer
                 : null;
         return memberName switch
         {
-            // UrlEncoded and Serialized (multipart) map to their wire content types; everything else defaults to JSON.
-            "UrlEncoded" => "text/plain",
-            "Serialized" or "Multipart" => "multipart/form-data",
+            // Refit sends UrlEncoded as a form and JsonLines newline delimited; Default, Json and Serialized all go
+            // through the content serializer, which is JSON. shortcut: only JSON bodies get bound, the declared
+            // form and jsonlines types are documented but not supported by the generated endpoint.
+            "UrlEncoded" => "application/x-www-form-urlencoded",
+            "JsonLines" => "application/x-jsonlines",
             _ => "application/json",
         };
     }

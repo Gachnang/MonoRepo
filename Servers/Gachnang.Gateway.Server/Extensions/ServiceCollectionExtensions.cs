@@ -7,7 +7,8 @@ namespace Gachnang.Gateway.Extensions;
 
 internal static class ServiceCollectionExtensions
 {
-    /// <summary>The time a single upstream request for a document list or an OpenAPI document may take.</summary>
+    /// <summary>The time a single upstream request for a document list or an OpenAPI document may take, retries
+    ///     included.</summary>
     private static readonly TimeSpan OpenApiRequestTimeout = TimeSpan.FromSeconds(10);
 
     public static IReverseProxyBuilder AddOpenApi(
@@ -68,14 +69,11 @@ internal static class ServiceCollectionExtensions
                 IHttpClientBuilder httpClientBuilder =
                     builder.Services.AddHttpClient($"{cluster.Key}_{destination.Key}");
 
-                // Turn on resilience
-                httpClientBuilder.AddStandardResilienceHandler();
-
-                // Turn on service discovery
-                httpClientBuilder.AddServiceDiscovery();
-
                 // an unreachable upstream must not stall the document aggregation or the route refresh
-                httpClientBuilder.ConfigureHttpClient(client => client.Timeout = OpenApiRequestTimeout);
+                httpClientBuilder
+                    .AddServiceDiscovery()
+                    .ConfigureHttpClient(client => client.Timeout = OpenApiRequestTimeout)
+                    .AddStandardResilienceHandler();
             }
         }
     }

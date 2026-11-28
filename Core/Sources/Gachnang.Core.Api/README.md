@@ -63,6 +63,7 @@ The two `UseEndpoints` calls are intentional: `MapOpenApi()` serves `/openapi/{d
 document-list endpoint the gateway reads. HttpLogging logs request properties, query and response properties/headers with
 `CombineLogs = false`.
 
+- `UseForwardedHeaders` runs **after** `UseHttpsRedirection` and `UseRouting` on purpose: applied earlier, every plain-http call through a gateway is answered by the redirect middleware with a `307` to the upstream's own https port (`GET http://localhost:8006/api/public/v1/users/current` → `https://localhost:8010/...`), an address the caller cannot reach. The forwarded values still apply to authentication, authorization and the endpoints.
 - `ApiAudienceMiddleware` runs **after** routing, because it reads the matched endpoint's metadata.
 - `AuthenticationStateMiddleware` runs **after** `UseAuthorization` - it copies `HttpContext.User` into the scoped
   `IAuthenticationState` with `authenticationState.Change(new(user))`, so application code (and the tenant/user query

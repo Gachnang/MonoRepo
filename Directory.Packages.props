@@ -78,7 +78,6 @@
             <ExcludeAssets>analyzers</ExcludeAssets>
         </PackageReference>
         <PackageVersion Include="NSwag.AspNetCore" Version="14.7.1" />
-        <PackageVersion Include="Scalar.AspNetCore" Version="2.20.0" />
         <!-- Application -->
         <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="10.11.0" />
         <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />

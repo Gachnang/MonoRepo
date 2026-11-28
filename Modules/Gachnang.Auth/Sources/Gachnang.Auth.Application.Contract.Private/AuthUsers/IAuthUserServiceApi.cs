@@ -9,6 +9,8 @@ namespace Gachnang.Auth.AuthUsers;
 
 /// <summary>Defines the refit contract of the user service endpoints.</summary>
 [WithTags(nameof(AuthUsers))]
+// TODO: Remove this interface, use IAuthUserServicePrivate
+[Obsolete("IAuthUserServicePrivate is the right interface, this one should not be used")]
 public interface IAuthUserServiceApi
 {
     /// <summary>Gets the authenticated user of the current request.</summary>

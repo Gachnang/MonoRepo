@@ -54,7 +54,7 @@ IResourceBuilder<ParameterResource> serviceAccountAuthMigratorPassword = builder
     .AddParameter("ServiceAccountAuthMigratorPassword", true)
     .WithDescription("Password of the service account the Auth data migrations run with.");
 
-// => services
+// => gateways
 // For config see https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/yarp/getting-started?view=aspnetcore-9.0#configuration
 const string gatewayServerProject = "../../Servers/Gachnang.Gateway.Server/Gachnang.Gateway.Server.csproj";
 
@@ -72,39 +72,39 @@ IResourceBuilder<DotnetProjectResource> gatewayPrivate = builder
         options => options.LaunchProfileName = "Gachnang.Gateway.Server.Private")
     .WithIconName("GlobeShield");
 
+// => services
+// ==> auth-server
+const string authServerName = "auth-server";
+// OpenIddict serves "/.well-known/openid-configuration" and the "/connect" endpoints itself. 
+IReadOnlyList<string> authServerRoutes = ["/connect/{**catch-all}", "/.well-known/{**catch-all}", "/api/{apiAudience}/auth/{**catch-all}"];
 IResourceBuilder<DotnetProjectResource> authServer = builder
-    .AddDotnetProject("auth-server", "../../Clients/Auth/Sources/Gachnang.Auth.Server/Gachnang.Auth.Server.csproj")
+    .AddDotnetProject(authServerName, "../../Clients/Auth/Sources/Gachnang.Auth.Server/Gachnang.Auth.Server.csproj")
     .WithIconName("PersonLock")
     .WithReference(authDb)
     .WaitFor(authDb)
     .WithReference(hangfireDb)
     .WaitFor(hangfireDb)
     .WithReference(redisServer, "redis")
-    .WaitFor(redisServer);
+    .WaitFor(redisServer)
+    .WithReferenceToGateways(gatewayPublic, Gachnang.Core.Api.ApiAudience.Public, authServerName, authServerRoutes)
+    .WithReferenceToGateways(gatewayPrivate, Gachnang.Core.Api.ApiAudience.Private, authServerName, authServerRoutes);
 
-IResourceBuilder<DotnetProjectResource> urlshortenerServer = builder
-    .AddDotnetProject(
-        "urlshortener-server",
-        "../../Servers/Gachnang.UrlShortener.Server/Gachnang.UrlShortener.Server.csproj")
+// ==> url-shortener-server
+const string urlShortenerServerName = "url-shortener-server";
+// "/s" is the route of the shortener service, and "/api/url-shortener" is the route of the API that creates and manages short urls 
+IReadOnlyList<string> urlShortenerServerRoutes = ["/s/{**catch-all}", "/api/{apiAudience}/url-shortener/{**catch-all}"];
+IResourceBuilder<DotnetProjectResource> urlShortenerServer = builder
+    .AddDotnetProject(urlShortenerServerName, "../../Servers/Gachnang.UrlShortener.Server/Gachnang.UrlShortener.Server.csproj")
     .WithReference(urlShortenerDb)
-    .WaitFor(urlShortenerDb);
-
-// => gateway routes
-// A gateway reads the routes of a service from its OpenAPI documents; the patterns named here are the ones no document
-// of that service shows.
-authServer.WithReferenceToGateways(
-    gatewayPublic,
-    gatewayPrivate,
-    "Auth",
-    // OpenIddict serves /.well-known/openid-configuration and the /connect endpoints itself
-    routes: ["/connect/{**catch-all}", "/.well-known/{**catch-all}"]);
-urlshortenerServer.WithReferenceToGateways(gatewayPublic, gatewayPrivate, "UrlShortener");
+    .WaitFor(urlShortenerDb)
+    .WithReferenceToGateways(gatewayPublic, Gachnang.Core.Api.ApiAudience.Public, urlShortenerServerName, urlShortenerServerRoutes)
+    .WithReferenceToGateways(gatewayPrivate, Gachnang.Core.Api.ApiAudience.Private, urlShortenerServerName, urlShortenerServerRoutes);
 
 // => swagger ui
 // One list drives both halves of the login: every service in it gets its Swagger UI pointed at the OAuth client, and
 // that client gets one redirect uri per service. A service missing here cannot log in from its own Swagger UI.
 IResourceBuilder<DotnetProjectResource>[] swaggerUiServices =
-    [gatewayPublic, gatewayPrivate, authServer, urlshortenerServer];
+    [gatewayPublic, gatewayPrivate, authServer, urlShortenerServer];
 
 foreach (IResourceBuilder<DotnetProjectResource> service in swaggerUiServices)
 {
@@ -113,7 +113,6 @@ foreach (IResourceBuilder<DotnetProjectResource> service in swaggerUiServices)
 
 // => auth-migrator-runner
 // Registered last: it reads the redirect uris of the swagger ui section above.
-// TODO: Currently does not work in VisualStudio 2026 : https://developercommunity.visualstudio.com/t/10979648
 IResourceBuilder<DotnetProjectResource> authMigratorRunner = builder
     .AddDotnetProject(
         "auth-migrator-runner",
@@ -142,7 +141,7 @@ if (!builder.ExecutionContext.IsRunMode)
             GatewayPublic: gatewayPublic,
             GatewayPrivate: gatewayPrivate,
             AuthService: authServer,
-            UrlShortenerService: urlshortenerServer,
+            UrlShortenerService: urlShortenerServer,
             AuthMigratorRunner: authMigratorRunner,
             Redis: redisServer,
             SqlServer: sqlServer,
@@ -164,7 +163,7 @@ gatewayPublic.WithTags(ConfigurationConsts.Tags.Gateway);
 gatewayPrivate.WithTags(ConfigurationConsts.Tags.Gateway);
 
 authServer.WithTags(ConfigurationConsts.Tags.Service);
-urlshortenerServer.WithTags(ConfigurationConsts.Tags.Service);
+urlShortenerServer.WithTags(ConfigurationConsts.Tags.Service);
 
 authMigratorRunner.WithTags(ConfigurationConsts.Tags.Job);
 #pragma warning restore ASPIRERESOURCETRAITS001

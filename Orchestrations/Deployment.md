@@ -40,7 +40,7 @@ Two rules decide whether this is a deploy or an accident:
    scp -r publish server:/srv/gachnang/
    ```
 
-4. Replace the values of the build machine in `.env.Production`: the Redis and the SQL Server password, the service-account password, the Swagger OAuth client id and secret. [Parameters](README.md#parameters) says what each one feeds. The file holds real credentials and MUST never end up in git.
+4. Replace the values of the build machine in `.env.Production`: the Redis and the SQL Server password, the service-account password, the Swagger OAuth client id and secret, and - unless the stack is reached on `localhost` - `GATEWAYPUBLICBASEURL` and `GATEWAYPRIVATEBASEURL`, the origins a browser uses for the Swagger login. [Parameters](README.md#parameters) says what each one feeds. The file holds real credentials and MUST never end up in git.
 
 5. Start the stack.
 
@@ -173,6 +173,8 @@ Redis and SQL Server are pulled, so their image names stay untouched, and `creat
 
 TLS ends in front of the stack and the containers answer plain http, so `WithPlainHttpProxyTargets` rewrites the `https` addresses the development model wrote into the gateway configuration to `http`. `WithExternalHttpEndpoints` alone yields a random host port, so `WithComposeHostPort` rewrites `service.Ports` to the fixed values, and pins the dashboard to `127.0.0.1` because it serves logs, environment values and resource details unauthenticated.
 
+A browser reaches only the two gateways, and only the private one routes `/connect`, so `ConfigureBrowserOrigins` replaces the auth server address the development model wrote into `OpenApiOption__OAuth__AuthorizationUrl` and `OpenApiOption__OAuth__TokenUrl` with `GatewayPrivateBaseUrl`, and writes the Swagger redirect uris of both gateways from `GatewayPublicBaseUrl` and `GatewayPrivateBaseUrl`.
+
 ### Databases
 
 `AddDatabase` only tells Aspire about a database in development, the compose publisher ships the SQL Server container alone. `AddDatabases` therefore adds a `create-databases` one-shot that runs `sqlcmd` out of the server image itself, with idempotent `IF DB_ID(...) IS NULL CREATE DATABASE` statements, and every service that reads a database gets `depends_on: create-databases: service_completed_successfully`.
@@ -197,7 +199,7 @@ Compose names the services after the resources, so a cross-resource reference re
 
 | Limit                                        | What you see                                                    | Closes it                                                       |
 | -------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------- |
-| Not browser ready                            | The login flow does not work end to end: redirect uris name `https://<service>:<port>` of the compose network, and OpenIddict refuses non-HTTPS with `ID2083` | TLS-terminating proxy in front, its origin registered as redirect uri, then re-run `auth-migrator-runner`, which writes the uris into the database |
+| Swagger login needs TLS in front             | The uris now name the configured origins, but OpenIddict still refuses non-HTTPS with `ID2083`, so a stack without a TLS-terminating proxy cannot complete the login flow, and origins left at the `https://localhost:8080` and `https://localhost:8081` defaults are unreachable from another machine | Put TLS in front of the gateways, set `GATEWAYPUBLICBASEURL` and `GATEWAYPRIVATEBASEURL` to that `https` origin, then re-run `auth-migrator-runner`, which writes the uris into the database |
 | `.env.Production` carries the development values | A stack deployed without step 4 runs on the development passwords, and the `sa` password of `create-databases` shows in `docker inspect` | Per environment env files kept outside the artifact, or a secret store the server reads |
 | No compose `healthcheck` is emitted          | `depends_on` comes out as `service_started`, so Compose orders process starts, not readiness, and the two one-shots of [Databases](#databases) run against a server that is not ready yet | Health checks per service, which turn those retries into `service_healthy` gates, or accept the `404` window of a cold gateway |
 | ASP.NET DataProtection keys live in the container | Cookies and antiforgery tokens die with the container and are not shared between instances, warned about in the auth and gateway logs | A shared key ring: `PersistKeysToFileSystem` on a volume, or Redis |

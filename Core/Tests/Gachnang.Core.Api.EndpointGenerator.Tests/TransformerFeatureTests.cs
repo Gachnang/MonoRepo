@@ -27,7 +27,7 @@ public class TransformerFeatureTests
         (Dictionary<string, string> generated, _) = await GeneratorTestHelper.RunGeneratorAsync(sources);
         return generated;
     }
-    
+
     /// <summary>MapApiAudience_Private_MultipleGeneratesBothCalls</summary>
     [Fact]
     public async Task MapApiAudience_Private_MultipleGeneratesBothCalls()
@@ -78,15 +78,30 @@ public class TransformerFeatureTests
             StringComparison.Ordinal);
     }
 
-    /// <summary>UrlEncodedBody_GeneratesTextPlainAccepts</summary>
+    /// <summary>UrlEncodedBody_GeneratesFormUrlEncodedAccepts</summary>
     [Fact]
-    public async Task UrlEncodedBody_GeneratesTextPlainAccepts()
+    public async Task UrlEncodedBody_GeneratesFormUrlEncodedAccepts()
     {
         Dictionary<string, string> generated = await GenerateAsync(
             "namespace TestNs { public interface IFeatureService { [Post(\"/items\")] Task<int> AddItem([Body(BodySerializationMethod.UrlEncoded)] int id); } }");
 
+        // Refit sends a UrlEncoded body as FormUrlEncodedContent.
         Assert.Contains(
-            "Accepts(typeof(int), \"text/plain\")",
+            "Accepts(typeof(int), \"application/x-www-form-urlencoded\")",
+            generated["IFeatureServiceEndpoints.g.cs"],
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>SerializedBody_GeneratesApplicationJsonAccepts</summary>
+    [Fact]
+    public async Task SerializedBody_GeneratesApplicationJsonAccepts()
+    {
+        Dictionary<string, string> generated = await GenerateAsync(
+            "namespace TestNs { public class Item {} public interface IFeatureService { [Post(\"/items\")] Task<int> AddItem([Body(BodySerializationMethod.Serialized)] Item body); } }");
+
+        // Refit's Serialized means "serialize with the content serializer", which is JSON, not multipart.
+        Assert.Contains(
+            "Accepts(typeof(global::TestNs.Item), \"application/json\")",
             generated["IFeatureServiceEndpoints.g.cs"],
             StringComparison.Ordinal);
     }
@@ -165,7 +180,7 @@ public class TransformerFeatureTests
     public async Task Multipart_DisablesAntiforgeryAndAcceptsFormFile()
     {
         Dictionary<string, string> generated = await GenerateAsync(
-            "namespace TestNs { public interface IFeatureService { [Multipart] [Post(\"/items/upload\")] Task<int> Upload([Body(BodySerializationMethod.Multipart)] StreamPart file); } }");
+            "namespace TestNs { public interface IFeatureService { [Multipart] [Post(\"/items/upload\")] Task<int> Upload(StreamPart file); } }");
 
         string output = generated["IFeatureServiceEndpoints.g.cs"];
         Assert.Contains(".DisableAntiforgery()", output, StringComparison.Ordinal);
@@ -289,7 +304,7 @@ public class TransformerFeatureTests
     /// <summary>Collapses every run of whitespace to a single space so generated signatures compare reliably.</summary>
     private static string NormalizeWhitespace(string text)
     {
-        return Regex.Replace(text, "\\s+", " ");
+        return Regex.Replace(text, "\\s+", " ", RegexOptions.NonBacktracking);
     }
 
     /// <summary>Counts case-sensitive occurrences of a substring in the given text.</summary>

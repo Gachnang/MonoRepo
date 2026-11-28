@@ -10,35 +10,31 @@ namespace Gachnang.Aspire.Extensions;
 internal static class ResourceBuilderExtensions
 {
     /// <summary>The path a Swagger UI answers its OAuth redirect on.</summary>
-    private const string SwaggerRedirectPath = "/swagger/oauth2-redirect.html";
+    internal const string SwaggerRedirectPath = "/swagger/oauth2-redirect.html";
 
     /// <summary>Registers a service as one destination of a cluster in both gateway instances, so both route it and read
     ///     its OpenAPI documents.</summary>
     /// <param name="service">The service to route to, referenced by both gateways.</param>
-    /// <param name="gatewayPublic">The gateway instance that serves <see cref="ApiAudience.Public" />.</param>
-    /// <param name="gatewayPrivate">The gateway instance that serves <see cref="ApiAudience.Private" />.</param>
+    /// <param name="gateway">The gateway instance to add reference to.</param>
+    /// <param name="apiAudience">The <see cref="ApiAudience" /> of the gateway; The audience the documents of the destination are filtered by and replaces the placeholder "{apiAudience}" in the routes.</param>
     /// <param name="clusterName">The YARP cluster the gateways route the service onto. A configuration key, never part of
     ///     a url.</param>
     /// <param name="routes">Route patterns the gateway cannot read from the documents of the service, such as the
     ///     discovery endpoint OpenIddict answers itself.</param>
     /// <remarks>The destination is keyed by the resource name of the service, so the keys do not depend on the order the
     ///     services are registered in and registering one service twice overwrites it instead of duplicating it.</remarks>
-    public static void WithReferenceToGateways(
+    public static IResourceBuilder<DotnetProjectResource> WithReferenceToGateways(
         this IResourceBuilder<DotnetProjectResource> service,
-        IResourceBuilder<DotnetProjectResource> gatewayPublic,
-        IResourceBuilder<DotnetProjectResource> gatewayPrivate,
+        IResourceBuilder<DotnetProjectResource> gateway,
+        ApiAudience apiAudience,
         string clusterName,
         IEnumerable<string>? routes = null)
     {
-        // both gateways route the same patterns, so the list is read once and joined once
-        string? joinedRoutes = routes is null ? null : string.Join(';', routes);
+        gateway
+            .WithReference(service)
+            .WithGatewayDestination(service, clusterName, apiAudience, routes);
 
-        gatewayPublic
-            .WithReference(service)
-            .WithGatewayDestination(service, clusterName, ApiAudience.Public, joinedRoutes);
-        gatewayPrivate
-            .WithReference(service)
-            .WithGatewayDestination(service, clusterName, ApiAudience.Private, joinedRoutes);
+        return service;
     }
 
     /// <summary>Writes the configuration of one destination into the environment of a gateway, in the shape
@@ -46,15 +42,18 @@ internal static class ResourceBuilderExtensions
     /// <param name="gateway">The gateway to configure.</param>
     /// <param name="service">The destination service, addressed through its <c>https</c> endpoint.</param>
     /// <param name="clusterName">The YARP cluster the destination belongs to.</param>
-    /// <param name="audience">The audience the documents of the destination are filtered by.</param>
+    /// <param name="audience">The audience the documents of the destination are filtered by and replaces the placeholder "{apiAudience}" in the routes.</param>
     /// <param name="routes">The <c>;</c>-separated route patterns no OpenAPI document of the destination names.</param>
-    private static void WithGatewayDestination(
+    private static IResourceBuilder<DotnetProjectResource> WithGatewayDestination(
         this IResourceBuilder<DotnetProjectResource> gateway,
         IResourceBuilder<DotnetProjectResource> service,
         string clusterName,
         ApiAudience audience,
-        string? routes)
+        IEnumerable<string>? routes = null)
     {
+        // both gateways route the same patterns, so the list is read once and joined once
+        string? joinedRoutes = routes is null ? null : string.Join(';', routes.Select(route => route.Replace("{apiAudience}", audience.ToStringFast(), StringComparison.OrdinalIgnoreCase)));
+        
         EndpointReference address = service.GetEndpoint("https");
         string destination = $"ReverseProxy__Clusters__{clusterName}__Destinations__{service.Resource.Name}";
 
@@ -74,8 +73,10 @@ internal static class ResourceBuilderExtensions
         // route patterns no OpenAPI document of this destination shows, and the gateway therefore cannot read them
         if (routes != null)
         {
-            gateway.WithEnvironment($"{destination}__Routes", routes);
+            gateway.WithEnvironment($"{destination}__Routes", joinedRoutes);
         }
+
+        return gateway;
     }
 
     /// <summary>Adds the Swagger UI of a service to the dashboard and points it at the OAuth client the

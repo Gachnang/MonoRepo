@@ -1,4 +1,4 @@
-using Gachnang.Core.Pagination;
+﻿using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
 using Refit;
@@ -12,7 +12,7 @@ public interface IExampleService
     /// <summary>Retrieves a list of <see cref="ExampleDto" />s.</summary>
     /// <param name="request">The request to get the paginated list of the <see cref="ExampleDto" />s.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    [Get(ApiConsts.ApiBaseRouteV1 + "/examples")]
+    [Get(ApiConsts.ApiBaseRoute + "/example/examples")]
     [HasLocalization]
     [MapApiAudience(ApiAudience.Public)]
     [MapApiAudience(ApiAudience.Private)]
@@ -24,7 +24,7 @@ public interface IExampleService
     /// <summary>Retrieves a <see cref="ExampleDto" /> by its <see cref="ExampleDto.Id" />.</summary>
     /// <param name="id">The <see cref="ExampleDto.Id" /> of the <see cref="ExampleDto" /> to retrieve.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    [Get(ApiConsts.ApiBaseRouteV1 + "/examples/{id}")]
+    [Get(ApiConsts.ApiBaseRoute + "/example/examples/{id}")]
     [HasLocalization]
     [MapApiAudience(ApiAudience.Public)]
     [MapApiAudience(ApiAudience.Private)]
@@ -35,7 +35,7 @@ public interface IExampleService
     /// <summary>Adds a <see cref="ExampleDto" />.</summary>
     /// <param name="exampleDto">The <see cref="ExampleDto" /> to add.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    [Post(ApiConsts.ApiBaseRouteV1 + "/examples")]
+    [Post(ApiConsts.ApiBaseRoute + "/example/examples")]
     [MapApiAudience(ApiAudience.Private)]
     [ProducesResponse<ExampleDto>(201)]
     [ProducesValidationProblem]
@@ -47,7 +47,7 @@ public interface IExampleService
     /// <param name="id">The <see cref="ExampleDto.Id" /> of the <see cref="ExampleDto" /> to update.</param>
     /// <param name="exampleDto">The <see cref="ExampleDto" /> to update.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    [Put(ApiConsts.ApiBaseRouteV1 + "/examples/{id}")]
+    [Put(ApiConsts.ApiBaseRoute + "/example/examples/{id}")]
     [ProducesResponse<ExampleDto>]
     [ProducesProblem(404)]
     [ProducesValidationProblem]
@@ -59,7 +59,7 @@ public interface IExampleService
     /// <summary>Deletes a <see cref="ExampleDto" /> by its <see cref="ExampleDto.Id" />.</summary>
     /// <param name="id">The <see cref="ExampleDto.Id" /> of the <see cref="ExampleDto" /> to delete.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    [Delete(ApiConsts.ApiBaseRouteV1 + "/examples/{id}")]
+    [Delete(ApiConsts.ApiBaseRoute + "/example/examples/{id}")]
     [ProducesResponse<ExampleDto>]
     [ProducesProblem(404)]
     Task<Result<ExampleDto, Problem>> DeleteExampleAsync(int id, CancellationToken cancellationToken = default);
@@ -68,7 +68,7 @@ public interface IExampleService
     /// <param name="file">The file to upload.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     [Multipart]
-    [Post(ApiConsts.ApiBaseRouteV1 + "/examples/upload")]
+    [Post(ApiConsts.ApiBaseRoute + "/example/examples/upload")]
     [ProducesResponse<ExampleDto>(201)]
     Task<ExampleDto> UploadFileAsync(StreamPart file, CancellationToken cancellationToken = default);
 
@@ -76,7 +76,7 @@ public interface IExampleService
     /// <param name="file">The ByteArrayPart to upload.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     [Multipart]
-    [Post(ApiConsts.ApiBaseRouteV1 + "/examples/upload-bytearraypart")]
+    [Post(ApiConsts.ApiBaseRoute + "/example/examples/upload-bytearraypart")]
     [ProducesResponse<ExampleDto>(201)]
     Task<ExampleDto> UploadByteArrayPartAsync(ByteArrayPart file, CancellationToken cancellationToken = default);
 
@@ -84,7 +84,7 @@ public interface IExampleService
     /// <param name="file">The FileInfoPart to upload.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     [Multipart]
-    [Post(ApiConsts.ApiBaseRouteV1 + "/examples/upload-fileinfopart")]
+    [Post(ApiConsts.ApiBaseRoute + "/example/examples/upload-fileinfopart")]
     [ProducesResponse<ExampleDto>(201)]
     Task<ExampleDto> UploadFileInfoPartAsync(FileInfoPart file, CancellationToken cancellationToken = default);
 
@@ -92,7 +92,7 @@ public interface IExampleService
     /// <param name="file">The Stream to upload.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     [Multipart]
-    [Post(ApiConsts.ApiBaseRouteV1 + "/examples/upload-stream")]
+    [Post(ApiConsts.ApiBaseRoute + "/example/examples/upload-stream")]
     [ProducesResponse<ExampleDto>(201)]
     Task<ExampleDto> UploadRawStreamAsync(Stream file, CancellationToken cancellationToken = default);
 
@@ -100,7 +100,7 @@ public interface IExampleService
     /// <param name="file">The byte[] to upload.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     [Multipart]
-    [Post(ApiConsts.ApiBaseRouteV1 + "/examples/upload-bytes")]
+    [Post(ApiConsts.ApiBaseRoute + "/example/examples/upload-bytes")]
     [ProducesResponse<ExampleDto>(201)]
     Task<ExampleDto> UploadBytesAsync(byte[] file, CancellationToken cancellationToken = default);
 
@@ -108,7 +108,7 @@ public interface IExampleService
     /// <param name="file">The FileInfo to upload.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     [Multipart]
-    [Post(ApiConsts.ApiBaseRouteV1 + "/examples/upload-fileinfo")]
+    [Post(ApiConsts.ApiBaseRoute + "/example/examples/upload-fileinfo")]
     [ProducesResponse<ExampleDto>(201)]
     Task<ExampleDto> UploadRawFileInfoAsync(FileInfo file, CancellationToken cancellationToken = default);
 
@@ -119,7 +119,7 @@ public interface IExampleService
     /// <param name="id">The <see cref="ExampleDto.Id" /> of the <see cref="ExampleDto" /> to patch.</param>
     /// <param name="patch">The partial update containing a new <see cref="ExampleDto.Name" />.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    [Patch(ApiConsts.ApiBaseRouteV1 + "/examples/{id}")]
+    [Patch(ApiConsts.ApiBaseRoute + "/example/examples/{id}")]
     [ProducesResponse<ExampleDto>]
     [ProducesProblem(404)]
     Task<Result<ExampleDto, Problem>> PatchExampleNameAsync(
@@ -130,13 +130,13 @@ public interface IExampleService
     /// <summary>Retrieves a value by an aliased route parameter.</summary>
     /// <param name="keyValue">The key whose alias is used in the route template.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    [Get(ApiConsts.ApiBaseRouteV1 + "/aliased/{key}")]
+    [Get(ApiConsts.ApiBaseRoute + "/example/aliased/{key}")]
     Task<string> GetAliasedAsync([AliasAs("key")] int keyValue, CancellationToken cancellationToken = default);
 
     /// <summary>Retrieves a value while sending static headers and a dynamic header parameter.</summary>
     /// <param name="traceId">The trace id sent as a request header.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    [Get(ApiConsts.ApiBaseRouteV1 + "/examples/with-header")]
+    [Get(ApiConsts.ApiBaseRoute + "/example/examples/with-header")]
     [Headers("X-Api-Version: 1", "Accept: application/json")]
     Task<string> GetWithCustomHeaderAsync(
         [Header("X-Trace-Id")] string traceId,
@@ -161,6 +161,6 @@ public interface IExampleService
     /// <param name="id">The identifier to build the report for, see <see cref="ExampleDto.Id" /> and <paramref name="id" />.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <response code="200" example="Report text">A successful response containing the report.</response>
-    [Get(ApiConsts.ApiBaseRouteV1 + "/examples/report/{id}")]
+    [Get(ApiConsts.ApiBaseRoute + "/example/examples/report/{id}")]
     Task<string> GetReportAsync(int id, CancellationToken cancellationToken = default);
 }

@@ -29,20 +29,20 @@ internal static class Program
 
     private static void ConfigureServices(WebApplicationBuilder builder)
     {
-        builder.AddServiceDefaults();
+        builder.AddServiceDefaults(configureResilience: false);
         builder.Services.AddMemoryCache().AddSingleton<OpenApiService>();
     }
 
     private static void ConfigureYarp(WebApplicationBuilder builder)
     {
         IConfigurationSection reverseProxyConfiguration = builder.Configuration.GetSection(nameof(Yarp.ReverseProxy));
-        builder.Services.Configure<ReverseProxyDocumentConfig>(reverseProxyConfiguration);
-        builder.Services.AddHttpForwarderWithServiceDiscovery();
         builder
-            .Services.AddReverseProxy()
-            .LoadFromConfig(reverseProxyConfiguration)
+            .Services.Configure<ReverseProxyDocumentConfig>(reverseProxyConfiguration)
+            .AddHttpForwarderWithServiceDiscovery()
+            .AddReverseProxy()
             .AddServiceDiscoveryDestinationResolver()
-            .AddOpenApi(reverseProxyConfiguration);
+            .AddOpenApi(reverseProxyConfiguration)
+            .AddOpenApiRoutes();
     }
 
     private static void ConfigureOpenTelemetry(WebApplicationBuilder builder)
@@ -100,7 +100,7 @@ internal static class Program
                 return c
                     .SelectMany(d => d.Value.Values)
                     .SelectMany(d => d.OpenApiDtos)
-                    .DistinctBy(d => d.DocumentName)
+                    .DistinctBy(d => d.DocumentName, StringComparer.OrdinalIgnoreCase)
                     .Select(d => new SwaggerUiRoute(d.DocumentName, $"openapi/{d.DocumentName}.json"));
             };
         });

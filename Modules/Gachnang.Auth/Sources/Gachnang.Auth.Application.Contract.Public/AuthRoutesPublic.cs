@@ -1,69 +1,11 @@
-using Gachnang.Auth.AuthRights;
-using Gachnang.Auth.AuthRoles;
-
 namespace Gachnang.Auth;
 
-/// <summary>Defines the public routes for <see cref="Auth" />-Module.</summary>
+/// <summary>
+///     The routes of the <c>Auth</c>-Module that no Refit interface owns: the OpenIddict endpoints and the account
+///     forms of the client. Every other route of the module lives in the Refit interface that declares it.
+/// </summary>
 public static class AuthRoutesPublic
 {
-    /// <summary>The group related to short URLs.</summary>
-    public const string Name = nameof(Auth);
-
-    /// <summary>Defines the routes for <see cref=" IAuthRightServicePublic" />.</summary>
-    public static class Rights
-    {
-        /// <summary>The group related to AuthRights.</summary>
-        public const string Group = "rights";
-
-        /// <summary>The sub path to get the current user's rights.</summary>
-        public const string GetCurrentUsersRights = "current-user-rights";
-
-        /// <summary>The sub path to get the current user's rights.</summary>
-        public const string GetMaxConcurrencyTokenCurrentUsersRights = "max-concurrency-token-current-user-rights";
-    }
-
-    /// <summary>Defines the routes for <see cref="IAuthRoleServicePublic" />.</summary>
-    public static class Roles
-    {
-        /// <summary>The group related to AuthRoles.</summary>
-        public const string Group = "roles";
-
-        /// <summary>The sub path to get the public roles.</summary>
-        public const string MaxConcurrencyTokenRoles = "max-concurrency-token-roles";
-    }
-
-    /// <summary>Defines the routes for <see cref="AuthUsers.IAuthUserServicePublic" />.</summary>
-    public static class Users
-    {
-        /// <summary>The group related to AuthUsers.</summary>
-        public const string Group = "users";
-
-        /// <summary>The sub path to get the current user.</summary>
-        public const string Current = "current";
-
-        /// <summary>The sub path to get the roles of the current user.</summary>
-        public const string CurrentRoles = "current/roles";
-
-        /// <summary>The sub path to change the password of the current user.</summary>
-        public const string CurrentPassword = "current/password";
-
-        /// <summary>The sub path to enable or disable two factor authentication for the current user.</summary>
-        public const string CurrentTwoFactor = "current/two-factor";
-
-        /// <summary>The sub path to verify a two factor token of the current user.</summary>
-        public const string CurrentTwoFactorVerification = "current/two-factor/verification";
-    }
-
-    /// <summary>Defines the routes for <see cref="AuthTenants.IAuthTenantService" />.</summary>
-    public static class Tenants
-    {
-        /// <summary>The group related to AuthTenants.</summary>
-        public const string Group = "tenants";
-
-        /// <summary>The sub path to get the current tenant.</summary>
-        public const string Current = "current";
-    }
-
     /// <summary>Defines the routes for <see cref="Connect" /> used by openid.</summary>
     public static class Connect
     {

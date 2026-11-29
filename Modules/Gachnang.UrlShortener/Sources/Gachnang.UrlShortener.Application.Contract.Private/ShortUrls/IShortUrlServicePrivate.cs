@@ -1,4 +1,4 @@
-using Gachnang.Core.Api;
+﻿using Gachnang.Core.Api;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
@@ -7,12 +7,13 @@ using Refit;
 namespace Gachnang.UrlShortener.ShortUrls;
 
 /// <summary>Represents a private service for managing short URLs including create, update and delete operations.</summary>
+[WithTags(nameof(ShortUrls))]
 public interface IShortUrlServicePrivate : IShortUrlServicePublic
 {
     /// <summary>Gets a paged and filtered list of short URLs.</summary>
     /// <param name="request">The request to filter and page the short URLs.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    [Get($"{ApiConsts.ApiBaseRouteV1}{GroupName}")]
+    [Get($"{GroupName}")]
     [MapApiAudience(ApiAudience.Private)]
     [ProducesResponse<PagedResult<ShortUrlDto>>]
     [ProducesProblem(StatusCodes.Status401Unauthorized)]
@@ -24,7 +25,7 @@ public interface IShortUrlServicePrivate : IShortUrlServicePublic
     /// <summary>Creates a new short URL.</summary>
     /// <param name="shortUrlCreateDto">Contains the data required to create a new short URL.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    [Post($"{ApiConsts.ApiBaseRouteV1}{GroupName}")]
+    [Post($"{GroupName}")]
     [MapApiAudience(ApiAudience.Private)]
     [ProducesResponse<ShortUrlDto>]
     [ProducesValidationProblem]
@@ -38,7 +39,7 @@ public interface IShortUrlServicePrivate : IShortUrlServicePublic
     /// <param name="shortUrlId">The identifier of the short URL to update.</param>
     /// <param name="shortUrlUpdateDto">Contains the data required to update existing short URL.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    [Post($"{ApiConsts.ApiBaseRouteV1}{GroupName}/{{shortUrlId}}")]
+    [Post($"{GroupName}/{{shortUrlId}}")]
     [MapApiAudience(ApiAudience.Private)]
     [ProducesResponse<ShortUrlDto>]
     [ProducesValidationProblem]
@@ -53,7 +54,7 @@ public interface IShortUrlServicePrivate : IShortUrlServicePublic
     /// <summary>Deletes existing short URL.</summary>
     /// <param name="shortUrlId">The identifier of the short URL to delete.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    [Delete($"{ApiConsts.ApiBaseRouteV1}{GroupName}/{{shortUrlId}}")]
+    [Delete($"{GroupName}/{{shortUrlId}}")]
     [MapApiAudience(ApiAudience.Private)]
     [ProducesResponse<ShortUrlDto>]
     [ProducesProblem(StatusCodes.Status401Unauthorized)]

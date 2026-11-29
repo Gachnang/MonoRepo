@@ -6,8 +6,6 @@
         <TargetFramework>net10.0</TargetFramework>
 
         <RootNamespace>Gachnang.Gateway</RootNamespace>
-        <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
-        <DockerfileContext>..\..\..\</DockerfileContext>
     </PropertyGroup>
 
     <ItemGroup>
@@ -22,14 +20,13 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.OpenApi.YamlReader" />
-        <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" />
         <PackageReference Include="Microsoft.Extensions.ServiceDiscovery.Yarp" />
         <PackageReference Include="Yarp.ReverseProxy" />
         <PackageReference Include="NSwag.AspNetCore" />
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Orchestrations\Gachnang.Aspire\Gachnang.Aspire.ServiceDefaults\Gachnang.Aspire.ServiceDefaults.csproj" />
+        <ProjectReference Include="..\..\Orchestrations\Gachnang.Aspire.ServiceDefaults\Gachnang.Aspire.ServiceDefaults.csproj" />
         <ProjectReference Include="..\..\Core\Sources\Gachnang.Core.Api\Gachnang.Core.Api.csproj" />
     </ItemGroup>
 

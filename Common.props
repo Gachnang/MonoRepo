@@ -1,7 +1,8 @@
 <Project>
     <PropertyGroup>
         <Version>1.0.0</Version>
-        <NoWarn>$(NoWarn);CA1848;IDE0290</NoWarn>
+        <!-- RF015: Refit 16 analyzer, the constrained {apiAudience} route token is intentionally unmatched, ApiAudienceHandler rewrites it and RefitSettings.AllowUnmatchedRouteParameters is enabled -->
+        <NoWarn>$(NoWarn);CA1848;IDE0290;RF015</NoWarn>
         <ImplicitUsings>enable</ImplicitUsings>
 
         <LangVersion>latest</LangVersion>

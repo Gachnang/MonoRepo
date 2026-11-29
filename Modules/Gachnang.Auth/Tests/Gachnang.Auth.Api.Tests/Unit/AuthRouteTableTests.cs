@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthTenants;
@@ -12,12 +12,12 @@ public sealed class AuthRouteTableTests
 {
     private static readonly Type[] Contracts =
     [
-        typeof(IAuthRightServiceApi),
-        typeof(IAuthRoleServiceApi),
-        typeof(IAuthRoleRightServiceApi),
-        typeof(IAuthRoleRoleRightServiceApi),
-        typeof(IAuthUserServiceApi),
-        typeof(IAuthTenantServiceApi)
+        typeof(IAuthRightServicePrivate),
+        typeof(IAuthRoleServicePrivate),
+        typeof(IAuthRoleRightServicePrivate),
+        typeof(IAuthRoleRoleRightServicePrivate),
+        typeof(IAuthUserServicePrivate),
+        typeof(IAuthTenantServicePrivate)
     ];
 
     /// <summary>Every route template is declared by exactly one contract, so it is registered exactly once.</summary>
@@ -38,7 +38,7 @@ public sealed class AuthRouteTableTests
     [Fact]
     public void Rights_contract_declares_only_rights_routes()
     {
-        string[] foreign = RoutesOf(typeof(IAuthRightServiceApi))
+        string[] foreign = RoutesOf(typeof(IAuthRightServicePrivate))
             .Where(route => !route.Template.Contains("/rights", StringComparison.Ordinal))
             .Select(route => $"{route.Verb} {route.Template}")
             .ToArray();
@@ -52,26 +52,42 @@ public sealed class AuthRouteTableTests
     {
         Route[] assignment = AllRoutes()
             .Where(route => route.Template.EndsWith(
-                "/v1/role-rights/{authRoleId:Guid}/{authRightId:Guid}",
+                "/auth/role-rights/{authRoleId:Guid}/{authRightId:Guid}",
                 StringComparison.Ordinal))
             .ToArray();
 
         Assert.Contains(assignment, static route => string.Equals(route.Verb, "POST", StringComparison.Ordinal));
         Assert.Contains(assignment, static route => string.Equals(route.Verb, "DELETE", StringComparison.Ordinal));
         Assert.DoesNotContain(assignment, static route => string.Equals(route.Verb, "GET", StringComparison.Ordinal));
-        Assert.All(assignment, route => Assert.Equal(nameof(IAuthRoleRightServiceApi), route.Contract));
+        Assert.All(assignment, route => Assert.Equal(nameof(IAuthRoleRightServicePrivate), route.Contract));
+    }
+
+    /// <summary>The module segment of the base route is what the gateway routes on, so no route may skip it.</summary>
+    [Fact]
+    public void Every_route_carries_the_auth_module_segment()
+    {
+        string[] foreign = AllRoutes()
+            .Select(route => route.Template)
+            .Where(template => !template.StartsWith("/api/{apiAudience:apiAudience}/auth/", StringComparison.Ordinal))
+            .Distinct()
+            .ToArray();
+
+        Assert.True(foreign.Length is 0, string.Join(Environment.NewLine, foreign));
     }
 
     private static IEnumerable<Route> AllRoutes() => Contracts.SelectMany(RoutesOf);
 
     private static IEnumerable<Route> RoutesOf(Type contract)
     {
-        foreach (MethodInfo method in contract.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+        // the mapped surface is the contract plus the public half it inherits
+        foreach (MethodInfo method in new[] { contract }.Concat(contract.GetInterfaces())
+                     .SelectMany(iface => iface.GetMethods(BindingFlags.Public | BindingFlags.Instance)))
         {
             HttpMethodAttribute? attribute = method.GetCustomAttribute<HttpMethodAttribute>();
             if (attribute is null)
             {
-                throw new InvalidOperationException($"{contract.Name}.{method.Name} has no http method attribute");
+                // the service interface is the contract and may hold methods the module does not expose over http
+                continue;
             }
 
             yield return new Route(contract.Name, attribute.Method.ToString(), attribute.Path);

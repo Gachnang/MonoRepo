@@ -14,20 +14,17 @@ public static class ApiConsts
     /// <summary>Parameter for API audience in route.</summary>
     public const string ApiAudienceParameter = $"{{apiAudience:{ApiAudienceConstraint}}}";
 
+    /// <summary>
+    ///     The base route of every API module. The audience selects the document, the module names its own segment
+    ///     behind it and a version segment stays optional: a route without one is version 1.
+    /// </summary>
+    public const string ApiBaseRoute = $"/{ApiBaseRoutePrefix}/{ApiAudienceParameter}";
+
     /// <summary>The prefix for API version in route.</summary>
     public const string ApiVersionPrefix = "v";
 
     /// <summary>The Version part of the route for version 1.</summary>
     public const string ApiVersion1 = $"{ApiVersionPrefix}1";
-
-    /// <summary>The base route for API with Version 1.</summary>
-    public const string ApiBaseRouteV1 = $"/{ApiBaseRoutePrefix}/{ApiAudienceParameter}/{ApiVersion1}";
-
-    /// <summary>The Version part of the route for version 1.</summary>
-    public const string ApiVersion2 = $"{ApiVersionPrefix}2";
-
-    /// <summary>The base route for API with Version 2.</summary>
-    public const string ApiBaseRouteV2 = $"/{ApiBaseRoutePrefix}/{ApiAudienceParameter}/{ApiVersion2}";
 
     /// <summary>
     ///   A regular expression to match API version strings in routes, capturing the version number and any optional suffix.

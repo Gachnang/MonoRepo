@@ -11,12 +11,12 @@
   "rules": [
     {
       "path": "**/*Contract*/**/I*Service*.cs",
-      "rule": "Single HTTP contract shared by client (Refit) and server (EndpointGenerator), defined once in Application.Contracts. Every method returns Result<T, Problem> and ends with CancellationToken cancellationToken = default. Refit route templates must start with ApiConsts.ApiBaseRouteV1 (or V2); [MapApiAudience] is opt-in, so a missing tag exposes the endpoint on every audience route - flag it when the contract is audience specific. Response metadata ([ProducesResponse], [ProducesProblem], [ProducesValidationProblem]) must match what the implementation can actually return. XML doc comments are required, they feed the OpenAPI docs. No implementation code and no state in a contract file.",
+      "rule": "Single HTTP contract shared by client (Refit) and server (EndpointGenerator), defined once in Application.Contract. Every method returns Result<T, Problem> and ends with CancellationToken cancellationToken = default. The service interface IS the contract - an IXxxServiceApi twin is a defect, it duplicates every member and lets the two route sets drift. Route templates start with ApiConsts.ApiBaseRoute (/api/{apiAudience:apiAudience}) and continue with the module name and the group (/api/{apiAudience:apiAudience}/auth/users/{userId:Guid}): the module segment is what the gateway routes on, a version is never part of the base - a route without one is version 1, a versioned group writes the literal itself - and no version segment can be declared optional, ASP.NET cannot skip an optional parameter with segments behind it. Group and sub path consts belong to the interface that declares them, never to a static route-const class shared between contracts. A list sent in the query string is an array (string[]): the repeated key form (?authRoleNames=admin&authRoleNames=editor) binds only to an array - every list interface (List, IList, IReadOnlyList) throws while the endpoint is built and an unattributed IEnumerable<string> arrives empty without an error. [MapApiAudience] is opt-in, so a missing tag exposes the endpoint on every audience route - flag it when the contract is audience specific. Response metadata ([ProducesResponse], [ProducesProblem], [ProducesValidationProblem]) must match what the implementation can actually return. XML doc comments are required, they feed the OpenAPI docs. No implementation code and no state in a contract file.",
       "merge_system_rule": true
     },
     {
       "path": "**/*.Api/**/*Endpoints.cs",
-      "rule": "Thin transport adapter ([EndpointForRefit<IXxxService>]): HttpContext first, then the bound parameters, call the application service with httpContext.RequestAborted and map the Result with ToOkResult/ToCreatedResult. Authorization, validation, unit of work and business rules belong to the Application layer - flag any logic here beyond calling the service and producing IResult, including DbContext or repository access, hand-rolled problem mapping, try/catch around the service call, and routes that duplicate what the generator derives from the contract.",
+      "rule": "Thin transport adapter ([EndpointForRefit<IXxxService>]): HttpContext first, then the bound parameters, call the application service with httpContext.RequestAborted and map the Result with ToOkResult/ToCreatedResult. A GET whose aggregate exposes a GetMaxConcurrencyToken<X>Async is wrapped in httpContext.HandleEtagAsync with that token (the token is the cache validator, a matching If-None-Match answers 304 before the service runs); a read no single token validates stays untagged with a comment naming the reason. Authorization, validation, unit of work and business rules belong to the Application layer - flag any logic here beyond calling the service and producing IResult, including DbContext or repository access, hand-rolled problem mapping, try/catch around the service call, and routes that duplicate what the generator derives from the contract.",
       "merge_system_rule": true
     },
     {
@@ -30,8 +30,8 @@
       "merge_system_rule": true
     },
     {
-      "path": "**/*Repository.cs",
-      "rule": "Persistence-layer data access only: queries and Add/Update/Remove over the module DbContext DbSets. No business rules, no authorization, no DTO mapping, no transaction control (Begin/Commit/SaveChanges is the unit of work's job). Do not add tenant or soft-delete predicates on top of a read - the global query filters already apply them; an unscoped read is opted into by the caller with DatabaseFilters.OwnedByTenant.Disable() / SoftDelete.Disable() inside a method-scoped using.",
+      "path": "**/Repositories/**/*Repository.cs",
+      "rule": "Persistence-layer data access only, implemented as internal sealed and derived from Repository<TDbContext, TEntity, TKey>: queries and Add/Update/Remove over the module DbContext DbSets. Extend the base class extension points (ApplyNavigationProperties, ApplyOrder, GetDbSet) instead of building a parallel query pipeline, and use GetWithLocalChangesAsync when a read must see the staged writes of the transaction. No business rules, no authorization, no DTO mapping, no transaction control (Begin/Commit/SaveChanges is the unit of work's job). Do not add tenant or soft-delete predicates on top of a read - the global query filters already apply them; an unscoped read is opted into by the caller with DatabaseFilters.OwnedByTenant.Disable() / SoftDelete.Disable() inside a method-scoped using.",
       "merge_system_rule": true
     },
     {
@@ -57,6 +57,31 @@
     {
       "path": "**/ServiceRegistration*.cs",
       "rule": "Dependency injection wiring only: service lifetimes, Refit client registration (.AddGachnangCoreRefitClient), endpoint registration (.AddRefitEndpoints). No logic and no state; flag a lifetime that breaks the per-scope unit of work, such as a singleton resolving scoped services.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/I*Repository.cs",
+      "rule": "Repository contract of a module, declared next to its entity in the Domain project and public. Compose it from the core contracts (IRepository<TEntity>, IRepository<TEntity, TKey>, IPagedAndFilteredRepository<TEntity, TRequest>, IPagedRepository<TEntity>, IConcurrencyTokenRepository<TEntity>, IHistoryRepository<TEntity, TKey>) instead of re-declaring their members; anything else is a named query method. It must not take an expression tree or IQueryable from the caller, must not be registered in dependency injection (the module's I<Module>UnitOfWork exposes it as a property), and its implementation must stay internal to the Persistence project.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*.Domain.Shared*/**/*.cs",
+      "rule": "Shared vocabulary only: the IX property interface, XConsts limits, strongly typed identifiers ([StronglyTypedId] readonly partial structs), request and value shapes. No EF Core, no ASP.NET, no HTTP client, no behaviour that touches the outside world - this project must stay compilable from a contract and from a client. Identifiers must be the strongly typed structs; a raw Guid or long id in an entity, DTO or service signature is a defect.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*.csproj",
+      "rule": "Project references must respect the layer direction (Domain.Shared -> Application.Contract -> Domain -> Persistence -> Application -> Api) and must never reference another module's Domain, Application, Application.Contract or Persistence - cross-module calls go through that module's ApiClient.<Audience>. A module ProjectReference carries no Version (versions live in Directory.Packages.props) and the project imports the props of its kind: Library.props for class libraries, API.props for Api projects, Server.props for executable hosts, Test.props for tests. A Domain.Shared, Application.Contract or Domain project must not reference Gachnang.Core.Api (it pulls ASP.NET into a contract) - audience, version and response attributes come from Gachnang.Core.Api.Shared. Gachnang.Auth.Application.Contract.Private is the known exception and is not a pattern to copy.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "**/*Job.cs",
+      "rule": "A Hangfire job is an entry point like a service, not a helper: it opens its own async scope (`_serviceProvider.CreateAsyncScope()`) and unit of work, does the authorization and validation a service would, and runs on its own queue ([Queue(\"<module>\")]). Ambient state has to be established explicitly - a job that reads across tenants switches the filters off with a method-scoped using (SoftDelete, OwnedByUser, OwnedByTenant) so the change cannot leak, collects per-step failures instead of aborting the whole run, and surfaces them (AggregateException) so the dashboard shows the job failed. The work itself belongs in a manager or repository, the job only orchestrates.",
+      "merge_system_rule": true
+    },
+    {
+      "path": "Servers/Gachnang.Gateway.Server/**/*.cs",
+      "rule": "YARP gateway. The route table is the Routes configuration of the destinations, built once while the proxy is registered (Routing/RouteTable.cs): a route MUST NOT be derived from an OpenAPI document, and the gateway MUST NOT poll an upstream on a timer. OpenApiService reads are either request-path (the merged /openapi/{documentName} and the Swagger document list) or the one-shot OpenApiRouteValidator, which retries a destination that answered nothing with a backoff capped at 5 minutes and stops asking it once it has answered. A pattern the gateway answers itself (/health, /alive, /swagger, /openapi) is never routed - the ambiguous match fails every request to it. A pattern YARP would reject is skipped on its own, because a rejected pattern invalidates the whole configuration handed with it. Upstream lists and document bytes are cached for 2 minutes and only bytes are shared, so no parsed document is ever mutated by two readers.",
       "merge_system_rule": true
     },
     {

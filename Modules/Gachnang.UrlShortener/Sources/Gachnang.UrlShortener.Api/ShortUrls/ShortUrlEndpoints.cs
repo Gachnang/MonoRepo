@@ -97,7 +97,7 @@ internal sealed class ShortUrlEndpoints : IShortUrlServicePrivateEndpoints
             .WithTags(nameof(ShortUrls))
             .HasApiAudiencePublic()
             .HasApiAudiencePrivate()
-            .MapGet(ShortUrlRoutes.Redirect, RedirectAsync)
+            .MapGet("/s/{shortenedUrl}", RedirectAsync)
             .Produces(StatusCodes.Status302Found)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .HasXmlComment(

@@ -561,6 +561,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
         {
             user = await _authUserManager.GetAuthUserByIdAsync(userId, true, cancellationToken);
         }
+
         return user == null ? NotFoundProblem.Instance : AuthUserMapper.ToDto(user);
     }
 
@@ -597,10 +598,11 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
 
     /// <inheritdoc />
     public async Task<Result<bool, Problem>> ChangeOwnPasswordAsync(
-        string currentPassword,
-        string newPassword,
+        AuthUserPasswordChangeDto dto,
         CancellationToken cancellationToken = default)
     {
+        string currentPassword = dto.CurrentPassword;
+        string newPassword = dto.NewPassword;
         // authorization - any authenticated user can change its own password
         if (!_authenticationState.IsAuthenticated || _authenticationState.UserId is not { } userId)
         {
@@ -669,7 +671,9 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                     Errors = new Dictionary<string, string[]>(StringComparer.Ordinal)
                     {
                         [nameof(AuthUserTwoFactorToggleDto.CurrentPassword)] =
-                            ["The current password is required to disable two-factor authentication."]
+                        [
+                            "The current password is required to disable two-factor authentication."
+                        ]
                     }
                 };
             }
@@ -680,11 +684,12 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
 
     /// <inheritdoc />
     public async Task<Result<bool, Problem>> ResetPasswordAsync(
-        string email,
-        string token,
-        string newPassword,
+        AuthUserPasswordResetDto dto,
         CancellationToken cancellationToken = default)
     {
+        string email = dto.Email;
+        string token = dto.Token;
+        string newPassword = dto.NewPassword;
         // no authorization, the token is the proof that the user is allowed to reset the password
 
         // the flow runs without a tenant scope, so the tenant filter must not hide the user
@@ -932,10 +937,11 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
 
     /// <inheritdoc />
     public async Task<Result<bool, Problem>> VerifyOwnTwoFactorTokenAsync(
-        string provider,
-        string token,
+        AuthUserTwoFactorVerificationDto dto,
         CancellationToken cancellationToken = default)
     {
+        string provider = dto.Provider;
+        string token = dto.Token;
         // authorization - every authenticated user verifies its own second factor, no right is required
         if (!_authenticationState.IsAuthenticated || _authenticationState.UserId is not { } userId)
         {

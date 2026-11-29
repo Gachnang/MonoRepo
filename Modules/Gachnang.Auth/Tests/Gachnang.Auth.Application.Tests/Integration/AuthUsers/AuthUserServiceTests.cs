@@ -53,7 +53,8 @@ public class AuthUserServiceTests
         string token = await userManager.GeneratePasswordResetTokenAsync(tracked);
 
         // Act
-        Result<bool, Problem> reset = await service.ResetPasswordAsync(user.Email!, token, "OtherPassword!23");
+        Result<bool, Problem> reset = await service.ResetPasswordAsync(
+            new AuthUserPasswordResetDto { Email = user.Email!, Token = token, NewPassword = "OtherPassword!23" });
 
         // Assert
         Assert.True(reset.IsSuccess);
@@ -62,10 +63,12 @@ public class AuthUserServiceTests
         Assert.False(await userManager.CheckPasswordAsync(reloaded, Password));
 
         // Act + Assert: an invalid token and an unknown email fail the same way, so the flow cannot enumerate users.
-        Result<bool, Problem> invalid = await service.ResetPasswordAsync(user.Email!, "invalid", Password);
+        Result<bool, Problem> invalid = await service.ResetPasswordAsync(
+            new AuthUserPasswordResetDto { Email = user.Email!, Token = "invalid", NewPassword = Password });
         Assert.True(invalid.IsFaulted);
 
-        Result<bool, Problem> unknown = await service.ResetPasswordAsync("unknown@example.com", "invalid", Password);
+        Result<bool, Problem> unknown = await service.ResetPasswordAsync(
+            new AuthUserPasswordResetDto { Email = "unknown@example.com", Token = "invalid", NewPassword = Password });
         Assert.True(unknown.IsFaulted);
         Assert.Equal(invalid.Problem!.Title, unknown.Problem!.Title);
         Assert.Equal(invalid.Problem!.Detail, unknown.Problem!.Detail);
@@ -194,7 +197,8 @@ public class AuthUserServiceTests
         string token = await userManager.GeneratePasswordResetTokenAsync(tracked);
 
         // Act
-        Result<bool, Problem> reset = await service.ResetPasswordAsync(user.Email!, token, "OtherPassword!23");
+        Result<bool, Problem> reset = await service.ResetPasswordAsync(
+            new AuthUserPasswordResetDto { Email = user.Email!, Token = token, NewPassword = "OtherPassword!23" });
 
         // Assert
         Assert.True(reset.IsSuccess, Message(reset));
@@ -328,11 +332,13 @@ public class AuthUserServiceTests
         AuthUser tracked = (await userManager.GetAuthUserByIdAsync(userId))!;
         string token = await userManager.GenerateTwoFactorTokenAsync(tracked, provider);
 
-        Result<bool, Problem> valid = await service.VerifyOwnTwoFactorTokenAsync(provider, token);
+        Result<bool, Problem> valid = await service.VerifyOwnTwoFactorTokenAsync(
+            new AuthUserTwoFactorVerificationDto { Provider = provider, Token = token });
         Assert.True(valid.IsSuccess, Message(valid));
         Assert.True(valid.Value);
 
-        Result<bool, Problem> invalid = await service.VerifyOwnTwoFactorTokenAsync(provider, "invalid");
+        Result<bool, Problem> invalid = await service.VerifyOwnTwoFactorTokenAsync(
+            new AuthUserTwoFactorVerificationDto { Provider = provider, Token = "invalid" });
         Assert.True(invalid.IsSuccess);
         Assert.False(invalid.Value);
 
@@ -494,10 +500,12 @@ public class AuthUserServiceTests
         Assert.Empty(roles.Value!);
 
         // Act + Assert: the wrong current password is a problem, the right one changes it.
-        Result<bool, Problem> wrong = await service.ChangeOwnPasswordAsync("WrongPassword!23", "OtherPassword!23");
+        Result<bool, Problem> wrong = await service.ChangeOwnPasswordAsync(
+            new AuthUserPasswordChangeDto { CurrentPassword = "WrongPassword!23", NewPassword = "OtherPassword!23" });
         Assert.True(wrong.IsFaulted);
 
-        Result<bool, Problem> changed = await service.ChangeOwnPasswordAsync(Password, "OtherPassword!23");
+        Result<bool, Problem> changed = await service.ChangeOwnPasswordAsync(
+            new AuthUserPasswordChangeDto { CurrentPassword = Password, NewPassword = "OtherPassword!23" });
         Assert.True(changed.IsSuccess, Message(changed));
         AuthUser reloaded = (await userManager.GetAuthUserByIdAsync(userId))!;
         Assert.True(await userManager.CheckPasswordAsync(reloaded, "OtherPassword!23"));
@@ -552,7 +560,8 @@ public class AuthUserServiceTests
         Assert.True(confirmed.Value!.EmailConfirmed);
 
         // Act + Assert: so does the password reset token.
-        Result<bool, Problem> reset = await service.ResetPasswordAsync(user.Email!, resetToken, "OtherPassword!23");
+        Result<bool, Problem> reset = await service.ResetPasswordAsync(
+            new AuthUserPasswordResetDto { Email = user.Email!, Token = resetToken, NewPassword = "OtherPassword!23" });
         Assert.True(reset.IsSuccess, Message(reset));
     }
 
@@ -877,8 +886,8 @@ public class AuthUserServiceTests
         // Arrange
         await using ServiceProvider serviceProvider = await GlobalSetup.GetServiceProviderAsync(
             _db.GetUniqueConnectionString(),
-            sc => sc.AddScoped<IAuthorisation>(
-                _ => new DenyRightAuthorisation(AuthRightsPrivate.AuthRoleRights.Create)));
+            sc => sc.AddScoped<IAuthorisation>(_ =>
+                new DenyRightAuthorisation(AuthRightsPrivate.AuthRoleRights.Create)));
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -915,25 +924,18 @@ public class AuthUserServiceTests
         Assert.True(enabled.IsSuccess, Message(enabled));
 
         // Act + Assert: dropping it without the password, or with a wrong one, is refused.
-        Result<AuthUserDto, Problem> withoutPassword = await service.SetOwnTwoFactorEnabledAsync(new()
-        {
-            Enabled = false,
-        });
+        Result<AuthUserDto, Problem> withoutPassword =
+            await service.SetOwnTwoFactorEnabledAsync(new() { Enabled = false, });
         Assert.Equal(400, withoutPassword.Problem!.Status);
 
-        Result<AuthUserDto, Problem> wrongPassword = await service.SetOwnTwoFactorEnabledAsync(new()
-        {
-            Enabled = false,
-            CurrentPassword = "NotThePassword!23",
-        });
+        Result<AuthUserDto, Problem> wrongPassword =
+            await service.SetOwnTwoFactorEnabledAsync(
+                new() { Enabled = false, CurrentPassword = "NotThePassword!23", });
         Assert.Equal(400, wrongPassword.Problem!.Status);
 
         // Act: the real password disarms it.
-        Result<AuthUserDto, Problem> disabled = await service.SetOwnTwoFactorEnabledAsync(new()
-        {
-            Enabled = false,
-            CurrentPassword = Password,
-        });
+        Result<AuthUserDto, Problem> disabled =
+            await service.SetOwnTwoFactorEnabledAsync(new() { Enabled = false, CurrentPassword = Password, });
 
         // Assert
         Assert.True(disabled.IsSuccess, Message(disabled));

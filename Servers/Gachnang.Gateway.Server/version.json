@@ -13,7 +13,7 @@
   },
   "pathFilters": [
     ".",
-    "../../../Orchestrations/Gachnang.Aspire/Gachnang.Aspire.ServiceDefaults",
+    "../../Orchestrations/Gachnang.Aspire.ServiceDefaults",
     "../../Core/Sources/Gachnang.Core.Api",
     "../../Core/Sources/Gachnang.Core.Application.Contract",
     "../../Core/Sources/Gachnang.Core.Domain.Shared",

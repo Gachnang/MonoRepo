@@ -25,7 +25,7 @@ documentation are derived, not written twice. The rules a contract has to follow
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | A class marked `[EndpointForRefit<TInterface>]`               | The starting point: `TInterface` is the Refit contract, the marked class implements the generated interface.   |
 | Refit attributes on `TInterface`                              | `Get`/`Post`/`Put`/`Delete`/`Patch`/`Options`/`Head`, `Body`, `Query`, `AliasAs`, `Header`, `Multipart`.        |
-| Core metadata attributes (`Gachnang.Core.Api.Shared`)          | `MapApiAudience`, `MapApiVersion`, `ProducesResponse<T>`, `ProducesProblem`, `ProducesValidationProblem`, `WithTags`, `HasLocalization`. |
+| Core metadata attributes (`Gachnang.Core.Api.Shared`)          | `MapApiAudience`, `ProducesResponse<T>`, `ProducesProblem`, `ProducesValidationProblem`, `WithTags`, `HasLocalization`. |
 | ASP.NET binding attributes                                     | `FromRoute`, `FromQuery`, `FromBody`, `FromForm`, `FromHeader`, `AsParameters` - honoured when a contract already carries them. |
 | XML documentation of the referenced contract assembly          | `API.props` at the repository root feeds every referenced project's generated XML file to the compilation as an `AdditionalFile`, so summaries and parameter docs reach the OpenAPI document. |
 
@@ -37,6 +37,11 @@ documentation are derived, not written twice. The rules a contract has to follow
 | `{Interface}EndpointsConfiguration` (`internal static`, e.g. `ExampleServiceEndpointsConfiguration`) with `public static IReadOnlyDictionary<string, IEndpointConventionBuilder> ConfigureEndpoints(IEndpointRouteBuilder)` - the interface name without its leading `I`, plus `Configuration` | The mapping: route template, HTTP method, audience/version metadata, produced status codes and content types, XML-derived descriptions. Keyed by method name, so a group's conventions are reachable per endpoint. |
 | `RefitEndpointRegister.g.cs`                                             | `internal static IServiceCollection AddRefitEndpoints(this IServiceCollection)` (each endpoint class registered scoped against its generated interface) and `internal static IReadOnlyDictionary<string, IReadOnlyDictionary<string, IEndpointConventionBuilder>> MapRefitEndpoints(this IEndpointRouteBuilder)` keyed by endpoint class. |
 | `RefitEndpointSchemaSource`                                              | `IXmlCommentSchemaSource` with the documented schemas, consumed by `XmlCommentSchemaRegistry` in [Gachnang.Core.Api](../Gachnang.Core.Api/README.md). Only emitted when there are schemas. |
+
+A `[Query]` collection becomes `[FromQuery]` on the generated delegate, and a minimal api builds a repeated query key only
+into an array: `List<string>`, `IList<string>` and `IReadOnlyList<string>` throw while the endpoint is built, so a contract
+that sends a list in the query string declares `string[]`. [Core.Api - Parameter
+binding](../Gachnang.Core.Api/README.md#parameter-binding) has the measurements.
 
 A `CancellationToken` parameter of the contract never becomes an endpoint parameter - `BuildRefitParameters` drops it
 (`Transformer.cs`), so the generated `I{Contract}Endpoints` method takes only `HttpContext` plus the bound inputs. The

@@ -61,7 +61,7 @@ startup. The full overview, the folder map and the documentation index are in [R
 | [Gachnang.Core.Api.Shared](Core/Sources/Gachnang.Core.Api.Shared/README.md) | Audience enum, route constants and the metadata attributes both sides compile against |
 | [Gachnang.Core.ApiClient](Core/Sources/Gachnang.Core.ApiClient/README.md) | How a Refit client is registered and how `Result<T, Problem>` survives the round trip |
 | [Gachnang.Core.Application](Core/Sources/Gachnang.Core.Application/README.md) | The cache behind the unit of work: `ICache`, its transactional buffering, hybrid-cache settings |
-| [Gachnang.Core.Application.Contract](Core/Sources/Gachnang.Core.Application.Contract/README.md) | `RouteString`, validation rule sets, Result/Problem extensions, the shared JSON serializer contexts |
+| [Gachnang.Core.Application.Contract](Core/Sources/Gachnang.Core.Application.Contract/README.md) | Validation rule sets, Result/Problem extensions, the shared JSON serializer contexts |
 | [Gachnang.Core.Common](Core/Sources/Gachnang.Core.Common/README.md) | The implementations behind the Domain.Shared contracts: authentication state, context values and switches, primitives |
 | [Gachnang.Core.Domain](Core/Sources/Gachnang.Core.Domain/README.md) | Repository contracts, filter and trigger markers, the unit-of-work interface |
 | [Gachnang.Core.Domain.Shared](Core/Sources/Gachnang.Core.Domain.Shared/README.md) | Marker interfaces, `Result` and `Problem`, strongly typed ids, paging shapes |

@@ -10,14 +10,14 @@ namespace Gachnang.Auth.AuthRoles;
 /// <summary>
 /// Provides API endpoints for managing authentication roles.
 /// </summary>
-[EndpointForRefit<IAuthRoleServiceApi>]
-public sealed class AuthRoleApiEndpoints : IAuthRoleServiceApiEndpoints
+[EndpointForRefit<IAuthRoleServicePrivate>]
+public sealed class AuthRoleEndpoints : IAuthRoleServicePrivateEndpoints
 {
     private readonly IAuthRoleServicePrivate _authRoleService;
     private readonly JsonSerializerOptions _jsonSerializerOptions;
 
     /// <summary>Creates the endpoints with the given service and JSON serializer options.</summary>
-    public AuthRoleApiEndpoints(IAuthRoleServicePrivate authRoleService, JsonSerializerOptions jsonSerializerOptions)
+    public AuthRoleEndpoints(IAuthRoleServicePrivate authRoleService, JsonSerializerOptions jsonSerializerOptions)
     {
         _authRoleService = authRoleService;
         _jsonSerializerOptions = jsonSerializerOptions;
@@ -26,8 +26,8 @@ public sealed class AuthRoleApiEndpoints : IAuthRoleServiceApiEndpoints
     /// <inheritdoc />
     public async Task<IResult> GetMaxConcurrencyTokenRolesAsync(HttpContext httpContext)
     {
-        return (await _authRoleService.GetMaxConcurrencyTokenRolesAsync(httpContext.RequestAborted))
-            .ToOkResult(_jsonSerializerOptions);
+        return (await _authRoleService.GetMaxConcurrencyTokenRolesAsync(httpContext.RequestAborted)).ToOkResult(
+            _jsonSerializerOptions);
     }
 
     /// <inheritdoc />
@@ -35,8 +35,9 @@ public sealed class AuthRoleApiEndpoints : IAuthRoleServiceApiEndpoints
     {
         return await httpContext.HandleEtagAsync(
             async () => await _authRoleService.GetMaxConcurrencyTokenRolesAsync(httpContext.RequestAborted),
-            async () => (await _authRoleService.GetAuthRolesAsync(request, httpContext.RequestAborted))
-                .ToOkResult(_jsonSerializerOptions));
+            async () =>
+                (await _authRoleService.GetAuthRolesAsync(request, httpContext.RequestAborted)).ToOkResult(
+                    _jsonSerializerOptions));
     }
 
     /// <inheritdoc />
@@ -49,24 +50,27 @@ public sealed class AuthRoleApiEndpoints : IAuthRoleServiceApiEndpoints
     }
 
     /// <inheritdoc />
-    public async Task<IResult> UpdateAuthRoleAsync(HttpContext httpContext, AuthRoleId authRoleId, AuthRoleUpdateDto dto)
+    public async Task<IResult> UpdateAuthRoleAsync(
+        HttpContext httpContext,
+        AuthRoleId authRoleId,
+        AuthRoleUpdateDto dto)
     {
-        return (await _authRoleService.UpdateAuthRoleAsync(authRoleId, dto, httpContext.RequestAborted))
-            .ToOkResult(_jsonSerializerOptions);
+        return (await _authRoleService.UpdateAuthRoleAsync(authRoleId, dto, httpContext.RequestAborted)).ToOkResult(
+            _jsonSerializerOptions);
     }
 
     /// <inheritdoc />
     public async Task<IResult> CreateAuthRoleAsync(HttpContext httpContext, AuthRoleCreateDto dto)
     {
-        return (await _authRoleService.CreateAuthRoleAsync(dto, httpContext.RequestAborted))
-            .ToCreatedResult(_jsonSerializerOptions);
+        return (await _authRoleService.CreateAuthRoleAsync(dto, httpContext.RequestAborted)).ToCreatedResult(
+            _jsonSerializerOptions);
     }
 
     /// <inheritdoc />
     public async Task<IResult> DeleteAuthRoleAsync(HttpContext httpContext, AuthRoleId authRoleId)
     {
-        return (await _authRoleService.DeleteAuthRoleAsync(authRoleId, httpContext.RequestAborted))
-            .ToOkResult(_jsonSerializerOptions);
+        return (await _authRoleService.DeleteAuthRoleAsync(authRoleId, httpContext.RequestAborted)).ToOkResult(
+            _jsonSerializerOptions);
     }
 
     /// <inheritdoc />
@@ -99,15 +103,20 @@ public sealed class AuthRoleApiEndpoints : IAuthRoleServiceApiEndpoints
         AuthRoleId authRoleId,
         AuthRoleTranslationId authRoleTranslationId)
     {
-        return (await _authRoleService.DeleteAuthRoleTranslationAsync(authRoleId, authRoleTranslationId, httpContext.RequestAborted))
-            .ToOkResult(_jsonSerializerOptions);
+        return (await _authRoleService.DeleteAuthRoleTranslationAsync(
+            authRoleId,
+            authRoleTranslationId,
+            httpContext.RequestAborted)).ToOkResult(_jsonSerializerOptions);
     }
 
     /// <inheritdoc />
     public async Task<IResult> GetAuthRoleByIdAsync(HttpContext httpContext, AuthRoleId authRoleId)
     {
-        return (await _authRoleService.GetAuthRoleByIdAsync(authRoleId, httpContext.RequestAborted))
-            .ToOkResult(_jsonSerializerOptions);
+        return await httpContext.HandleEtagAsync(
+            async () => await _authRoleService.GetMaxConcurrencyTokenRolesAsync(httpContext.RequestAborted),
+            async () =>
+                (await _authRoleService.GetAuthRoleByIdAsync(authRoleId, httpContext.RequestAborted)).ToOkResult(
+                    _jsonSerializerOptions));
     }
 
     /// <inheritdoc />
@@ -115,18 +124,18 @@ public sealed class AuthRoleApiEndpoints : IAuthRoleServiceApiEndpoints
     {
         return await httpContext.HandleEtagAsync(
             async () => await _authRoleService.GetMaxConcurrencyTokenRolesAsync(httpContext.RequestAborted),
-            async () =>
-                (await _authRoleService.GetAuthRoleTranslationsAsync(authRoleId, httpContext.RequestAborted))
+            async () => (await _authRoleService.GetAuthRoleTranslationsAsync(authRoleId, httpContext.RequestAborted))
                 .ToOkResult(_jsonSerializerOptions));
     }
 
     /// <inheritdoc />
-    public async Task<IResult> GetAuthRolesWithTranslationsAsync(HttpContext httpContext, AuthRolePrivateRequest request)
+    public async Task<IResult> GetAuthRolesWithTranslationsAsync(
+        HttpContext httpContext,
+        AuthRolePrivateRequest request)
     {
         return await httpContext.HandleEtagAsync(
             async () => await _authRoleService.GetMaxConcurrencyTokenRolesAsync(httpContext.RequestAborted),
-            async () =>
-                (await _authRoleService.GetAuthRolesWithTranslationsAsync(request, httpContext.RequestAborted))
+            async () => (await _authRoleService.GetAuthRolesWithTranslationsAsync(request, httpContext.RequestAborted))
                 .ToOkResult(_jsonSerializerOptions));
     }
 
@@ -138,25 +147,21 @@ public sealed class AuthRoleApiEndpoints : IAuthRoleServiceApiEndpoints
     {
         return await httpContext.HandleEtagAsync(
             async () => await _authRoleService.GetMaxConcurrencyTokenRolesAsync(httpContext.RequestAborted),
-            async () => (await _authRoleService.ExistsAuthRoleWithNameAsync(roleName, excludedRoleId, httpContext.RequestAborted))
-                .ToOkResult(_jsonSerializerOptions));
+            async () => (await _authRoleService.ExistsAuthRoleWithNameAsync(
+                roleName,
+                excludedRoleId,
+                httpContext.RequestAborted)).ToOkResult(_jsonSerializerOptions));
     }
 
     /// <inheritdoc />
-    public async Task<IResult> AddAuthRoleClaimAsync(
-        HttpContext httpContext,
-        AuthRoleId authRoleId,
-        ClaimDto claim)
+    public async Task<IResult> AddAuthRoleClaimAsync(HttpContext httpContext, AuthRoleId authRoleId, ClaimDto claim)
     {
         return (await _authRoleService.AddAuthRoleClaimAsync(authRoleId, claim, httpContext.RequestAborted))
             .ToCreatedResult(_jsonSerializerOptions);
     }
 
     /// <inheritdoc />
-    public async Task<IResult> RemoveAuthRoleClaimAsync(
-        HttpContext httpContext,
-        AuthRoleId authRoleId,
-        ClaimDto claim)
+    public async Task<IResult> RemoveAuthRoleClaimAsync(HttpContext httpContext, AuthRoleId authRoleId, ClaimDto claim)
     {
         return (await _authRoleService.RemoveAuthRoleClaimAsync(authRoleId, claim, httpContext.RequestAborted))
             .ToOkResult(_jsonSerializerOptions);
@@ -165,7 +170,7 @@ public sealed class AuthRoleApiEndpoints : IAuthRoleServiceApiEndpoints
     /// <inheritdoc />
     public async Task<IResult> GetAuthRoleClaimsAsync(HttpContext httpContext, AuthRoleId authRoleId)
     {
-        return (await _authRoleService.GetAuthRoleClaimsAsync(authRoleId, httpContext.RequestAborted))
-            .ToOkResult(_jsonSerializerOptions);
+        return (await _authRoleService.GetAuthRoleClaimsAsync(authRoleId, httpContext.RequestAborted)).ToOkResult(
+            _jsonSerializerOptions);
     }
 }

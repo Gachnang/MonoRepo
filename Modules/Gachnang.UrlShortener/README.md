@@ -50,8 +50,8 @@ Neither the entities nor the tables carry a module prefix; isolation comes from 
 | Method | Route                                             | Audience     | Service method           |
 | ------ | ------------------------------------------------- | ------------ | ------------------------ |
 | GET    | `/s/{shortenedUrl}` (302, hand-mapped by `MapShortUrlRedirect`) | public, private | `GetByShortenedUrlAsync` |
-| GET    | `/api/{apiAudience:apiAudience}/v1/shortener/short-urls` | private | `GetPagedListAsync`      |
-| POST   | `/api/{apiAudience:apiAudience}/v1/shortener/short-urls` | private | `CreateAsync`            |
+| GET    | `/api/{apiAudience:apiAudience}/url-shortener/short-urls` | private | `GetPagedListAsync`      |
+| POST   | `/api/{apiAudience:apiAudience}/url-shortener/short-urls` | private | `CreateAsync`            |
 | GET    | `.../short-urls/{shortUrlId}`                     | public, private | `GetByIdAsync`       |
 | GET    | `.../short-urls/by-shortened-url/{shortenedUrl}`  | public, private | `GetByShortenedUrlAsync` |
 | GET    | `.../short-urls/max-concurrency-token`            | public, private | `GetMaxConcurrencyTokenAsync` |
@@ -68,7 +68,7 @@ of under `/api/{apiAudience:apiAudience}`; everything else comes from `[Endpoint
 | Domain.Shared    | [Domain.Shared.Public](Sources/Gachnang.UrlShortener.Domain.Shared.Public) | `IShortUrl`, `IShortUrlFull`, `ShortUrlId`, `ShortUrlConsts`, `ShortUrlRequest`; no private half |
 | Domain           | [Domain](Sources/Gachnang.UrlShortener.Domain)                             | `ShortUrl`, `IShortUrlRepository`, `IUrlShortenerUnitOfWork`       |
 | Application      | [Application](Sources/Gachnang.UrlShortener.Application)                   | `ShortUrlService`, `ShortUrlMapper`, `ShortUrlMeter`, `Base62`     |
-| Application.Contract | [Public](Sources/Gachnang.UrlShortener.Application.Contract.Public) / [Private](Sources/Gachnang.UrlShortener.Application.Contract.Private) | `IShortUrlServicePublic` / `IShortUrlServicePrivate`, DTOs, `ShortUrlRoutes` |
+| Application.Contract | [Public](Sources/Gachnang.UrlShortener.Application.Contract.Public) / [Private](Sources/Gachnang.UrlShortener.Application.Contract.Private) | `IShortUrlServicePublic` / `IShortUrlServicePrivate` (the Refit contract and the service interface in one), DTOs |
 | Api              | [Api](Sources/Gachnang.UrlShortener.Api)                                   | `ShortUrlEndpoints`, redirect endpoint, DI wiring                  |
 | ApiClient        | [Public](Sources/Gachnang.UrlShortener.ApiClient.Public) / [Private](Sources/Gachnang.UrlShortener.ApiClient.Private) | Refit clients for other modules and tests                          |
 | Persistence      | [Persistence](Sources/Gachnang.UrlShortener.Persistence)                   | `UrlShortenerDbContext` (schema `UrlShortener`), `UrlShortenerUnitOfWork`, `ShortUrlRepository`, migrations |

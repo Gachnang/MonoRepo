@@ -9,14 +9,14 @@ using Gachnang.Core.StronglyTypedIds;
 namespace Gachnang.Auth.AuthUsers;
 
 /// <summary>Provides API endpoints for managing authentication users.</summary>
-[EndpointForRefit<IAuthUserServiceApi>]
-public sealed class AuthUserApiEndpoints : IAuthUserServiceApiEndpoints
+[EndpointForRefit<IAuthUserServicePrivate>]
+public sealed class AuthUserEndpoints : IAuthUserServicePrivateEndpoints
 {
     private readonly IAuthUserServicePrivate _authUserService;
     private readonly JsonSerializerOptions _jsonSerializerOptions;
 
     /// <summary>Creates the endpoints with the given service and JSON serializer options.</summary>
-    public AuthUserApiEndpoints(IAuthUserServicePrivate authUserService, JsonSerializerOptions jsonSerializerOptions)
+    public AuthUserEndpoints(IAuthUserServicePrivate authUserService, JsonSerializerOptions jsonSerializerOptions)
     {
         _authUserService = authUserService;
         _jsonSerializerOptions = jsonSerializerOptions;
@@ -45,10 +45,8 @@ public sealed class AuthUserApiEndpoints : IAuthUserServiceApiEndpoints
     /// <inheritdoc />
     public async Task<IResult> ChangeOwnPasswordAsync(HttpContext httpContext, AuthUserPasswordChangeDto dto)
     {
-        return (await _authUserService.ChangeOwnPasswordAsync(
-            dto.CurrentPassword,
-            dto.NewPassword,
-            httpContext.RequestAborted)).ToOkResult(_jsonSerializerOptions);
+        return (await _authUserService.ChangeOwnPasswordAsync(dto, httpContext.RequestAborted)).ToOkResult(
+            _jsonSerializerOptions);
     }
 
     /// <inheritdoc />
@@ -63,10 +61,8 @@ public sealed class AuthUserApiEndpoints : IAuthUserServiceApiEndpoints
         HttpContext httpContext,
         AuthUserTwoFactorVerificationDto dto)
     {
-        return (await _authUserService.VerifyOwnTwoFactorTokenAsync(
-            dto.Provider,
-            dto.Token,
-            httpContext.RequestAborted)).ToOkResult(_jsonSerializerOptions);
+        return (await _authUserService.VerifyOwnTwoFactorTokenAsync(dto, httpContext.RequestAborted)).ToOkResult(
+            _jsonSerializerOptions);
     }
 
     /// <inheritdoc />
@@ -190,11 +186,8 @@ public sealed class AuthUserApiEndpoints : IAuthUserServiceApiEndpoints
     /// <inheritdoc />
     public async Task<IResult> ResetPasswordAsync(HttpContext httpContext, AuthUserPasswordResetDto dto)
     {
-        return (await _authUserService.ResetPasswordAsync(
-            dto.Email,
-            dto.Token,
-            dto.NewPassword,
-            httpContext.RequestAborted)).ToOkResult(_jsonSerializerOptions);
+        return (await _authUserService.ResetPasswordAsync(dto, httpContext.RequestAborted)).ToOkResult(
+            _jsonSerializerOptions);
     }
 
     /// <inheritdoc />

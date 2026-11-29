@@ -39,7 +39,7 @@ audiences, the per-builder `AddApiAudienceHandler` is the way to give one client
 
 `ApiAudienceHandler` is a `DelegatingHandler` that replaces the literal `{apiAudience:apiAudience}` token in the request
 URI with the audience it was constructed with. One generated contract therefore serves both gateway instances: point the
-client at the public gateway, register it with `ApiAudience.Public`, and every route becomes `/api/public/v1/...`.
+client at the public gateway, register it with `ApiAudience.Public`, and every route becomes `/api/public/auth/...`.
 
 `RefitSettings.AllowUnmatchedRouteParameters = true` is what keeps Refit from failing on that token - no method
 parameter supplies it. This is also the reason `RF015` is suppressed repo-wide (see

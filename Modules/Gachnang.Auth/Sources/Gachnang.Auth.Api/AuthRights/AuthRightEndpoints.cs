@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
-using Gachnang.Auth.AuthRoles;
 using Gachnang.Core.Api;
 using Gachnang.Core.Caches;
 using Gachnang.Core.Extensions;
@@ -11,19 +10,16 @@ namespace Gachnang.Auth.AuthRights;
 /// <summary>
 ///     Provides API endpoints for managing authentication rights.
 /// </summary>
-[EndpointForRefit<IAuthRightServiceApi>]
-public sealed class AuthRightApiEndpoints : IAuthRightServiceApiEndpoints
+[EndpointForRefit<IAuthRightServicePrivate>]
+public sealed class AuthRightEndpoints : IAuthRightServicePrivateEndpoints
 {
     private readonly IAuthRightServicePrivate _authRightService;
-    private readonly IAuthRoleRightServicePrivate _authRoleRightService;
     private readonly JsonSerializerOptions _jsonSerializerOptions;
 
-    /// <summary>Creates the endpoints with the given services and JSON serializer options.</summary>
-    public AuthRightApiEndpoints(IAuthRightServicePrivate authRightService,
-        IAuthRoleRightServicePrivate authRoleRightService, JsonSerializerOptions jsonSerializerOptions)
+    /// <summary>Creates the endpoints with the given service and JSON serializer options.</summary>
+    public AuthRightEndpoints(IAuthRightServicePrivate authRightService, JsonSerializerOptions jsonSerializerOptions)
     {
         _authRightService = authRightService;
-        _authRoleRightService = authRoleRightService;
         _jsonSerializerOptions = jsonSerializerOptions;
     }
 
@@ -47,7 +43,9 @@ public sealed class AuthRightApiEndpoints : IAuthRightServiceApiEndpoints
     }
 
     /// <inheritdoc />
-    public async Task<IResult> ExistsAuthRightWithNameAsync(HttpContext httpContext, string rightName,
+    public async Task<IResult> ExistsAuthRightWithNameAsync(
+        HttpContext httpContext,
+        string rightName,
         AuthRightId? excludedRightId)
     {
         return await httpContext.HandleEtagAsync(
@@ -61,7 +59,9 @@ public sealed class AuthRightApiEndpoints : IAuthRightServiceApiEndpoints
     }
 
     /// <inheritdoc />
-    public async Task<IResult> UpdateAuthRightAsync(HttpContext httpContext, AuthRightId authRightId,
+    public async Task<IResult> UpdateAuthRightAsync(
+        HttpContext httpContext,
+        AuthRightId authRightId,
         AuthRightUpdateDto dto)
     {
         return (await _authRightService.UpdateAuthRightAsync(authRightId, dto, httpContext.RequestAborted)).ToOkResult(
@@ -85,12 +85,16 @@ public sealed class AuthRightApiEndpoints : IAuthRightServiceApiEndpoints
     /// <inheritdoc />
     public async Task<IResult> GetAuthRightByIdAsync(HttpContext httpContext, AuthRightId authRightId)
     {
-        return (await _authRightService.GetAuthRightByIdAsync(authRightId, httpContext.RequestAborted)).ToOkResult(
-            _jsonSerializerOptions);
+        return await httpContext.HandleEtagAsync(
+            async () => await _authRightService.GetMaxConcurrencyTokenRightsAsync(httpContext.RequestAborted),
+            async () => (await _authRightService.GetAuthRightByIdAsync(authRightId, httpContext.RequestAborted))
+                .ToOkResult(_jsonSerializerOptions));
     }
 
     /// <inheritdoc />
-    public async Task<IResult> GetAuthRightHistoryAsync(HttpContext httpContext, AuthRightId authRightId,
+    public async Task<IResult> GetAuthRightHistoryAsync(
+        HttpContext httpContext,
+        AuthRightId authRightId,
         PagedRequest? request)
     {
         return await httpContext.HandleEtagAsync(
@@ -106,27 +110,10 @@ public sealed class AuthRightApiEndpoints : IAuthRightServiceApiEndpoints
     /// <inheritdoc />
     public async Task<IResult> GetAuthRightByNameAsync(HttpContext httpContext, string rightName)
     {
-        return (await _authRightService.GetAuthRightByNameAsync(rightName, httpContext.RequestAborted)).ToOkResult(
-            _jsonSerializerOptions);
-    }
-
-    /// <inheritdoc />
-    public async Task<IResult> GetAuthRightMappingsByRoleNameAsync(HttpContext httpContext, string authRoleName)
-    {
         return await httpContext.HandleEtagAsync(
-            async () =>
-                (await _authRoleRightService.GetMaxConcurrencyTokenRoleRightMappingAsync(httpContext.RequestAborted))
-                .Match(static r => r, static _ => 0),
-            async () => (await _authRoleRightService.GetAuthRightMappingsByRoleNameAsync(
-                authRoleName,
-                httpContext.RequestAborted)).ToOkResult(_jsonSerializerOptions));
-    }
-
-    /// <inheritdoc />
-    public async Task<IResult> GetAuthRightsByRoleIdAsync(HttpContext httpContext, AuthRoleId authRoleId)
-    {
-        return (await _authRoleRightService.GetAuthRightsByRoleIdAsync(authRoleId, httpContext.RequestAborted))
-            .ToOkResult(_jsonSerializerOptions);
+            async () => await _authRightService.GetMaxConcurrencyTokenRightsAsync(httpContext.RequestAborted),
+            async () => (await _authRightService.GetAuthRightByNameAsync(rightName, httpContext.RequestAborted))
+                .ToOkResult(_jsonSerializerOptions));
     }
 
     /// <inheritdoc />

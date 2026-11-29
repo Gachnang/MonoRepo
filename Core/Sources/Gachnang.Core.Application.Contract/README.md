@@ -12,7 +12,6 @@ source-generated JSON metadata for problems and ids. It references `Gachnang.Cor
 
 | Area                                     | Types                                                              | Used for                                                            |
 | ---------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| Routes                                   | `Api.RouteString`                                                  | A route template as a type, not a loose string.                       |
 | Validation                               | `ValidationRuleSets`, `ValidatorExtensions`, `ValidationResultExtensions` | Server/client rule sets and the `Problem` conversion.          |
 | Result consumption                       | `ResultExtensions` (`IfFaulted`, `Match`)                          | Reading a `Result<T, Problem>` without branching on `IsSuccess`.      |
 | Serialization                            | `CoreJsonSerializerContext` (internal), `CoreGenericJsonSerializerContext` (internal), `ServiceCollectionExtension.ConfigureJsonSerializerOptions` | Source-generated JSON for problems, paging and ids. |
@@ -20,15 +19,6 @@ source-generated JSON metadata for problems and ids. It references `Gachnang.Cor
 
 Domain service interfaces (`IUserService`), DTOs and problems of a domain do **not** live here - they belong to the
 module's own contract projects. See [CONVENTION.md - Layer structures](../../../CONVENTION.md#layer-structures).
-
-## Routes
-
-`RouteString` is a `readonly struct` of `BasePath`, `Pattern` and `IsPublic`, constructed with
-`[StringSyntax("Route")]` strings and convertible to `string` (implicit operator). `ToString()` joins base path and
-pattern with exactly one `/`, so a module declares its routes once as data - `ShortUrlRoutes.Redirect = new("",
-"/s/{shortenedUrl}")` is the root-level redirect, `new(BasePath, "{shortUrlId:long}")` the id route - and both the
-contract and the endpoint generator read the same value instead of a magic string. `RouteTemplateExtensions.Format(
-routeString, values)` fills the `{parameter}` slots in order.
 
 ## Validation
 
@@ -110,6 +100,5 @@ generated client.
   - Why: the options instance is a singleton that has to be complete before the first request leaves the process, so a registration that runs too late shows up as broken serialisation in a host, far from here, where nobody thinks to look.
 - [ ] Check every problem type against the resolver. Each `Problem` subclass has to appear in a `[JsonSerializable]` list, and nothing enforces that it does.
   - Why: a problem type that is missing from the list arrives on the client as the wrong type or as an empty problem - see [Gachnang.Core.ApiClient](../Gachnang.Core.ApiClient/README.md) - so only a test that walks the subclasses can catch it, and a module adds problem types without ever touching this project.
-- [ ] Test `ResultExtensions`. `RouteTemplateExtensions.Format` is tested, `IfFaulted`/`Match` are not.
+- [ ] Test `ResultExtensions`. `IfFaulted`/`Match` have no tests.
   - Why: The result helpers are in every service's happy path; a wrong join produces a route that answers 404 and reads like a missing endpoint.
-- [ ] Remove `RouteString` and replace its usages with normal strings (Also get rid of consts holding the path, that was for a manual client, but refit replaces them also), the pattern is not used anymore, Refit needs string.

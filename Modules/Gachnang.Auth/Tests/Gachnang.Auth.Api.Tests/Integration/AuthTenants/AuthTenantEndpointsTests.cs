@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthTenants;
 using Gachnang.Core;
@@ -10,19 +10,19 @@ using Gachnang.Core.Types;
 namespace Gachnang.Auth.Integration.AuthTenants;
 
 /// <summary>Tests that the AuthTenants feature is reachable over http through the generated endpoints.</summary>
-public sealed class AuthTenantApiEndpointsTests : IDisposable
+public sealed class AuthTenantEndpointsTests : IDisposable
 {
     private readonly FakeAuthTenantService _service = new();
     private readonly TestServerHost _host;
 
-    /// <summary>Initializes a new instance of the <see cref="AuthTenantApiEndpointsTests" /> class.</summary>
-    public AuthTenantApiEndpointsTests()
+    /// <summary>Initializes a new instance of the <see cref="AuthTenantEndpointsTests" /> class.</summary>
+    public AuthTenantEndpointsTests()
     {
         _host = new TestServerHost(
             services =>
             {
                 services.AddSingleton<IAuthTenantServicePrivate>(_service);
-                services.AddScoped<IAuthTenantServiceApiEndpoints, AuthTenantApiEndpoints>();
+                services.AddScoped<IAuthTenantServicePrivateEndpoints, AuthTenantEndpoints>();
                 services.AddGachnangCoreApi();
                 services.AddGachnangAuthApplicationContractPrivate();
             },
@@ -42,7 +42,7 @@ public sealed class AuthTenantApiEndpointsTests : IDisposable
     {
         _service.Tenant = new AuthTenantDto { TenantName = "acme" };
 
-        HttpResponseMessage response = await _host.HttpClient.GetAsync("/api/private/v1/tenants/current");
+        HttpResponseMessage response = await _host.HttpClient.GetAsync("/api/private/auth/tenants/current");
         string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -55,7 +55,8 @@ public sealed class AuthTenantApiEndpointsTests : IDisposable
     {
         _service.Flag = true;
 
-        HttpResponseMessage response = await _host.HttpClient.GetAsync("/api/private/v1/tenants/exists-tenant-with-name?tenantName=acme");
+        HttpResponseMessage response =
+            await _host.HttpClient.GetAsync("/api/private/auth/tenants/exists-tenant-with-name?tenantName=acme");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("true", await response.Content.ReadAsStringAsync());
@@ -68,12 +69,17 @@ public sealed class AuthTenantApiEndpointsTests : IDisposable
         public Result<bool, Problem> Flag = new(NotFoundProblem.Instance);
         public string? LastExistsWithName;
 
-        public Task<Result<AuthTenantDto, Problem>> GetCurrentTenantAsync(CancellationToken cancellationToken = default) => Task.FromResult(Tenant);
+        public Task<Result<AuthTenantDto, Problem>>
+            GetCurrentTenantAsync(CancellationToken cancellationToken = default) => Task.FromResult(Tenant);
 
-        public Task<Result<PagedResult<AuthTenantDto>, Problem>> GetTenantsAsync(AuthTenantRequest request, CancellationToken cancellationToken = default) =>
+        public Task<Result<PagedResult<AuthTenantDto>, Problem>> GetTenantsAsync(
+            AuthTenantRequest request,
+            CancellationToken cancellationToken = default) =>
             Task.FromResult(new Result<PagedResult<AuthTenantDto>, Problem>(NotFoundProblem.Instance));
 
-        public Task<Result<AuthTenantDto, Problem>> CreateTenantAsync(AuthTenantCreateDto authTenantUpdateDto, CancellationToken cancellationToken = default) =>
+        public Task<Result<AuthTenantDto, Problem>> CreateTenantAsync(
+            AuthTenantCreateDto authTenantUpdateDto,
+            CancellationToken cancellationToken = default) =>
             Task.FromResult(Tenant);
 
         public Task<Result<AuthTenantDto, Problem>> UpdateTenantAsync(
@@ -81,9 +87,13 @@ public sealed class AuthTenantApiEndpointsTests : IDisposable
             AuthTenantUpdateDto authTenantUpdateDto,
             CancellationToken cancellationToken = default) => Task.FromResult(Tenant);
 
-        public Task<Result<AuthTenantDto, Problem>> DeleteTenantAsync(TenantId tenantId, CancellationToken cancellationToken = default) => Task.FromResult(Tenant);
+        public Task<Result<AuthTenantDto, Problem>> DeleteTenantAsync(
+            TenantId tenantId,
+            CancellationToken cancellationToken = default) => Task.FromResult(Tenant);
 
-        public Task<Result<AuthTenantDto, Problem>> GetTenantByIdAsync(TenantId tenantId, CancellationToken cancellationToken = default) =>
+        public Task<Result<AuthTenantDto, Problem>> GetTenantByIdAsync(
+            TenantId tenantId,
+            CancellationToken cancellationToken = default) =>
             Task.FromResult(Tenant);
 
         public Task<Result<bool, Problem>> ExistsTenantWithNameAsync(

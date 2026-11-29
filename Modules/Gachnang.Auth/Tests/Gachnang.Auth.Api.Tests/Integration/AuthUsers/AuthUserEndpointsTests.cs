@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRoles;
@@ -13,19 +13,19 @@ using Gachnang.Core.Types;
 namespace Gachnang.Auth.Integration.AuthUsers;
 
 /// <summary>Tests that the AuthUsers feature is reachable over http through the generated endpoints.</summary>
-public sealed class AuthUserApiEndpointsTests : IDisposable
+public sealed class AuthUserEndpointsTests : IDisposable
 {
     private readonly TestServerHost _host;
     private readonly FakeAuthUserService _service = new();
 
-    /// <summary>Initializes a new instance of the <see cref="AuthUserApiEndpointsTests" /> class.</summary>
-    public AuthUserApiEndpointsTests()
+    /// <summary>Initializes a new instance of the <see cref="AuthUserEndpointsTests" /> class.</summary>
+    public AuthUserEndpointsTests()
     {
         _host = new(
             services =>
             {
                 services.AddSingleton<IAuthUserServicePrivate>(_service);
-                services.AddScoped<IAuthUserServiceApiEndpoints, AuthUserApiEndpoints>();
+                services.AddScoped<IAuthUserServicePrivateEndpoints, AuthUserEndpoints>();
                 services.AddGachnangCoreApi();
                 services.AddGachnangAuthApplicationContractPrivate();
             },
@@ -48,7 +48,7 @@ public sealed class AuthUserApiEndpointsTests : IDisposable
     {
         _service.User = new AuthUserDto { UserName = "john" };
 
-        HttpResponseMessage response = await _host.HttpClient.GetAsync("/api/private/v1/users/current");
+        HttpResponseMessage response = await _host.HttpClient.GetAsync("/api/private/auth/users/current");
         string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -58,7 +58,7 @@ public sealed class AuthUserApiEndpointsTests : IDisposable
         string etag = Assert.Single(response.Headers.GetValues("ETag"));
         _host.HttpClient.DefaultRequestHeaders.TryAddWithoutValidation("If-None-Match", etag);
 
-        HttpResponseMessage notModified = await _host.HttpClient.GetAsync("/api/private/v1/users/current");
+        HttpResponseMessage notModified = await _host.HttpClient.GetAsync("/api/private/auth/users/current");
         Assert.Equal(HttpStatusCode.NotModified, notModified.StatusCode);
     }
 
@@ -66,7 +66,7 @@ public sealed class AuthUserApiEndpointsTests : IDisposable
     [Fact]
     public async Task GetAuthUserById_BindsRouteId_And_ReturnsProblemDetails()
     {
-        HttpResponseMessage response = await _host.HttpClient.GetAsync($"/api/private/v1/users/{Guid.NewGuid()}");
+        HttpResponseMessage response = await _host.HttpClient.GetAsync($"/api/private/auth/users/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -79,7 +79,7 @@ public sealed class AuthUserApiEndpointsTests : IDisposable
         _service.User = new AuthUserDto { UserName = "jane" };
 
         HttpResponseMessage response = await _host.HttpClient.PostAsync(
-            "/api/private/v1/users",
+            "/api/private/auth/users",
             new StringContent("{\"UserName\":\"jane\"}", Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -94,7 +94,7 @@ public sealed class AuthUserApiEndpointsTests : IDisposable
         _service.Flag = true;
 
         HttpResponseMessage response =
-            await _host.HttpClient.GetAsync("/api/private/v1/users/exists-user-with-name?userName=alice");
+            await _host.HttpClient.GetAsync("/api/private/auth/users/exists-user-with-name?userName=alice");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("true", await response.Content.ReadAsStringAsync());
@@ -108,7 +108,7 @@ public sealed class AuthUserApiEndpointsTests : IDisposable
         _service.Flag = true;
 
         HttpResponseMessage response = await _host.HttpClient.PutAsync(
-            "/api/public/v1/users/current/password",
+            "/api/public/auth/users/current/password",
             new StringContent(
                 "{\"CurrentPassword\":\"old\",\"NewPassword\":\"new\"}",
                 Encoding.UTF8,
@@ -126,7 +126,7 @@ public sealed class AuthUserApiEndpointsTests : IDisposable
         _service.Flag = true;
 
         HttpResponseMessage response = await _host.HttpClient.PostAsync(
-            "/api/public/v1/users/current/two-factor/verification",
+            "/api/public/auth/users/current/two-factor/verification",
             new StringContent("{\"Provider\":\"Email\",\"Token\":\"123456\"}", Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -140,11 +140,8 @@ public sealed class AuthUserApiEndpointsTests : IDisposable
         _service.User = new AuthUserDto { UserName = "john" };
 
         HttpResponseMessage response = await _host.HttpClient.PutAsync(
-            "/api/public/v1/users/current/two-factor",
-            new StringContent(
-                "{\"Enabled\":false,\"CurrentPassword\":\"secret\"}",
-                Encoding.UTF8,
-                "application/json"));
+            "/api/public/auth/users/current/two-factor",
+            new StringContent("{\"Enabled\":false,\"CurrentPassword\":\"secret\"}", Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(_service.LastToggle);
@@ -159,7 +156,7 @@ public sealed class AuthUserApiEndpointsTests : IDisposable
         _service.Flag = true;
 
         HttpResponseMessage response = await _host.HttpClient.PostAsync(
-            $"/api/public/v1/users/{Guid.NewGuid()}/password-reset-token",
+            $"/api/public/auth/users/{Guid.NewGuid()}/password-reset-token",
             null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -172,8 +169,8 @@ public sealed class AuthUserApiEndpointsTests : IDisposable
     {
         _service.Users = new(new PagedResult<AuthUserDto>(0, []));
 
-        HttpResponseMessage privateResponse = await _host.HttpClient.GetAsync("/api/private/v1/users");
-        HttpResponseMessage publicResponse = await _host.HttpClient.GetAsync("/api/public/v1/users");
+        HttpResponseMessage privateResponse = await _host.HttpClient.GetAsync("/api/private/auth/users");
+        HttpResponseMessage publicResponse = await _host.HttpClient.GetAsync("/api/public/auth/users");
 
         Assert.Equal(HttpStatusCode.OK, privateResponse.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, publicResponse.StatusCode);
@@ -203,11 +200,10 @@ public sealed class AuthUserApiEndpointsTests : IDisposable
         }
 
         public Task<Result<bool, Problem>> ChangeOwnPasswordAsync(
-            string currentPassword,
-            string newPassword,
+            AuthUserPasswordChangeDto dto,
             CancellationToken cancellationToken = default)
         {
-            LastChange = (currentPassword, newPassword);
+            LastChange = (dto.CurrentPassword, dto.NewPassword);
             return Task.FromResult(Flag);
         }
 
@@ -220,11 +216,10 @@ public sealed class AuthUserApiEndpointsTests : IDisposable
         }
 
         public Task<Result<bool, Problem>> VerifyOwnTwoFactorTokenAsync(
-            string provider,
-            string token,
+            AuthUserTwoFactorVerificationDto dto,
             CancellationToken cancellationToken = default)
         {
-            LastVerify = (provider, token);
+            LastVerify = (dto.Provider, dto.Token);
             return Task.FromResult(Flag);
         }
 
@@ -326,9 +321,7 @@ public sealed class AuthUserApiEndpointsTests : IDisposable
         }
 
         public Task<Result<bool, Problem>> ResetPasswordAsync(
-            string email,
-            string token,
-            string newPassword,
+            AuthUserPasswordResetDto dto,
             CancellationToken cancellationToken = default)
         {
             return Task.FromResult(Flag);

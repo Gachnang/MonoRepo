@@ -62,6 +62,7 @@ internal sealed class AuthRoleRightService : IAuthRoleRightServicePrivate
                     },
                 };
             }
+
             return roleResult.Problem;
         }
 
@@ -83,6 +84,7 @@ internal sealed class AuthRoleRightService : IAuthRoleRightServicePrivate
                     },
                 };
             }
+
             return rightResult.Problem;
         }
 
@@ -91,10 +93,7 @@ internal sealed class AuthRoleRightService : IAuthRoleRightServicePrivate
         await using (await _unitOfWork.BeginAsync(cancellationToken))
         {
             Result<AuthRoleRight, Problem> addResult =
-                await _authRightManager.AddAuthRightToAuthRoleAsync(
-                    authRoleId,
-                    authRightId,
-                    cancellationToken);
+                await _authRightManager.AddAuthRightToAuthRoleAsync(authRoleId, authRightId, cancellationToken);
 
             if (addResult.IsFaulted)
             {
@@ -177,9 +176,7 @@ internal sealed class AuthRoleRightService : IAuthRoleRightServicePrivate
 
     /// <inheritdoc />
     public async Task<Result<IReadOnlyDictionary<string, IReadOnlyList<AuthRightDto>>, Problem>>
-        GetAuthRightsByRoleNamesAsync(
-            IReadOnlyList<string> authRoleNames,
-            CancellationToken cancellationToken = default)
+        GetAuthRightMappingsByRoleNamesAsync(string[] authRoleNames, CancellationToken cancellationToken = default)
     {
         // authorization
         Problem? rightProblem = await _authenticationState.ValidateRightAsync(
@@ -191,7 +188,7 @@ internal sealed class AuthRoleRightService : IAuthRoleRightServicePrivate
         }
 
         Dictionary<string, IReadOnlyList<AuthRightDto>> result = new(
-            authRoleNames.Count,
+            authRoleNames.Length,
             StringComparer.OrdinalIgnoreCase);
 
         foreach (string authRoleName in authRoleNames)

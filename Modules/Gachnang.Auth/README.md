@@ -67,6 +67,15 @@ authenticator key and recovery codes - and is not listed below; the OpenIddict t
 - `AuthApplication` ⬄ `AuthAuthorization` ⬄ `AuthToken`
 - `AuthScope` (referenced by tokens/authorizations)
 
+### Direct and effective rights
+
+The two words are used strictly apart, in the entities and in the api, and mixing them up reads as a bug:
+
+- **RoleRight** is the direct assignment: the row in `AuthRoleRight` that ties one role to one right, nothing inherited.
+- **RoleRightMapping** is the effective set: every right a role has, including the ones it inherits from its parent roles through `AuthRoleRoleRight`, precomputed into `AuthRoleRightMapping`.
+
+A method name or a route that says `role-right` answers about the assignment, one that says `mapping` answers about the effective rights. `GET /api/{apiAudience:apiAudience}/auth/rights/by-role-id/{authRoleId}` lists what a role was given, `GET /api/{apiAudience:apiAudience}/auth/rights/by-role-name/{authRoleName}` what a role ends up with, and `GET /api/{apiAudience:apiAudience}/auth/rights/by-role-names?authRoleNames=admin&authRoleNames=editor` the same for several roles at once, keyed by the requested name. The concurrency tokens the cached reads validate against follow the same split: `GET /api/{apiAudience:apiAudience}/auth/role-rights/max-concurrency-token` for the assignments, `GET /api/{apiAudience:apiAudience}/auth/role-rights/max-concurrency-token-mapping` for the effective rights. Every one of those reads answers with an ETag built from its token, the composition is the exception, see [Core.Api - When to use it](../../Core/Sources/Gachnang.Core.Api/README.md#when-to-use-it).
+
 ## TODOs
 
 - [ ] Add TenantType

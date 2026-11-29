@@ -16,7 +16,6 @@ and so do the module contracts, which is why the attributes below are pure data 
 | `ApiConsts`                                           | constants + `ApiVersionRegex`                                  | The route layout, in one place.                                      |
 | `[EndpointForRefit<TInterface>]`                      | class, `AllowMultiple`                                         | Marks the server endpoint class that implements the generated `TInterface` contract. |
 | `[MapApiAudience(audiences)]`                         | method, `params ApiAudience[]`, `AllowMultiple`                 | Exposes the operation on those audiences; anything else answers `404`. |
-| `[MapApiVersion(majorVersion = 1, minorVersion = -1, status = null)]` | method, `AllowMultiple`                               | Puts the operation in a version document; `minorVersion = -1` means "no minor". |
 | `[ProducesResponse<T>(statusCode = 200, contentType, additionalContentTypes)]` | method, `AllowMultiple` | The success response type and code, for OpenAPI.            |
 | `[ProducesProblem(statusCode = 500, contentType)]`    | method, `AllowMultiple`                                        | A documented error status without a body model.                        |
 | `[ProducesValidationProblem(statusCode = 400, contentType)]` | method, `AllowMultiple`                                 | The `400` validation problem shape.                                    |
@@ -30,23 +29,36 @@ others methods; none of them is inherited (`Inherited = false`).
 
 ## Route constants
 
-`ApiConsts` is the single definition of how a route is built:
+`ApiConsts` is the single definition of how a route starts:
 
 ```csharp
 ApiBaseRoutePrefix     = "api"
 ApiAudienceConstraint  = "apiAudience"
 ApiAudienceParameter   = "{apiAudience:apiAudience}"
-ApiVersionPrefix       = "v";  ApiVersion1 = "v1";  ApiVersion2 = "v2"
-ApiBaseRouteV1         = "/api/{apiAudience:apiAudience}/v1"
-ApiBaseRouteV2         = "/api/{apiAudience:apiAudience}/v2"
+ApiBaseRoute           = "/api/{apiAudience:apiAudience}"
+ApiVersionPrefix       = "v";  ApiVersion1 = "v1"
 ```
 
-A contract writes `[Get($"""{ApiConsts.ApiBaseRouteV1}{GroupName}/by-shortened-url""")]` and gets the audience segment
-for free; extracting the version out of an existing template is what `ApiVersionRegex` is for - it understands `v1`,
+A contract names the group of its own resources on that base and gets the audience segment for free:
+
+```csharp
+const string GroupName = ApiConsts.ApiBaseRoute + "/url-shortener/short-urls";
+
+[Get($"{GroupName}/by-shortened-url/{shortenedUrl}")]
+```
+
+The segment behind the audience is the module name (`auth`, `url-shortener`) - it is what the gateway routes on, so a
+route that skips it is unreachable through the gateway. A version is not part of the base route and never added
+automatically: a route without a version segment is version 1, and a module that versions a group writes the literal
+itself (`.../v2/...`). There is no optional version segment to declare - ASP.NET cannot skip an optional parameter with
+segments behind it, `[Get("{base}/{apiVersion:apiVersion?}/short-urls")]` answers `/v2/short-urls` and `404`s the
+versionless path it was meant to keep open.
+
+Extracting the version out of an existing template is what `ApiVersionRegex` is for - it understands `v1`,
 `v1.2` and `v1.2-preview` through its `apiVersion`, `major`, `minor` and `status` groups, is case-insensitive, and has a
 10 second `MatchTimeout`. `apiVersion` captures the version **without** the `v` prefix (`v1.2-preview` yields
 `1.2-preview`). It anchors on a path segment (`(?:^|\/)v1(?:$|\/)`) in both directions, so a template must end with the
-version segment or continue with `/` - `/api/private/v1/short-urls` matches, a version glued to another word
+version segment or continue with `/` - `/api/private/auth/v2/short-urls` matches, a version glued to another word
 (`/apiv1`) does not.
 
 ## Why these attributes and not the ASP.NET ones

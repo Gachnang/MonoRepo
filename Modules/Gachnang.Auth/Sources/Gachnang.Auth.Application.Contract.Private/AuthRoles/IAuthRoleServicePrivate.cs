@@ -1,4 +1,4 @@
-using Gachnang.Auth.AuthUsers;
+﻿using Gachnang.Auth.AuthUsers;
 using Gachnang.Core.Api;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
@@ -8,12 +8,15 @@ using Refit;
 namespace Gachnang.Auth.AuthRoles;
 
 /// <summary>Represents public service that manages authentication roles.</summary>
+[WithTags(nameof(AuthRoles))]
 public interface IAuthRoleServicePrivate : IAuthRoleServicePublic
 {
     /// <summary>Gets a paged list of authentication role.</summary>
     /// <param name="request">The request to filter and page the authentication roles.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    [Get($"{ApiConsts.ApiBaseRouteV1}/{AuthRoutesPublic.Roles.Group}/{AuthRoutesPrivate.Roles.RolesPrivate}")]
+    [Get($"{GroupName}/private")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<PagedResult<AuthRoleDto>>]
     Task<Result<PagedResult<AuthRoleDto>, Problem>> GetAuthRolesPrivateAsync(
         AuthRolePrivateRequest request,
         CancellationToken cancellationToken = default);
@@ -22,24 +25,30 @@ public interface IAuthRoleServicePrivate : IAuthRoleServicePublic
     /// <param name="authRoleId">The unique identifier of the role to update.</param>
     /// <param name="authRoleUpdateDto">The data transfer object containing the information of the role to update.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    [Put($"{ApiConsts.ApiBaseRouteV1}/{AuthRoutesPublic.Roles.Group}/{AuthRoutesPrivate.Roles.ById}")]
+    [Put($"{GroupName}/{{authRoleId:Guid}}")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<AuthRoleDto>]
     Task<Result<AuthRoleDto, Problem>> UpdateAuthRoleAsync(
         AuthRoleId authRoleId,
-        AuthRoleUpdateDto authRoleUpdateDto,
+        [Body(BodySerializationMethod.Serialized)] AuthRoleUpdateDto authRoleUpdateDto,
         CancellationToken cancellationToken = default);
 
     /// <summary>Creates a new authentication role.</summary>
     /// <param name="authRoleCreateDto">The data transfer object containing the information of the role to create.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    [Post($"{ApiConsts.ApiBaseRouteV1}/{AuthRoutesPublic.Roles.Group}")]
+    [Post($"{GroupName}")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<AuthRoleDto>(201)]
     Task<Result<AuthRoleDto, Problem>> CreateAuthRoleAsync(
-        AuthRoleCreateDto authRoleCreateDto,
+        [Body(BodySerializationMethod.Serialized)] AuthRoleCreateDto authRoleCreateDto,
         CancellationToken cancellationToken = default);
 
     /// <summary>Deletes the authentication role with the specified identifier <paramref name="authRoleId" />.</summary>
     /// <param name="authRoleId">The unique identifier of the role to delete.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    [Delete($"{ApiConsts.ApiBaseRouteV1}/{AuthRoutesPublic.Roles.Group}/{AuthRoutesPrivate.Roles.ById}")]
+    [Delete($"{GroupName}/{{authRoleId:Guid}}")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<AuthRoleDto>]
     Task<Result<AuthRoleDto, Problem>> DeleteAuthRoleAsync(
         AuthRoleId authRoleId,
         CancellationToken cancellationToken = default);
@@ -55,11 +64,13 @@ public interface IAuthRoleServicePrivate : IAuthRoleServicePublic
     ///     to update.
     /// </param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    [Put($"{ApiConsts.ApiBaseRouteV1}/{AuthRoutesPublic.Roles.Group}/{AuthRoutesPrivate.Roles.TranslationsById}")]
+    [Put($"{GroupName}/{{authRoleId:Guid}}/translations/{{authRoleTranslationId:Guid}}")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<AuthRoleTranslationDto>]
     Task<Result<AuthRoleTranslationDto, Problem>> UpdateAuthRoleTranslationAsync(
         AuthRoleId authRoleId,
         AuthRoleTranslationId authRoleTranslationId,
-        AuthRoleTranslationUpdateDto authRoleTranslationUpdateDto,
+        [Body(BodySerializationMethod.Serialized)] AuthRoleTranslationUpdateDto authRoleTranslationUpdateDto,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -72,10 +83,12 @@ public interface IAuthRoleServicePrivate : IAuthRoleServicePublic
     ///     to create.
     /// </param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    [Post($"{ApiConsts.ApiBaseRouteV1}/{AuthRoutesPublic.Roles.Group}/{AuthRoutesPrivate.Roles.Translations}")]
+    [Post($"{GroupName}/{{authRoleId:Guid}}/translations")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<AuthRoleTranslationDto>(201)]
     Task<Result<AuthRoleTranslationDto, Problem>> CreateAuthRoleTranslationAsync(
         AuthRoleId authRoleId,
-        AuthRoleTranslationCreateDto authRoleTranslationCreateDto,
+        [Body(BodySerializationMethod.Serialized)] AuthRoleTranslationCreateDto authRoleTranslationCreateDto,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -89,7 +102,9 @@ public interface IAuthRoleServicePrivate : IAuthRoleServicePublic
     ///     A <see cref="Result{TSuccess, TFailure}" /> containing the deleted <see cref="AuthRoleTranslationDto" /> on
     ///     success,  or a <see cref="Problem" /> describing the error on failure.
     /// </returns>
-    [Delete($"{ApiConsts.ApiBaseRouteV1}/{AuthRoutesPublic.Roles.Group}/{AuthRoutesPrivate.Roles.TranslationsById}")]
+    [Delete($"{GroupName}/{{authRoleId:Guid}}/translations/{{authRoleTranslationId:Guid}}")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<AuthRoleTranslationDto>]
     Task<Result<AuthRoleTranslationDto, Problem>> DeleteAuthRoleTranslationAsync(
         AuthRoleId authRoleId,
         AuthRoleTranslationId authRoleTranslationId,
@@ -98,7 +113,9 @@ public interface IAuthRoleServicePrivate : IAuthRoleServicePublic
     /// <summary>Gets the authentication role with the specified identifier <paramref name="authRoleId" />.</summary>
     /// <param name="authRoleId">The unique identifier of the role to be retrieved.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    [Get($"{ApiConsts.ApiBaseRouteV1}/{AuthRoutesPublic.Roles.Group}/{AuthRoutesPrivate.Roles.ById}")]
+    [Get($"{GroupName}/{{authRoleId:Guid}}")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<AuthRoleDto>]
     Task<Result<AuthRoleDto, Problem>> GetAuthRoleByIdAsync(
         AuthRoleId authRoleId,
         CancellationToken cancellationToken = default);
@@ -109,7 +126,9 @@ public interface IAuthRoleServicePrivate : IAuthRoleServicePublic
     /// </summary>
     /// <param name="authRoleId">The unique identifier of the role to be retrieved.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    [Get($"{ApiConsts.ApiBaseRouteV1}/{AuthRoutesPublic.Roles.Group}/{AuthRoutesPrivate.Roles.Translations}")]
+    [Get($"{GroupName}/{{authRoleId:Guid}}/translations")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<IReadOnlyList<AuthRoleTranslationDto>>]
     Task<Result<IReadOnlyList<AuthRoleTranslationDto>, Problem>> GetAuthRoleTranslationsAsync(
         AuthRoleId authRoleId,
         CancellationToken cancellationToken = default);
@@ -117,7 +136,9 @@ public interface IAuthRoleServicePrivate : IAuthRoleServicePublic
     /// <summary>Gets a paged list of authentication role with translations.</summary>
     /// <param name="privateRequest">The privateRequest to filter and page the authentication roles.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    [Get($"{ApiConsts.ApiBaseRouteV1}/{AuthRoutesPublic.Roles.Group}/{AuthRoutesPrivate.Roles.WithTranslation}")]
+    [Get($"{GroupName}/with-translation")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<PagedResult<AuthRoleWithTranslationsDto>>]
     Task<Result<PagedResult<AuthRoleWithTranslationsDto>, Problem>> GetAuthRolesWithTranslationsAsync(
         AuthRolePrivateRequest privateRequest,
         CancellationToken cancellationToken = default);
@@ -127,7 +148,9 @@ public interface IAuthRoleServicePrivate : IAuthRoleServicePublic
     /// <param name="excludedRoleId">The id of the role to exclude from the check (optional).</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>True if a role with the given name exists, otherwise false.</returns>
-    [Get($"{ApiConsts.ApiBaseRouteV1}/{AuthRoutesPublic.Roles.Group}/{AuthRoutesPrivate.Roles.ExistsRoleWithName}")]
+    [Get($"{GroupName}/exists-role-with-name")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<bool>]
     Task<Result<bool, Problem>> ExistsAuthRoleWithNameAsync(
         string roleName,
         AuthRoleId? excludedRoleId = null,
@@ -140,9 +163,12 @@ public interface IAuthRoleServicePrivate : IAuthRoleServicePublic
     /// <param name="authRoleId">The unique identifier of the role the claim belongs to.</param>
     /// <param name="claim">The claim to add.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    [Post($"{GroupName}/{{authRoleId:Guid}}/claims")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<AuthRoleDto>(201)]
     Task<Result<AuthRoleDto, Problem>> AddAuthRoleClaimAsync(
         AuthRoleId authRoleId,
-        ClaimDto claim,
+        [Body(BodySerializationMethod.Serialized)] ClaimDto claim,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -152,14 +178,20 @@ public interface IAuthRoleServicePrivate : IAuthRoleServicePublic
     /// <param name="authRoleId">The unique identifier of the role the claim belongs to.</param>
     /// <param name="claim">The claim to remove; type and value identify the claim.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    [Delete($"{GroupName}/{{authRoleId:Guid}}/claims")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<AuthRoleDto>]
     Task<Result<AuthRoleDto, Problem>> RemoveAuthRoleClaimAsync(
         AuthRoleId authRoleId,
-        ClaimDto claim,
+        [Body(BodySerializationMethod.Serialized)] ClaimDto claim,
         CancellationToken cancellationToken = default);
 
     /// <summary>Gets the claims of the authentication role with the specified identifier <paramref name="authRoleId" />.</summary>
     /// <param name="authRoleId">The unique identifier of the role whose claims are to be retrieved.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    [Get($"{GroupName}/{{authRoleId:Guid}}/claims")]
+    [MapApiAudience(ApiAudience.Private)]
+    [ProducesResponse<IReadOnlyList<ClaimDto>>]
     Task<Result<IReadOnlyList<ClaimDto>, Problem>> GetAuthRoleClaimsAsync(
         AuthRoleId authRoleId,
         CancellationToken cancellationToken = default);

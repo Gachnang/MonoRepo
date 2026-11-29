@@ -54,8 +54,8 @@ wildcard, not host-configurable. The `OpenApi` and `OpenApiOption` **configurati
 
 `UseGachnangCoreApi` chains, in this order and for a reason:
 
-`UseHttpLogging` → `UseHttpsRedirection` → `UseCors("default")` → `UseRouting` → `ApiAudienceMiddleware` →
-`UseForwardedHeaders` → `UseAuthentication` → `UseAuthorization` → `AuthenticationStateMiddleware` →
+`UseForwardedHeaders` → `UseHttpLogging` → `UseHttpsRedirection` → `UseCors("default")` → `UseRouting` →
+`ApiAudienceMiddleware` → `UseAuthentication` → `UseAuthorization` → `AuthenticationStateMiddleware` →
 `UseRequestLocalization` → `UseOpenApi` (own `UseEndpoints` with `MapOpenApi().CacheOutput()`) → `UseEndpoints` (map
 `GET /openapi`, `ExcludeFromDescription`) → `UseSwaggerUi`.
 
@@ -63,7 +63,11 @@ The two `UseEndpoints` calls are intentional: `MapOpenApi()` serves `/openapi/{d
 document-list endpoint the gateway reads. HttpLogging logs request properties, query and response properties/headers with
 `CombineLogs = false`.
 
-- `UseForwardedHeaders` runs **after** `UseHttpsRedirection` and `UseRouting` on purpose: applied earlier, every plain-http call through a gateway is answered by the redirect middleware with a `307` to the upstream's own https port (`GET http://localhost:8006/api/public/v1/users/current` → `https://localhost:8010/...`), an address the caller cannot reach. The forwarded values still apply to authentication, authorization and the endpoints.
+- `UseForwardedHeaders` runs **first**, before `UseHttpLogging` and before `UseHttpsRedirection`: it is the only component that turns `X-Forwarded-For`, `-Proto` and `-Host` into `RemoteIpAddress`, `Request.Scheme` and `Request.Host`. Everything from `UseAuthentication` on already ran behind it, so the two components the position actually decides are those:
+  - `UseHttpLogging` logged the **hop**, not the caller: through the gateway every log line and every audit entry named the gateway address. With the rewrite first the client address is the real one.
+  - `UseHttpsRedirection` judged the scheme of the hop. Deployed, TLS ends in front of the stack and the containers listen plain http ([Orchestrations](../../../Orchestrations/README.md)), where the middleware cannot determine an https port and does not redirect at all - in the development model, where a module does have an https port, it decides whether the caller gets its `307`.
+  The visible change in development: a caller that uses a plain-http port of a gateway is now redirected to `https://` that same address, because `X-Forwarded-Proto` tells the module the caller came over http. Use the https ports - `https://localhost:8005` and `https://localhost:8000` - rather than `8006`/`8001`, which is the http side of the two gateway profiles.
+  The price of running first: `KnownIPNetworks` and `KnownProxies` are cleared (`ServiceRegistrationCoreApi.cs:120-121`), so whoever can reach a service directly has its forwarded values believed - see the open TODO at the end of this file.
 - `ApiAudienceMiddleware` runs **after** routing, because it reads the matched endpoint's metadata.
 - `AuthenticationStateMiddleware` runs **after** `UseAuthorization` - it copies `HttpContext.User` into the scoped
   `IAuthenticationState` with `authenticationState.Change(new(user))`, so application code (and the tenant/user query
@@ -77,14 +81,20 @@ process.
 
 ## Audience and version
 
-The route template of every API carries the audience: `ApiConsts.ApiBaseRouteV1` is
-`/api/{apiAudience:apiAudience}/v1`. The `{apiAudience}` token is constrained by `ApiAudienceConstraint`, which accepts
-only the names of the `ApiAudience` enum (case-insensitive). `ApiAudienceMiddleware` then compares the requested
-audience against the `[MapApiAudience(...)]` metadata on the endpoint and answers plain `404` when the endpoint is not
-exposed for that audience - an unlisted audience never leaks as `403`, and an unparsable audience value is a `404` too.
+The route template of every API carries the audience: `ApiConsts.ApiBaseRoute` is `/api/{apiAudience:apiAudience}` and
+the module names its own segment behind it (`/api/{apiAudience:apiAudience}/auth/users/current`). The `{apiAudience}`
+token is constrained by `ApiAudienceConstraint`, which accepts only the names of the `ApiAudience` enum
+(case-insensitive). `ApiAudienceMiddleware` then compares the requested audience against the `[MapApiAudience(...)]`
+metadata on the endpoint and answers plain `404` when the endpoint is not exposed for that audience - an unlisted
+audience never leaks as `403`, and an unparsable audience value is a `404` too.
 
-Versions are plain route segments (`v1`, `v2` in `ApiConsts`) plus `ApiVersionRegex` for extracting the version from a
-template; `ApiVersionDescriptionProvider` and `ApiAudienceDescriptionProvider` feed both into the API explorer.
+A version is not part of the base route and never added automatically: a route without one is version 1, a module that
+versions a group writes the literal (`.../v2/...`). `ApiVersionRegex` reads it back out of the template through
+`ApiVersionDescriptionProvider`, which defaults everything else to `ApiConsts.ApiVersion1`, and
+`ApiAudienceDescriptionProvider` turns audience and version into the document an operation lands in. A version cannot be
+declared optional: ASP.NET only matches an optional parameter at the end of a template, so
+`/api/{apiAudience:apiAudience}/auth/{apiVersion:apiVersion?}/users/current` answers the versioned path and `404`s the
+versionless one.
 
 ## OpenAPI documents
 
@@ -155,6 +165,25 @@ which indicates a wrongfully used result-pattern" - because problems are meant t
 response then carries `traceId`, `spanId`, `parentId` (from `IActivityState`) and `isAuthenticated`, plus `userId`,
 `userName`, `tenantId`, `tenantName` when authenticated.
 
+## Parameter binding
+
+The generator turns a Refit contract into a minimal api delegate, so the binding rules of a minimal api apply to every
+contract - including the ones that fail while the endpoint is built rather than at the call. A list that travels in the
+query string MUST be an array. Measured on `Microsoft.AspNetCore.App` 10.0 in a host with the same shape as the generated
+code (`MapMethods(path, verbs, (Delegate)handler)`, request `?names=a&names=b`):
+
+| Parameter                                   | Result of the request |
+| ------------------------------------------- | --------------------- |
+| `string[] names`, `[FromQuery] string[] names` | binds, both values arrive; no key at all gives an empty array, not a `400` |
+| `[FromQuery] StringValues names`            | binds, but it is a framework type no client and no contract should carry |
+| `[FromQuery]` on `List<string>`, `IList<string>`, `IReadOnlyList<string>`, `IReadOnlyCollection<string>`, `IEnumerable<string>` | the endpoint throws while it is built: `names must have a valid TryParse method to support converting from a string.` |
+| `IEnumerable<string> names` without an attribute | builds and answers, the parameter arrives **empty**, no error anywhere |
+
+The read-only interfaces are the better types everywhere else in a contract, and none of them binds here: the array stays
+in the signature and the implementation treats it as read-only. The last row is the dangerous one, it is wrong in silence.
+A single value per key is the only form an interface can express; several values per key are sent as repeated keys
+(`?names=a&names=b`), which is what Refit does with an array parameter.
+
 ## ETags
 
 `ETagHelper.BuildEtag(concurrencyToken, languageDependent = true, suffix = null)` builds the tag from
@@ -169,12 +198,36 @@ success (`2xx`/`3xx`) or carries no status code. There is **no** `If-Match` supp
 representation is a projection rather than a single entity, the `suffix` carries the discriminating part, e.g.
 `"{Take}:{Skip}:{SortOrder}:{FullText}:..."` for a paged list.
 
+### When to use it
+
+Wrap a `GET` in `HandleEtagAsync` wherever the module exposes a `GetMaxConcurrencyToken<X>Async` for the aggregate the read
+answers from. That token is the validator: it is the maximum concurrency token over the whole table, so a write anywhere in
+the aggregate changes every tag of the family. It invalidates too much and never too little, which is the only direction a
+cache may fail in, and the client that replays `If-None-Match` gets its `304` without the service being called at all.
+
+| Read                                                                                       | Token                                     |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| users, user by id, user with roles, user tenants, two-factor providers, user existence       | `GetMaxConcurrencyTokenUsersAsync`          |
+| the right definitions: `/rights/**`, right by id and by name, right history                  | `GetMaxConcurrencyTokenRightsAsync`         |
+| what a role ends up with: `/rights/by-role-name`, `/rights/by-role-names`                    | `GetMaxConcurrencyTokenRoleRightMappingAsync` |
+| what a role was given: `/role-rights/**`, `/rights/by-role-id`                               | `GetMaxConcurrencyTokenRoleRightsAsync`     |
+| the role definitions and their translations: `/roles/**`                                     | `GetMaxConcurrencyTokenRolesAsync`          |
+| role inheritance: `/role-role-rights/**`                                                     | `GetMaxConcurrencyTokenRoleRoleRightsAsync` |
+
+The reads that stay untagged do it on purpose, and the reason is always that no single token validates them: every
+`Tenants` read, because the module exposes no concurrency token for tenants, so the tag would be a constant that only the
+deployment time changes; `roles/{authRoleId}/claims`
+answers from `AuthRoleClaims` and writing a claim does not move the roles token; `role-rights/{roleId}/composition` spans
+the assignments and the inheritance, so it would need both tokens combined - a combined tag is a call to both before the
+result is known, which costs the request the caching was meant to save, so it stays untagged until a read needs it badly
+enough to pay.
+
 ## Used by
 
 `Gachnang.Gateway.Server` and the `Api` project of every module (which passes the generated endpoint classes through the
 generator `Gachnang.Core.Api.EndpointGenerator`). Contracts normally need only the smaller
 [Gachnang.Core.Api.Shared](../Gachnang.Core.Api.Shared/README.md) - `ApiAudience`, `ApiConsts` and the metadata attributes
-all live there, and they are what `IAuthRightServiceApi` actually uses.
+all live there, and they are what a contract such as `IAuthRightServicePrivate` actually uses.
 
 Known deviation: `Gachnang.Auth.Application.Contract.Private` references this whole project although its code only needs
 `Api.Shared`, which pulls ASP.NET into a contract project against the layer rule in

@@ -58,16 +58,17 @@ Every Compose call in the artifact folder needs both `-f docker-compose.yaml` an
 ## Verifying a deployment
 
 | Probe                                                                | Expected                                                            |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `docker compose -f docker-compose.yaml --env-file .env.Production ps -a` | every service `Up`, `auth-migrator-runner` and `create-databases` `Exited (0)` - both may have restarted a few times to get there, see [Databases](#databases) |
 | `curl -fsS http://localhost:8080/health` and `:8081/health`          | `200` with `{"status": "Healthy"}` from both gateways               |
-| `curl -fsS http://localhost:8081/api/private/v1/shortener/short-urls` | `200` with the paged list, routed through the private gateway       |
-| `curl -i http://localhost:8080/api/public/v1/users/current`          | `401` with the problem json of the auth server                      |
-| `curl -i http://localhost:8080/api/public/v1/nosuchmodule/x`         | `404` with an empty body, from the gateway itself                   |
+| `curl -fsS http://localhost:8081/api/private/url-shortener/short-urls` | `200` with the paged list, routed through the private gateway       |
+| `curl -i http://localhost:8080/api/public/auth/users/current`         | `401` with the problem json of the auth server                      |
+| `curl -i http://localhost:8080/api/public/auth/nosuchmodule/x`        | `404` with an empty body, from the gateway itself                   |
 | `curl -fsS http://localhost:8081/openapi/private-v1.json`            | `200` with the OpenAPI document merged from all private upstreams   |
-| `docker logs <gateway container>` with a search for `routes refreshed` | the route table the gateway built from the module documents: every documented path, one catch-all per cluster naming a single module, and the warnings that name every prefix left without one |
+| `docker logs <gateway container>` with a search for `Reverse proxy routes applied` | the route table the gateway took from the `Routes` of its destinations, one line naming every pattern |
+| `docker logs <gateway container>` with a search for `No route of cluster` | every path a module documents that no configured route covers, grouped by the pattern that would - nothing when the configuration is complete |
 
-A gateway answers `404` until its first route refresh, within 10 s after its upstreams reply. Redis and SQL Server are reachable on the compose network only, no port of theirs is published to the machine.
+A gateway routes from its first request: the table comes from its own configuration and no upstream has to be up for it to exist. The documents are read once per destination, to warn about a path no route covers - see [Route validation](../Servers/Gachnang.Gateway.Server/README.md#route-validation). Redis and SQL Server are reachable on the compose network only, no port of theirs is published to the machine.
 
 ## Update, roll back, tear down
 
@@ -191,8 +192,8 @@ Compose names the services after the resources, so a cross-resource reference re
 - The image of `create-databases` MUST stay the image `mssql` runs on, or the one-shot pays for a second multi-gigabyte image. Both are `mcr.microsoft.com/mssql/server:2022-latest` today; check it on an Aspire upgrade.
 - `composeService.ContainerName = null` for deployment MUST stay. The development `WithContainerName` collides with the container of the same Docker host, and a fixed name pins the stack to one copy per machine.
 - `AddDockerComposeEnvironment` MUST stay reachable from every resource that has to ship, or `aspire publish` writes nothing for it.
-- A destination `Routes` pattern is used exactly as written - it bypasses the audience convention the documents carry, so a pattern naming `/api/private/...` is routed on the public instance too. Add one only for a path no document can show.
-- The gateway derives a catch-all for `/api/{audience}/{version}/{module}` alone, and only while a cluster documents exactly one of them. Every other prefix - the `/s/{shortenedUrl}` redirect of the UrlShortener, the `/.well-known/` discovery of the auth server - is a `Routes` pattern of its destination or it is not routed at all; the refresh log names what is left without one, and nothing is derived from a path that names no module.
+- A destination `Routes` pattern is used exactly as written, and it IS the route table: the audience split hangs on it alone, so a pattern naming `/api/private/...` in the destination of the public gateway is routed there too. Write `{apiAudience}` and let `WithReferenceToGateways` replace it per gateway.
+- The gateway derives nothing: every prefix - the api prefix of a module, the `/s/{shortenedUrl}` redirect of the UrlShortener, the `/.well-known/` discovery of the auth server - has to be a `Routes` pattern of its destination or it is not routed at all. The validation names what is missing with the pattern to add, see [Route validation](../Servers/Gachnang.Gateway.Server/README.md#route-validation).
 - A resource that really needs a Dockerfile opts in with `PublishAsDockerFile` plus `AddDockerfileBuilder`. Nothing does today.
 
 ## Known limits
@@ -201,9 +202,9 @@ Compose names the services after the resources, so a cross-resource reference re
 | -------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------- |
 | Swagger login needs TLS in front             | The uris now name the configured origins, but OpenIddict still refuses non-HTTPS with `ID2083`, so a stack without a TLS-terminating proxy cannot complete the login flow, and origins left at the `https://localhost:8080` and `https://localhost:8081` defaults are unreachable from another machine | Put TLS in front of the gateways, set `GATEWAYPUBLICBASEURL` and `GATEWAYPRIVATEBASEURL` to that `https` origin, then re-run `auth-migrator-runner`, which writes the uris into the database |
 | `.env.Production` carries the development values | A stack deployed without step 4 runs on the development passwords, and the `sa` password of `create-databases` shows in `docker inspect` | Per environment env files kept outside the artifact, or a secret store the server reads |
-| No compose `healthcheck` is emitted          | `depends_on` comes out as `service_started`, so Compose orders process starts, not readiness, and the two one-shots of [Databases](#databases) run against a server that is not ready yet | Health checks per service, which turn those retries into `service_healthy` gates, or accept the `404` window of a cold gateway |
+| No compose `healthcheck` is emitted          | `depends_on` comes out as `service_started`, so Compose orders process starts, not readiness, and the two one-shots of [Databases](#databases) run against a server that is not ready yet | Health checks per service, which turn those retries into `service_healthy` gates, or accept that a one-shot starts before the server is ready and has to retry |
 | ASP.NET DataProtection keys live in the container | Cookies and antiforgery tokens die with the container and are not shared between instances, warned about in the auth and gateway logs | A shared key ring: `PersistKeysToFileSystem` on a volume, or Redis |
-| Only documented paths are routed             | A path no OpenAPI document of its module shows a prefix for answers `404` at the gateway, among them the module's own `/openapi` list url, and so does every path under a prefix the gateway did not derive - it derives one only for `/api/{audience}/{version}/{module}` | Document the endpoint, or name the pattern in the `Routes` of its destination - the AppHost does it for `/.well-known/{**catch-all}` of the auth server; see [Gachnang.Gateway.Server](../Servers/Gachnang.Gateway.Server/README.md#how-the-routes-get-there) |
+| Only configured routes are routed            | A path whose prefix no `Routes` pattern of its destination names answers `404` at the gateway, among them the module's own `/openapi` list url | Name the prefix in the `routes:` of `WithReferenceToGateways`; the validator log names the pattern for every path a module documents without one; see [Gachnang.Gateway.Server](../Servers/Gachnang.Gateway.Server/README.md#how-the-routes-get-there) |
 | The dashboard image is a nightly repository behind a stable version | `mcr.microsoft.com/aspire/nightly/dashboard:17.0` can move under a fixed version number | Pin the image, or drop the dashboard from the stack |
 
 ## Sources

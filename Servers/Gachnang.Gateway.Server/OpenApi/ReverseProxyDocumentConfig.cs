@@ -5,8 +5,8 @@ namespace Gachnang.Gateway.OpenApi;
 /// <summary>Defines the configuration for the reverse proxy documents.</summary>
 internal sealed class ReverseProxyDocumentConfig
 {
-    /// <summary>The clusters of the reverse proxy. Routes are not configured here: they are the paths the
-    ///     destinations document, see <see cref="Gachnang.Gateway.Routing.OpenApiRouteRefreshService" />.</summary>
+    /// <summary>The clusters of the reverse proxy, with the route patterns of every destination: the routes of the
+    ///     proxy are exactly what <c>Routes</c> names, see <see cref="Gachnang.Gateway.Routing.RouteTable" />.</summary>
     /// <inheritdoc cref="Yarp.ReverseProxy.Configuration.IProxyConfig.Clusters" />
     public IReadOnlyDictionary<string, Cluster> Clusters { get; set; } =
         new Dictionary<string, Cluster>(StringComparer.Ordinal);
@@ -35,10 +35,12 @@ internal sealed class ReverseProxyDocumentConfig
             /// </summary>
             public string? Audience { get; set; }
 
-            /// <summary>The route patterns this destination is routed with in addition to the paths read from its
-            ///     OpenAPI documents, <c>;</c>-separated.
-            ///     <para>For a path no document of the destination names, such as the discovery endpoint OpenIddict
-            ///     serves itself. A pattern is used exactly as written, the audience inside it included.</para>
+            /// <summary>The route patterns of this destination, <c>;</c>-separated.
+            ///     <para>These are the routes of the cluster: what no pattern here covers is not routed, whatever a
+            ///     document of the destination documents. The documents are read once to warn about a path no pattern
+            ///     covers, see <see cref="Gachnang.Gateway.Routing.OpenApiRouteValidator" />.</para>
+            ///     <para>A pattern is used exactly as written, the audience inside it included. A pattern on a path the
+            ///     gateway answers itself, and a pattern YARP would reject, are skipped with a log line.</para>
             /// </summary>
             public string? Routes { get; set; }
         }

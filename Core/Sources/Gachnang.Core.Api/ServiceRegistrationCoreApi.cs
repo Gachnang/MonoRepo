@@ -267,12 +267,12 @@ public static class ServiceRegistrationCoreApi
         IOptions<OpenApiOption> openApiOptions = app.ApplicationServices.GetRequiredService<IOptions<OpenApiOption>>();
         app
             // middleware / pipeline
+            .UseForwardedHeaders()
             .UseHttpLogging()
             .UseHttpsRedirection()
             .UseCors(CorsPolicyName)
             .UseRouting()
             .UseMiddleware<ApiAudienceMiddleware>()
-            .UseForwardedHeaders()
             // authorization
             .UseAuthentication()
             .UseAuthorization()
@@ -312,13 +312,11 @@ public static class ServiceRegistrationCoreApi
 
                 if (string.IsNullOrEmpty(openApiOptions.Value.OAuth.ClientId))
                 {
-                    // throw new InvalidOperationException("Swagger OAuth Client ID is not configured.");
                     openApiOptions.Value.OAuth.ClientId = "swagger-ui";
                 }
 
                 if (string.IsNullOrEmpty(openApiOptions.Value.OAuth.ClientSecret))
                 {
-                    // throw new InvalidOperationException("Swagger OAuth Client secret is not configured.");
                     openApiOptions.Value.OAuth.ClientSecret = "swagger-ui";
                 }
 

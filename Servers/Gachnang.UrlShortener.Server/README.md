@@ -40,7 +40,7 @@ See [Gachnang.Core.Api](../../Core/Sources/Gachnang.Core.Api/README.md) for the 
 
 | Route                                       | Purpose                                            |
 | ------------------------------------------- | -------------------------------------------------- |
-| `/api/{apiAudience:apiAudience}/v1/shortener/short-urls...` | the generated endpoints of `IShortUrlServicePublic` / `IShortUrlServicePrivate` |
+| `/api/{apiAudience:apiAudience}/url-shortener/short-urls...` | the generated endpoints of `IShortUrlServicePublic` / `IShortUrlServicePrivate` |
 | `GET /s/{shortenedUrl}`                     | redirect to the long url, mapped by hand because it is not under `/api` |
 | `GET /openapi`, `GET /openapi/{documentName}.json`, `/swagger` | documents and Swagger UI (`UseGachnangCoreApi`) |
 | `/health`, `/alive`                         | health probes from `AddServiceDefaults()`          |

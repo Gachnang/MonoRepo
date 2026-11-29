@@ -223,8 +223,24 @@ endpoint implementation `ExampleServiceEndpoints.cs`.
 The `IXService` interface lives in the module's `Application.Contract` layer. Follow the Result-Pattern: exposed
 methods MUST return `Result<T, Problem>`.
 
-- Route: Refit HTTP method attributes (`[Get]`, `[Post]`, `[Put]`, `[Patch]`, `[Delete]`) whose template always starts
-  with `ApiConsts.ApiBaseRouteV1` (= `/api/{apiAudience:apiAudience}/v1`; `V2` exists as well).
+- Route: Refit HTTP method attributes (`[Get]`, `[Post]`, `[Put]`, `[Patch]`, `[Delete]`) whose template starts with
+  `ApiConsts.ApiBaseRoute` (= `/api/{apiAudience:apiAudience}`) and continues with the module name and the resource
+  group: `/api/{apiAudience:apiAudience}/auth/users/{userId:Guid}`. The module segment is what the gateway routes on, a
+  route without it is unreachable through the gateway. A version is never added - a route without one is version 1 and a
+  versioned group writes the literal itself (`.../v2/...`), see [ApiConsts](Core/Sources/Gachnang.Core.Api.Shared/README.md#route-constants).
+- The interface owns its paths. Group and sub path are `private const string` members of the interface that declares
+  them (`const string GroupName = ApiConsts.ApiBaseRoute + "/auth/users";`), never a static route-const class shared
+  between contracts: a shared class is where two interfaces drift apart on one path while both compile.
+- `IXxxServiceApi` twins of a service interface are forbidden: the service interface IS the Refit contract, implemented
+  by the Application layer on the server and by Refit's generated client in the `ApiClient` layer.
+- A list that travels in the query string is an array (`[Query] string[] names`, sent as `?names=a&names=b`). That form
+  binds to an array and to nothing else: every list interface (`List`, `IList`, `IReadOnlyList`) throws while the endpoint
+  is built and an unattributed `IEnumerable<string>` arrives empty without an error, see
+  [Core.Api - Parameter binding](Core/Sources/Gachnang.Core.Api/README.md#parameter-binding).
+- A `GET` whose aggregate exposes a `GetMaxConcurrencyToken<X>Async` is wrapped in `httpContext.HandleEtagAsync` with that
+  token, in the endpoint class, not in the service: the token is the cache validator and a matching `If-None-Match` answers
+  `304` before the service runs. A read that no single token validates stays untagged and says why, see
+  [Core.Api - When to use it](Core/Sources/Gachnang.Core.Api/README.md#when-to-use-it).
 - `[MapApiAudience(ApiAudience.Public)]` / `(ApiAudience.Private)` restrict the audience route segment;
   `[WithTags("X")]` groups the OpenAPI docs.
 - Audience restriction is opt-in and metadata driven: `ApiAudienceMiddleware` rejects a request only when the endpoint

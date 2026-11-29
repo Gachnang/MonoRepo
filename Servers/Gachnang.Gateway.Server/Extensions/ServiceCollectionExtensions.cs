@@ -11,6 +11,9 @@ internal static class ServiceCollectionExtensions
     ///     included.</summary>
     private static readonly TimeSpan OpenApiRequestTimeout = TimeSpan.FromSeconds(10);
 
+    /// <summary>The log category of the route table, which is built here rather than in a type of its own.</summary>
+    private const string RouteLoggerCategory = "Gachnang.Gateway.Routing";
+
     public static IReverseProxyBuilder AddOpenApi(
         this IReverseProxyBuilder builder,
         IConfigurationSection configurationSection)
@@ -23,15 +26,21 @@ internal static class ServiceCollectionExtensions
         return builder;
     }
 
-    /// <summary>Adds the routes of the reverse proxy from the OpenAPI documents of the configured destinations
-    ///     instead of the <c>ReverseProxy:Routes</c> configuration, which the proxy therefore never reads.</summary>
+    /// <summary>Adds the routes of the reverse proxy, built from the <c>Routes</c> the destinations name before the
+    ///     proxy ever reads its configuration, so no request meets a gateway without routes. The OpenAPI documents of a
+    ///     destination are read once, by <see cref="OpenApiRouteValidator" />, to warn about a path no route covers.</summary>
     public static IReverseProxyBuilder AddOpenApiRoutes(this IReverseProxyBuilder builder)
     {
-        builder.Services.AddSingleton(sp => new InMemoryConfigProvider(
-            [],
-            GetClusters(sp.GetRequiredService<IOptions<ReverseProxyDocumentConfig>>().Value)));
+        builder.Services.AddSingleton(sp =>
+        {
+            ReverseProxyDocumentConfig config = sp.GetRequiredService<IOptions<ReverseProxyDocumentConfig>>().Value;
+            ILogger logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger(RouteLoggerCategory);
+
+            return new InMemoryConfigProvider(RouteTable.Build(config, logger), GetClusters(config));
+        });
+
         builder.Services.AddSingleton<IProxyConfigProvider>(sp => sp.GetRequiredService<InMemoryConfigProvider>());
-        builder.Services.AddHostedService<OpenApiRouteRefreshService>();
+        builder.Services.AddHostedService<OpenApiRouteValidator>();
 
         return builder;
     }
@@ -69,7 +78,7 @@ internal static class ServiceCollectionExtensions
                 IHttpClientBuilder httpClientBuilder =
                     builder.Services.AddHttpClient($"{cluster.Key}_{destination.Key}");
 
-                // an unreachable upstream must not stall the document aggregation or the route refresh
+                // an unreachable upstream must not stall the document aggregation or the route validation
                 httpClientBuilder
                     .AddServiceDiscovery()
                     .ConfigureHttpClient(client => client.Timeout = OpenApiRequestTimeout)

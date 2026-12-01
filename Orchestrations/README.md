@@ -39,8 +39,8 @@ The dashboard opens at `https://localhost:17186` (the `https` launch profile; th
 | `Hangfire`              | database `Gachnang.Hangfire`             | job storage for the scheduler                              |
 | `gateway-server-public` | `Gachnang.Gateway.Server`, launch profile `Gachnang.Gateway.Server.Public` | see [gateway](../Servers/Gachnang.Gateway.Server/README.md) |
 | `gateway-server-private` | same csproj, launch profile `Gachnang.Gateway.Server.Private` | second instance of one project, private audience routes   |
-| `auth-server`           | project `Gachnang.Auth.Server`           | waits for `AuthDbContext`, `Hangfire` and `redis`; route name `Auth` |
-| `auth-migrator-runner`  | project `Gachnang.Auth.Migrator.Runner`  | waits for `AuthDbContext`; runs the Auth data migrations and exits; registered last because it reads the redirect-uri list |
+| `auth-server`           | project `Gachnang.Auth.Server`           | waits for `AuthDbContext`, `Hangfire`, `redis` and the completion of `auth-migrator-runner`; route name `Auth` |
+| `auth-migrator-runner`  | project `Gachnang.Auth.Migrator.Runner`  | waits for `AuthDbContext`; applies the Auth EF schema, then the data migrations, and exits - `1` on failure; `auth-server` waits for its completion; registered last because it reads the redirect-uri list |
 | `urlshortener-server`   | project `Gachnang.UrlShortener.Server`   | waits for `UrlShortenerDbContext`; route name `UrlShortener` |
 
 Services are Aspire project v2 resources: `builder.AddDotnetProject(name, path, options)` resolves the csproj by a path relative to the AppHost instead of through a `ProjectReference`, and Aspire builds them itself - the AppHost therefore references no service project. Container, volume and host-port values live in [ConfigurationConsts](Gachnang.Aspire.AppHost/ConfigurationConsts.cs); `WithTags` groups the dashboard into `Infrastructure`, `Database`, `Gateway`, `Service` and `Job`.
@@ -100,9 +100,7 @@ The services contain no gateway or OAuth knowledge; [Extensions/ResourceBuilderE
 
 ## Caveats
 
-- The `auth-migrator-runner` registration carries a note that it currently does not work in Visual Studio 2026
-  ([developercommunity 10979648](https://developercommunity.visualstudio.com/t/10979648)); `dotnet run` on the AppHost
-  is the reliable path.
+- The `auth-migrator-runner` registration carries a note that it currently does not work in Visual Studio 2026 ([developercommunity 10979648](https://developercommunity.visualstudio.com/t/10979648)). Since `auth-server` waits for the runner, the whole stack stays down there; `dotnet run` on the AppHost is the reliable path.
 - Route names are configuration keys, not display strings: they become the YARP cluster id in the gateway environment and never part of a URL - the URLs are whatever the module documents.
 - The published stack has limits a production rollout must close - it is not browser ready, `.env.Production` carries the development parameter values, and compose orders process starts instead of readiness. The full list is [Known limits](Deployment.md#known-limits).
 - Project v2 resources have no `aspire run --watch` and no hot reload yet; the coordinated initial build and IDE debugging work. Resources added with the legacy `AddProject` would keep watch, and none is left.

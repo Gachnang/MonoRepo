@@ -1,14 +1,15 @@
 # Gachnang.Auth.Migrator.Runner
 
-_Runs the Auth data migrations as a short-lived console host_
+_Runs the Auth schema and data migrations as a short-lived console host_
 
 ## Introduction
 
-The runner is a `IHost` without a web server. It starts, applies the Auth **data** migrations (rights, roles, OAuth
-clients, service accounts) and shuts itself down. Schema migrations are a different mechanism: EF migrations run on
-startup of the module hosts through `DbContextMigrator` in
-[Gachnang.Core.Persistence](../../Core/Sources/Gachnang.Core.Persistence/README.md), controlled by
-`DbContextMigrationOption:MigrateOnStartup`.
+The runner is a `IHost` without a web server. It starts, applies the Auth **schema** (EF migrations through
+`DbContextMigrator` in [Gachnang.Core.Persistence](../../Core/Sources/Gachnang.Core.Persistence/README.md), which its
+persistence registration also installs), then the Auth **data** migrations (rights, roles, OAuth clients, service
+accounts), and exits - with code `1` when a migration failed. `auth-server` waits for that exit, so the servers of the
+stack never answer against an unmigrated database. Every other module host still applies its own EF migrations on
+startup via `DbContextMigrationOption:MigrateOnStartup`; the runner's own run makes that a no-op for Auth.
 
 ```csharp
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
@@ -37,8 +38,14 @@ reads the already applied rows from `unitOfWork.AuthMigrations` (newest row per 
 4. insert the `AuthMigration` row when the name was not applied before,
 5. commit.
 
+Before this loop the host has already awaited `DbContextMigrator<AuthDbContext>`: it registers as an `IHostedService`
+under `AddGachnangDbContextPool`, ahead of the data-migration hosted service. In the runner
+`DbContextMigrationOption:RetryMigration` is `false`, so a schema failure logs and gives up instead of retrying in the
+process forever - the failing data migrations that follow carry it to the exit code, and the container restart policy
+retries the whole job.
+
 A class without `[AuthMigration]` is skipped with a warning; a throwing migration is logged as
-`Migration '{AuthMigrationName}' failed` and the loop stops.
+`Migration '{AuthMigrationName}' failed` and the loop stops; the process then exits with code `1`.
 
 | Migration                      | Always run | Purpose                                                |
 | ------------------------------ | ---------- | ------------------------------------------------------ |
@@ -59,6 +66,7 @@ Every migration in the assembly is marked `alwaysRun: true`, so all four are app
 | `AuthMigratorOptions:ServiceAccounts__0__*`          | none    | `ServiceAccountName`, `ServiceAccountEmail`, `ServiceAccountPassword`, `ServiceAccountRoles` |
 | `AuthMigratorOptions:Clients__0__*`                  | none    | `DisplayName`, `ClientId`, `ClientSecret`, `RedirectUris` and `Permissions` as JSON strings |
 | `ConnectionStrings:AuthDbContext`                    | none    | required, like any Auth host                                |
+| `DbContextMigrationOption:RetryMigration`            | `true`  | the runner's `appsettings.json` sets `false`; the retry is the container restart policy, see [Order of steps](#order-of-steps) |
 
 The AppHost fills the account and client values from its parameters (`ServiceAccountAuthMigratorEmail`,
 `ServiceAccountAuthMigratorPassword`, `SwaggerOAuthClientId`, `SwaggerOAuthClientSecret`) and passes every registered
@@ -70,16 +78,19 @@ Swagger redirect uri as the `RedirectUris` JSON array.
 dotnet run --project Servers/Gachnang.Auth.Migrator.Runner
 ```
 
-needs a reachable SQL Server with the schema already migrated, plus the environment variables above. In the AppHost it
-is the resource `auth-migrator-runner`, started after `AuthDbContext`. The AppHost source carries a note that this
-resource currently does not work in Visual Studio 2026
-([developercommunity 10979648](https://developercommunity.visualstudio.com/t/10979648)).
+needs a reachable SQL Server - the runner applies the Auth schema itself - plus the environment variables above. In the
+AppHost it is the resource `auth-migrator-runner`, started after `AuthDbContext`, and `auth-server` waits for its
+completion. The AppHost source carries a note that this resource currently does not work in Visual Studio 2026
+([developercommunity 10979648](https://developercommunity.visualstudio.com/t/10979648)); see the caveat below.
 
 ### Caveats
 
-- `AuthMigratorRunnerHostedService` ignores the `bool` that `MigrateAsync` returns, so a failed migration is visible in
-  the logs (`Migration '...' failed`) but the process still exits with code `0`. Do not gate a pipeline on the exit
-  code alone.
+- A failed run exits with code `1` and a clean run with `0`; pipelines, restart policies and the waiting auth server
+  can key off it.
+- Because `auth-server` waits for the runner (`WaitForCompletion` in the AppHost, `service_completed_successfully` in
+  compose), a runner that never starts or never succeeds keeps the stack down. In Visual Studio 2026 the runner
+  resource does not start ([developercommunity 10979648](https://developercommunity.visualstudio.com/t/10979648)), so
+  the whole stack stays down there - run the AppHost with `dotnet run`.
 - A migration that needs a password for the service account fails with
   `Service account '...' has a wrong password configured and could not log in.` when the configured password does not
   match, and with `... not found, please ensure you have configured the service account correctly.` when the account
@@ -92,9 +103,5 @@ resource currently does not work in Visual Studio 2026
 
 ## TODOs
 
-- [ ] Exit non-zero when a migration fails. `AuthMigratorRunnerHostedService.StartAsync` ignores the result of `MigrateAsync`, so the process ends with code 0 after a failed run.
-  - Why: the caveats above make this the runner's central limitation - nobody can tell a good start from a bad one without reading the log - and every orchestrator, CI step and restart policy keys off the exit code; a failed migration that reports success is how a half-migrated database reaches a server.
-- [ ] Let the servers wait for it. The orchestrator starts `auth-server` after its databases, not after `auth-migrator-runner`, so a first start has both running at once.
-  - Why: until the runner finishes, the schema, the right catalogue and the service accounts do not exist, so the auth server answers its first requests - and its own login - against an empty database; it needs a completion signal, a readiness check on the catalogue, or an explicit wait in the app host.
 - [ ] Add a test project. Neither the runner nor the migration assembly has tests; ordering, the skip branch, the service account a scope runs under, and the upsert idempotency are all unverified.
   - Why: these migrations are the only thing that makes a fresh database usable, they run in production start-up paths, and their ordering is a contract - two scopes or rights registered in the wrong order leave a client that can never be authorised, which no other test in the solution would catch.

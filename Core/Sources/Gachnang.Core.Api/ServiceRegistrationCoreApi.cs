@@ -211,8 +211,6 @@ public static class ServiceRegistrationCoreApi
         // schema documentation of the objects the endpoints request and return
         serviceCollection.TryAddSingleton<XmlCommentSchemaRegistry>();
 
-        IConfigurationSection openApi = configuration.GetSection("OpenApi");
-        OpenApiOption openApiOption = openApi.Get<OpenApiOption>() ?? new OpenApiOption();
         OpenApiDocumentNameProvider documentNameProvider;
         if (serviceCollection.TryGet<OpenApiDocumentNameProvider>(out ServiceDescriptor? serviceDescriptor))
         {
@@ -276,6 +274,7 @@ public static class ServiceRegistrationCoreApi
                         .ApplyStronglyTypedIds()
                         .ApplyXmlComments()
                         .ApplyRequestLocalization()
+                        .ApplyDocumentInfo()
                         .ApplyApiAudience(apiAudience)
                         .ApplyApiVersion(apiVersion);
 
@@ -364,14 +363,11 @@ public static class ServiceRegistrationCoreApi
                 options.EnableTryItOut = true;
                 options.WithCredentials = true;
 
-                if (string.IsNullOrEmpty(openApiOptions.Value.OAuth.ClientId))
+                if (string.IsNullOrEmpty(openApiOptions.Value.OAuth.ClientId) ||
+                    string.IsNullOrEmpty(openApiOptions.Value.OAuth.ClientSecret))
                 {
-                    openApiOptions.Value.OAuth.ClientId = "swagger-ui";
-                }
-
-                if (string.IsNullOrEmpty(openApiOptions.Value.OAuth.ClientSecret))
-                {
-                    openApiOptions.Value.OAuth.ClientSecret = "swagger-ui";
+                    throw new InvalidOperationException(
+                        $"{nameof(OpenApiOption)}:{nameof(OpenApiOption.OAuth)}:{nameof(OpenApiOption.OpenApiOAuthOptions.ClientId)} and :{nameof(OpenApiOption.OpenApiOAuthOptions.ClientSecret)} must be configured; the Swagger UI cannot log in without its OAuth client.");
                 }
 
                 options.OAuth2Client = new()

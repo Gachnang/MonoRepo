@@ -68,10 +68,10 @@ internal static class DockerComposeDeploymentExtensions
     /// <summary>The projects whose image this build produces. Redis and SQL Server are pulled, so their image names
     ///     stay untouched.</summary>
     private static IResourceBuilder<DotnetProjectResource>[] BuiltProjects(DockerComposeDeploymentTargets targets) =>
-        [
-            targets.GatewayPublic, targets.GatewayPrivate, targets.AuthService, targets.UrlShortenerService,
-            targets.AuthMigratorRunner,
-        ];
+    [
+        targets.GatewayPublic, targets.GatewayPrivate, targets.AuthService, targets.UrlShortenerService,
+        targets.AuthMigratorRunner,
+    ];
 
     /// <summary>Gives every project of the stack an image with a release identity and a timezone, and turns the gateway
     ///     targets plain http.</summary>
@@ -97,7 +97,7 @@ internal static class DockerComposeDeploymentExtensions
     ///     server endpoint of the development model.</summary>
     /// <remarks>Only the two gateways face the machine and the private one routes <c>/connect</c>, so the auth server
     ///     address the development model wrote is unreachable from outside the compose network. Both origins are
-    ///     parameters - <c>GatewayPublicBaseUrl</c> and <c>GatewayPrivateBaseUrl</c>, see
+    ///     parameters - <c>GatewayPublicBaseUrl</c>, <c>GatewayPrivateBaseUrl</c> and <c>KnownProxyNetwork</c>, see
     ///     [Parameters](../README.md#parameters) - so a stack behind a name and a TLS terminator sets its own values in
     ///     <c>.env.Production</c>. The redirect uris name both gateway origins and nothing else: the Swagger UIs of the
     ///     auth server and of the shortener are not published, nothing could redirect to them.</remarks>
@@ -107,6 +107,11 @@ internal static class DockerComposeDeploymentExtensions
     {
         IResourceBuilder<ParameterResource> publicBaseUrl = builder.AddParameter("GatewayPublicBaseUrl");
         IResourceBuilder<ParameterResource> privateBaseUrl = builder.AddParameter("GatewayPrivateBaseUrl");
+        IResourceBuilder<ParameterResource> knownProxyNetwork = builder
+            .AddParameter("KnownProxyNetwork")
+            .WithDescription(
+                "Address or CIDR network the api hosts trust as proxy, for example 172.16.0.0/12, " +
+                "the pool Docker allocates the compose network from.");
         string swaggerRedirect = ResourceBuilderExtensions.SwaggerRedirectPath;
 
         // every service WithSwaggerUiOAuth configured, the migrator runner is not one of them
@@ -133,10 +138,9 @@ internal static class DockerComposeDeploymentExtensions
             service.WithEnvironment("CorsOption__Origins__0", publicBaseUrl);
             service.WithEnvironment("CorsOption__Origins__1", privateBaseUrl);
 
-            // Docker allocates the aspire network from the default 172.16.0.0/12 pool; services publish no ports,
-            // so a container inside that pool is the only thing that can reach them. On a Docker host with foreign
-            // containers, pin the network subnet and narrow this value to it.
-            service.WithEnvironment("ProxyOption__KnownProxies__0", "172.16.0.0/12");
+            // services publish no ports, so a container on the compose network is the only thing that can reach
+            // them; a Docker host that also runs foreign containers pins the network and narrows this parameter to it
+            service.WithEnvironment("ProxyOption__KnownProxies__0", knownProxyNetwork);
         }
 
         // the runner binds one environment variable and reads it as JSON, so the quotes belong to the value

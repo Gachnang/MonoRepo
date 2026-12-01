@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using IPNetwork = System.Net.IPNetwork;
 using Microsoft.AspNetCore.Builder;
@@ -72,7 +73,7 @@ public static class ServiceRegistrationCoreApi
         }
 
         // OpenApi 
-        serviceCollection.AddOpenApi(configuration, apiAudiences, apiVersions, openApiConfiguration);
+        serviceCollection.AddOpenApi(apiAudiences, apiVersions, openApiConfiguration);
 
         // Prevent duplicate registration of following services
         if (serviceCollection.TryGetWeakReferenceValue(nameof(AddGachnangCoreApi), out bool alreadyRegistered) &&
@@ -98,8 +99,11 @@ public static class ServiceRegistrationCoreApi
 
         // CORS
         string[] corsOrigins = configuration.GetSection(nameof(CorsOption)).Get<CorsOption>()?.Origins ?? [];
-        string environmentName = configuration[HostDefaults.EnvironmentKey] as string ?? Environments.Production;
-        bool isDevelopment = string.Equals(environmentName, Environments.Development, StringComparison.OrdinalIgnoreCase);
+        string environmentName = configuration[HostDefaults.EnvironmentKey] ?? Environments.Production;
+        bool isDevelopment = string.Equals(
+            environmentName,
+            Environments.Development,
+            StringComparison.OrdinalIgnoreCase);
         if (corsOrigins.Length == 0 && !isDevelopment)
         {
             throw new InvalidOperationException(
@@ -107,13 +111,16 @@ public static class ServiceRegistrationCoreApi
         }
 
         serviceCollection.Configure<CorsOption>(configuration.GetSection(nameof(CorsOption)));
-        serviceCollection.AddCors(options =>
-            options.AddPolicy(CorsPolicyName, policy =>
+        serviceCollection.AddCors(options => options.AddPolicy(
+            CorsPolicyName,
+            policy =>
             {
                 policy.AllowAnyHeader().AllowAnyMethod();
                 if (corsOrigins.Length == 0 || corsOrigins.Contains("*", StringComparer.OrdinalIgnoreCase))
                 {
+#pragma warning disable S5122 // Restrict this CORS policy to trusted origins - the wildcard only applies in Development or behind an explicit '*' entry
                     policy.AllowAnyOrigin();
+#pragma warning restore S5122
                 }
                 else
                 {
@@ -122,9 +129,8 @@ public static class ServiceRegistrationCoreApi
             }));
 
         // Forwarded headers: every caller trusted as a proxy may forge the client address and the protocol,
-        // so outside Development the proxies have to be declared and nothing is trusted implicitly.
-        ProxyOption proxyOption =
-            configuration.GetSection(nameof(ProxyOption)).Get<ProxyOption>() ?? new ProxyOption();
+        // so outside Development the proxies have to be declared and only loopback stays trusted implicitly.
+        ProxyOption proxyOption = configuration.GetSection(nameof(ProxyOption)).Get<ProxyOption>() ?? new ProxyOption();
         if (proxyOption.KnownProxies.Length == 0 && !isDevelopment)
         {
             throw new InvalidOperationException(
@@ -136,8 +142,13 @@ public static class ServiceRegistrationCoreApi
         {
             if (!IPNetwork.TryParse(proxy, out IPNetwork network))
             {
-                throw new InvalidOperationException(
-                    $"{nameof(ProxyOption)}:{nameof(ProxyOption.KnownProxies)} entry '{proxy}' is neither an address nor a CIDR network.");
+                if (!IPAddress.TryParse(proxy, out IPAddress? address))
+                {
+                    throw new InvalidOperationException(
+                        $"{nameof(ProxyOption)}:{nameof(ProxyOption.KnownProxies)} entry '{proxy}' is neither an address nor a CIDR network.");
+                }
+
+                network = new IPNetwork(address, address.AddressFamily == AddressFamily.InterNetwork ? 32 : 128);
             }
 
             knownProxyNetworks.Add(network);
@@ -203,7 +214,6 @@ public static class ServiceRegistrationCoreApi
             "Single responsibility (configure OpenAPI); each section is a distinct configuration phase necessary for the operation.")]
     private static IServiceCollection AddOpenApi(
         this IServiceCollection serviceCollection,
-        IConfiguration configuration,
         ApiAudience[]? apiAudiences = null,
         string[]? apiVersions = null,
         Action<OpenApiOptions>? openApiConfiguration = null)
@@ -366,8 +376,15 @@ public static class ServiceRegistrationCoreApi
                 if (string.IsNullOrEmpty(openApiOptions.Value.OAuth.ClientId) ||
                     string.IsNullOrEmpty(openApiOptions.Value.OAuth.ClientSecret))
                 {
-                    throw new InvalidOperationException(
-                        $"{nameof(OpenApiOption)}:{nameof(OpenApiOption.OAuth)}:{nameof(OpenApiOption.OpenApiOAuthOptions.ClientId)} and :{nameof(OpenApiOption.OpenApiOAuthOptions.ClientSecret)} must be configured; the Swagger UI cannot log in without its OAuth client.");
+                    if (!app.ApplicationServices.GetRequiredService<IHostEnvironment>().IsDevelopment())
+                    {
+                        throw new InvalidOperationException(
+                            $"{nameof(OpenApiOption)}:{nameof(OpenApiOption.OAuth)}:{nameof(OpenApiOption.OpenApiOAuthOptions.ClientId)} and :{nameof(OpenApiOption.OpenApiOAuthOptions.ClientSecret)} must be configured outside Development; the Swagger UI cannot log in without its OAuth client.");
+                    }
+
+                    // the Development fallback client the auth server seeds for the Swagger UIs
+                    openApiOptions.Value.OAuth.ClientId = "swagger-ui";
+                    openApiOptions.Value.OAuth.ClientSecret = "swagger-ui";
                 }
 
                 options.OAuth2Client = new()

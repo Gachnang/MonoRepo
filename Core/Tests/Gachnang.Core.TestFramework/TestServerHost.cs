@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Gachnang.Core;
 
@@ -21,7 +22,10 @@ public sealed class TestServerHost : IDisposable
     /// </param>
     public TestServerHost(Action<IServiceCollection> configureServices, Action<WebApplication>? configureApp = null)
     {
-        WebApplicationBuilder builder = WebApplication.CreateBuilder();
+        // a test host is development-analog: wildcard CORS, loopback proxy trust and the Swagger UI fallback
+        // apply, while the fail-fast startup checks for deployed environments must not fire here
+        WebApplicationBuilder builder = WebApplication.CreateBuilder(
+            new WebApplicationOptions { EnvironmentName = Environments.Development });
         builder.WebHost.UseTestServer();
 
         configureServices(builder.Services);

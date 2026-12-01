@@ -40,7 +40,7 @@ Two rules decide whether this is a deploy or an accident:
    scp -r publish server:/srv/gachnang/
    ```
 
-4. Replace the values of the build machine in `.env.Production`: the Redis and the SQL Server password, the service-account password, the Swagger OAuth client id and secret, and - unless the stack is reached on `localhost` - `GATEWAYPUBLICBASEURL` and `GATEWAYPRIVATEBASEURL`, the origins a browser uses for the Swagger login. [Parameters](README.md#parameters) says what each one feeds. The file holds real credentials and MUST never end up in git.
+4. Replace the values of the build machine in `.env.Production`: the Redis and the SQL Server password, the service-account password, the Swagger OAuth client id and secret, and - unless the stack is reached on `localhost` - `GATEWAYPUBLICBASEURL` and `GATEWAYPRIVATEBASEURL`, the origins a browser uses for the Swagger login and for CORS, plus `KNOWNPROXYNETWORK` if the gateway does not reach the services from Docker's default address pool. [Parameters](README.md#parameters) says what each one feeds. The file holds real credentials and MUST never end up in git.
 
 5. Start the stack.
 
@@ -176,7 +176,7 @@ TLS ends in front of the stack and the containers answer plain http, so `WithPla
 
 A browser reaches only the two gateways, and only the private one routes `/connect`, so `ConfigureBrowserOrigins` replaces the auth server address the development model wrote into `OpenApiOption__OAuth__AuthorizationUrl` and `OpenApiOption__OAuth__TokenUrl` with `GatewayPrivateBaseUrl`, and writes the Swagger redirect uris of both gateways from `GatewayPublicBaseUrl` and `GatewayPrivateBaseUrl`.
 
-The same method writes the two values Production refuses to start without: both base urls as the `CorsOption__Origins` of the api hosts - the gateways are the only origins a browser calls them from - and `ProxyOption__KnownProxies__0` as `172.16.0.0/12`, Docker's default address pool, the network the gateway container reaches the services through. A Docker host that also runs foreign containers pins the aspire network to its own subnet and narrows that value to it.
+The same method writes the values Production refuses to start without: both base urls as the `CorsOption__Origins` of the api hosts - the gateways are the only origins a browser calls them from - and `ProxyOption__KnownProxies__0` from the `KnownProxyNetwork` parameter, defaulting to `172.16.0.0/12`, the pool Docker allocates the compose network the gateway reaches the services through. A Docker host that also runs foreign containers pins the aspire network to its own subnet and narrows `KnownProxyNetwork` to it.
 
 ### Databases
 

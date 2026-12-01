@@ -129,8 +129,9 @@ values come from environment variables (`Orchestrations` injects `OpenApiOption_
 
 `EnableTryItOut` and `WithCredentials` are on, `Path` is `/swagger`, `DocumentPath` is `/openapi/{documentName}.json`, and
 `SwaggerRoutesFactory` lists the documents by **uppercased** name (`PUBLIC-V1`, `PRIVATE-V1`). The OAuth2 client requests
-the `openid`, `profile` and `roles` scopes. A missing `ClientId` or `ClientSecret` fails startup naming the keys - the
-Swagger UI cannot log in without its client, and the AppHost injects one into every service it lists.
+the `openid`, `profile` and `roles` scopes. A missing `ClientId` or `ClientSecret` fails startup outside Development
+naming the keys - the Swagger UI cannot log in without its OAuth client. In Development the fallback client
+`swagger-ui`/`swagger-ui` applies, the one the auth server seeds, so a test host or a bare local run needs no setup.
 
 ## Configuration
 
@@ -138,11 +139,11 @@ Swagger UI cannot log in without its client, and the AppHost injects one into ev
 | --- | --- | --- |
 | `CorsOption:Origins` | none | Origins a browser may call from; a `*` entry asks for the wildcard policy explicitly. Unset: wildcard in Development, startup failure outside it. |  
 | `ProxyOption:KnownProxies` | none | Addresses or CIDR networks whose forwarded headers are trusted. Loopback is always trusted. Unset outside Development: startup failure. |
-| `OpenApiOption:OAuth:ClientId` / `:ClientSecret` | none | The Swagger UI login client; missing values fail startup. The AppHost injects both. |
+| `OpenApiOption:OAuth:ClientId` / `:ClientSecret` | none | The Swagger UI login client; missing values fail startup outside Development, where the seeded `swagger-ui` client is the fallback. The AppHost injects both. |
 | `OpenApiOption:Document:Title` / `:Description` | framework default | Written into every document's info by `DocumentInfoTransformer`. |
 
 Wildcard CORS and implicit proxy trust are Development conveniences; a deployed stack sets real values. The compose
-deployment gets them from the two gateway base-url parameters and Docker's default address pool,
+deployment gets them from the two gateway base-url parameters and the `KnownProxyNetwork` parameter,
 see [Deployment.md](../../../Orchestrations/Deployment.md).
 
 ## Result and problem to HTTP

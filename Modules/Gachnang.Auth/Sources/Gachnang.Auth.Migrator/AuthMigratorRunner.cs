@@ -3,11 +3,13 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Gachnang.Auth.AuthMigrations;
 using Gachnang.Auth.AuthUsers;
+using Gachnang.Auth.Contexts;
 using Gachnang.Core.Filters;
 using Gachnang.Core.Identity;
 
@@ -52,6 +54,24 @@ internal sealed class AuthMigratorRunner : IAuthMigratorRunner, IDisposable
 
         // create service scope
         _logger.LogInformation("Starting migration process");
+
+        // DbContextMigrator runs before this hosted service but swallows a failed schema migration: the
+        // data migrations below can then all succeed against the outdated schema and report success, so
+        // verify the schema first and fail the run when it is not current. A true return means failed.
+        await using (AsyncServiceScope schemaScope = _serviceProvider.CreateAsyncScope())
+        {
+            AuthDbContext authDbContext = schemaScope.ServiceProvider.GetRequiredService<AuthDbContext>();
+            List<string> pendingSchemaMigrations =
+                (await authDbContext.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
+            if (pendingSchemaMigrations.Count > 0)
+            {
+                _logger.LogError(
+                    "The database schema is not up to date, {PendingMigrationCount} EF migrations are pending: {PendingMigrations}",
+                    pendingSchemaMigrations.Count,
+                    string.Join(", ", pendingSchemaMigrations));
+                return true;
+            }
+        }
 
         // get all migrations already applied
         Task<IReadOnlyList<AuthMigration>> appliedMigrationsTask =

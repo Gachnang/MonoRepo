@@ -67,7 +67,7 @@ document-list endpoint the gateway reads. HttpLogging logs request properties, q
   - `UseHttpLogging` logged the **hop**, not the caller: through the gateway every log line and every audit entry named the gateway address. With the rewrite first the client address is the real one.
   - `UseHttpsRedirection` judged the scheme of the hop. Deployed, TLS ends in front of the stack and the containers listen plain http ([Orchestrations](../../../Orchestrations/README.md)), where the middleware cannot determine an https port and does not redirect at all - in the development model, where a module does have an https port, it decides whether the caller gets its `307`.
   The visible change in development: a caller that uses a plain-http port of a gateway is now redirected to `https://` that same address, because `X-Forwarded-Proto` tells the module the caller came over http. Use the https ports - `https://localhost:8005` and `https://localhost:8000` - rather than `8006`/`8001`, which is the http side of the two gateway profiles.
-  The price of running first: `KnownIPNetworks` and `KnownProxies` are cleared (`ServiceRegistrationCoreApi.cs:120-121`), so whoever can reach a service directly has its forwarded values believed - see the open TODO at the end of this file.
+  The price of running first: forwarded values are only believed from declared proxies - `KnownIPNetworks` and `KnownProxies` are cleared and rebuilt from `ProxyOption:KnownProxies` plus loopback, the local dev gateway's address. Outside Development a host without declared proxies fails to start, see [Configuration](#configuration).
 - `ApiAudienceMiddleware` runs **after** routing, because it reads the matched endpoint's metadata.
 - `AuthenticationStateMiddleware` runs **after** `UseAuthorization` - it copies `HttpContext.User` into the scoped
   `IAuthenticationState` with `authenticationState.Change(new(user))`, so application code (and the tenant/user query
@@ -123,20 +123,27 @@ Everything configurable is in the `OpenApiOption` section - nothing in the repos
 values come from environment variables (`Orchestrations` injects `OpenApiOption__OAuth__*`, see
 [Orchestrations/README.md](../../../Orchestrations/README.md)):
 `OpenApiOption:OAuth:AuthorizationUrl`, `:TokenUrl`, `:ClientId`, `:ClientSecret`, `:AppName` (default `"Swagger UI"`),
-`:UsePkceWithAuthorizationCodeGrant` (default `true`), and `OpenApiOption:Document:Title` / `:Description` (both default
-`"API Documentation"`) - nothing reads the `Document` options today, no transformer writes them into a document, so the
-title and description stay at the `Microsoft.AspNetCore.OpenApi` defaults. `swaggerUiConfiguration` is applied **last**,
-so a host overrides everything above.
+`:UsePkceWithAuthorizationCodeGrant` (default `true`), and `OpenApiOption:Document:Title` / `:Description`, which
+`DocumentInfoTransformer` writes into every document's info - unset keeps the `Microsoft.AspNetCore.OpenApi` default.
+`swaggerUiConfiguration` is applied **last**, so a host overrides everything above.
 
 `EnableTryItOut` and `WithCredentials` are on, `Path` is `/swagger`, `DocumentPath` is `/openapi/{documentName}.json`, and
 `SwaggerRoutesFactory` lists the documents by **uppercased** name (`PUBLIC-V1`, `PRIVATE-V1`). The OAuth2 client requests
-the `openid`, `profile` and `roles` scopes. When `ClientId` or `ClientSecret` is empty it falls back to
-`swagger-ui`/`swagger-ui` so local development works (the fail-fast `throw` is commented out in
-`ServiceRegistrationCoreApi`) - a host that must not offer a fallback checks its own configuration, as the gateway does.
+the `openid`, `profile` and `roles` scopes. A missing `ClientId` or `ClientSecret` fails startup naming the keys - the
+Swagger UI cannot log in without its client, and the AppHost injects one into every service it lists.
 
-`AddOpenApi` additionally reads an `OpenApi` section into a local `OpenApiOption` (`ServiceRegistrationCoreApi.cs:160`).
-Nothing uses that local: the transformer and Swagger UI both resolve `IOptions<OpenApiOption>`, bound from
-`OpenApiOption`. Configuring only `OpenApi:*` therefore silently does nothing - always use `OpenApiOption:*`.
+## Configuration
+
+| Key | Default | Notes |
+| --- | --- | --- |
+| `CorsOption:Origins` | none | Origins a browser may call from; a `*` entry asks for the wildcard policy explicitly. Unset: wildcard in Development, startup failure outside it. |  
+| `ProxyOption:KnownProxies` | none | Addresses or CIDR networks whose forwarded headers are trusted. Loopback is always trusted. Unset outside Development: startup failure. |
+| `OpenApiOption:OAuth:ClientId` / `:ClientSecret` | none | The Swagger UI login client; missing values fail startup. The AppHost injects both. |
+| `OpenApiOption:Document:Title` / `:Description` | framework default | Written into every document's info by `DocumentInfoTransformer`. |
+
+Wildcard CORS and implicit proxy trust are Development conveniences; a deployed stack sets real values. The compose
+deployment gets them from the two gateway base-url parameters and Docker's default address pool,
+see [Deployment.md](../../../Orchestrations/Deployment.md).
 
 ## Result and problem to HTTP
 
@@ -240,11 +247,5 @@ remove it; until then treat it as the one exception, not a pattern to copy.
   - Why: this project decides who may reach an endpoint and what a rejected caller sees. An audience rule that stops answering 404 answers with somebody else's data, and the pipeline order is the kind of defect that only shows up in production, so it needs tests rather than a review.
 - [ ] Support conditional writes. `Caches/ETagHelper.cs` implements `If-None-Match` and 304 only - there is no `If-Match` and no 412.
   - Why: the core publishes an ETag a client cannot use to write safely, so optimistic concurrency still rides on the token inside the DTO; two mechanisms are documented and only one of them is standard HTTP, which means a client written against the spec gets no protection against lost updates.
-- [ ] Make CORS configurable. `ServiceRegistrationCoreApi.cs:99` registers the policy `default` as allow any header, any method, any origin.
-  - Why: that is acceptable for a local development gateway and wrong for anything deployed, and it permanently rules out credentialed cross-origin calls; the origins have to come from configuration with the wildcard limited to Development.
-- [ ] Restrict the forwarded headers. `ServiceRegistrationCoreApi.cs:120-121` clear `KnownIPNetworks` and `KnownProxies`, so every client is trusted as a proxy.
-  - Why: behind the gateway that lets a caller forge its own address in the logs and audit trail, and a forged `X-Forwarded-Proto` switches the https redirect and HSTS behaviour off; the proxies have to be declared per host for the values to mean anything.
-- [ ] Apply the OpenAPI options. `OpenApiOption` binds a document title and description that no code reads, and `ServiceRegistrationCoreApi.cs:160` reads an `OpenApi` configuration section into a local that is never used.
-  - Why: a host can set both keys, observe nothing and no warning, and then hunt for the cause in the wrong project; a bound option that does nothing is worse than no option because it claims to work.
-- [ ] Stop guessing the Swagger client. The OAuth client id and secret fall back to `swagger-ui` where the fail-fast check is commented out.
-  - Why: a missing or wrong client id then surfaces as an unexplained redirect inside the Swagger UI instead of a startup message naming the key, and every developer pays for the guess in debugging time.
+- [ ] Allow credentialed cross-origin calls. With the wildcard policy no credentials ride along, and with configured origins `WithCredentials` is still not set on the policy; the Swagger UIs log in through the gateway same-origin, so nothing needs it today.
+  - Why: a future browser client on its own origin calling a module api with cookies needs `AllowCredentials` beside its origins; until then the option is speculation.

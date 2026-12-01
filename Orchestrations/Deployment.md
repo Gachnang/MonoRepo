@@ -176,6 +176,8 @@ TLS ends in front of the stack and the containers answer plain http, so `WithPla
 
 A browser reaches only the two gateways, and only the private one routes `/connect`, so `ConfigureBrowserOrigins` replaces the auth server address the development model wrote into `OpenApiOption__OAuth__AuthorizationUrl` and `OpenApiOption__OAuth__TokenUrl` with `GatewayPrivateBaseUrl`, and writes the Swagger redirect uris of both gateways from `GatewayPublicBaseUrl` and `GatewayPrivateBaseUrl`.
 
+The same method writes the two values Production refuses to start without: both base urls as the `CorsOption__Origins` of the api hosts - the gateways are the only origins a browser calls them from - and `ProxyOption__KnownProxies__0` as `172.16.0.0/12`, Docker's default address pool, the network the gateway container reaches the services through. A Docker host that also runs foreign containers pins the aspire network to its own subnet and narrows that value to it.
+
 ### Databases
 
 `AddDatabase` only tells Aspire about a database in development, the compose publisher ships the SQL Server container alone. `AddDatabases` therefore adds a `create-databases` one-shot that runs `sqlcmd` out of the server image itself, with idempotent `IF DB_ID(...) IS NULL CREATE DATABASE` statements, and every service that reads a database gets `depends_on: create-databases: service_completed_successfully`.

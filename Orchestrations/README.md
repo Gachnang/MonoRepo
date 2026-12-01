@@ -100,7 +100,7 @@ The services contain no gateway or OAuth knowledge; [Extensions/ResourceBuilderE
 
 ## Caveats
 
-- The `auth-migrator-runner` registration carries a note that it currently does not work in Visual Studio 2026 ([developercommunity 10979648](https://developercommunity.visualstudio.com/t/10979648)). Since `auth-server` waits for the runner, the whole stack stays down there; `dotnet run` on the AppHost is the reliable path.
+- The `auth-migrator-runner` resource currently does not work in Visual Studio 2026 ([developercommunity 10979648](https://developercommunity.visualstudio.com/t/10979648)). Since `auth-server` waits for the runner, the auth server and every login flow stay down there - the gateways and the urlshortener server still start; `dotnet run` on the AppHost is the reliable path.
 - Route names are configuration keys, not display strings: they become the YARP cluster id in the gateway environment and never part of a URL - the URLs are whatever the module documents.
 - The published stack has limits a production rollout must close - it is not browser ready, `.env.Production` carries the development parameter values, and compose orders process starts instead of readiness. The full list is [Known limits](Deployment.md#known-limits).
 - Project v2 resources have no `aspire run --watch` and no hot reload yet; the coordinated initial build and IDE debugging work. Resources added with the legacy `AddProject` would keep watch, and none is left.

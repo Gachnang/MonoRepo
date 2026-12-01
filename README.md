@@ -66,7 +66,7 @@ It uses Aspire to orchestrate the different services and clients, so startup pro
 | --- | --- |
 | [Gachnang.Gateway.Server](Servers/Gachnang.Gateway.Server/README.md) | YARP reverse proxy and OpenAPI aggregator in front of the module servers, routing per audience, routes read from the module documents |
 | [Gachnang.UrlShortener.Server](Servers/Gachnang.UrlShortener.Server/README.md) | Host process for the UrlShortener module: what it registers, in which order, and its connection strings |
-| [Gachnang.Auth.Migrator.Runner](Servers/Gachnang.Auth.Migrator.Runner/README.md) | Short-lived console host that runs the Auth data migrations and exits: which ones, in what order, how they are tracked |
+| [Gachnang.Auth.Migrator.Runner](Servers/Gachnang.Auth.Migrator.Runner/README.md) | Short-lived console host that runs the Auth schema and data migrations and exits: which ones, in what order, how they are tracked |
 
 ### Orchestrations
 

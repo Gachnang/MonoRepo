@@ -125,6 +125,20 @@ internal static class DockerComposeDeploymentExtensions
                 ReferenceExpression.Create($"{privateBaseUrl}/connect/token"));
         }
 
+        // the same two origins are the only ones a browser may call a module api from, and the only source of
+        // forwarded headers is the compose network itself - the values Production refuses to start without
+        IResourceBuilder<DotnetProjectResource>[] coreApiServices = [targets.AuthService, targets.UrlShortenerService];
+        foreach (IResourceBuilder<DotnetProjectResource> service in coreApiServices)
+        {
+            service.WithEnvironment("CorsOption__Origins__0", publicBaseUrl);
+            service.WithEnvironment("CorsOption__Origins__1", privateBaseUrl);
+
+            // Docker allocates the aspire network from the default 172.16.0.0/12 pool; services publish no ports,
+            // so a container inside that pool is the only thing that can reach them. On a Docker host with foreign
+            // containers, pin the network subnet and narrow this value to it.
+            service.WithEnvironment("ProxyOption__KnownProxies__0", "172.16.0.0/12");
+        }
+
         // the runner binds one environment variable and reads it as JSON, so the quotes belong to the value
         targets.AuthMigratorRunner.WithEnvironment(
             "AuthMigratorOptions__Clients__0__RedirectUris",

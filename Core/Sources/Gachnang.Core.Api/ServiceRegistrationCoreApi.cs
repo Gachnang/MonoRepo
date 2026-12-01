@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Net;
 using System.Reflection;
+using IPNetwork = System.Net.IPNetwork;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpLogging;
@@ -119,6 +121,30 @@ public static class ServiceRegistrationCoreApi
                 }
             }));
 
+        // Forwarded headers: every caller trusted as a proxy may forge the client address and the protocol,
+        // so outside Development the proxies have to be declared and nothing is trusted implicitly.
+        ProxyOption proxyOption =
+            configuration.GetSection(nameof(ProxyOption)).Get<ProxyOption>() ?? new ProxyOption();
+        if (proxyOption.KnownProxies.Length == 0 && !isDevelopment)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(ProxyOption)}:{nameof(ProxyOption.KnownProxies)} is not configured. Outside Development every proxy in front of the api - the gateway, a TLS terminator - must be declared by address or CIDR network.");
+        }
+
+        List<IPNetwork> knownProxyNetworks = [];
+        foreach (string proxy in proxyOption.KnownProxies)
+        {
+            if (!IPNetwork.TryParse(proxy, out IPNetwork network))
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(ProxyOption)}:{nameof(ProxyOption.KnownProxies)} entry '{proxy}' is neither an address nor a CIDR network.");
+            }
+
+            knownProxyNetworks.Add(network);
+        }
+
+        serviceCollection.Configure<ProxyOption>(configuration.GetSection(nameof(ProxyOption)));
+
         // authorization
         serviceCollection.AddAuthentication();
         serviceCollection.AddAuthorization();
@@ -139,6 +165,14 @@ public static class ServiceRegistrationCoreApi
                                            ForwardedHeaders.XForwardedHost;
                 options.KnownIPNetworks.Clear();
                 options.KnownProxies.Clear();
+
+                // the development gateway reaches the api over loopback, and loopback is the only implicit trust
+                options.KnownProxies.Add(IPAddress.Loopback);
+                options.KnownProxies.Add(IPAddress.IPv6Loopback);
+                foreach (IPNetwork network in knownProxyNetworks)
+                {
+                    options.KnownIPNetworks.Add(network);
+                }
             })
             .AddHttpLogging(logging =>
             {

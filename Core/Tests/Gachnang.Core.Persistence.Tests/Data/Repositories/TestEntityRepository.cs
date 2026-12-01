@@ -6,7 +6,8 @@ using Gachnang.Core.Repositories;
 
 namespace Gachnang.Core.Data.Repositories;
 
-internal sealed class TestEntityRepository : Repository<TestDbContext, TestEntity, TestEntityId>, ITestEntityRepository
+internal sealed class TestEntityRepository : HistoryRepository<TestDbContext, TestEntity, TestEntityId>,
+    ITestEntityRepository
 {
     /// <summary>Compiled query for filtering and counting <see cref="TestEntity" />s.</summary>
     private static readonly Func<TestDbContext, TestEntityRequest?, Task<int>> FilteredQueryCount =
@@ -41,23 +42,6 @@ internal sealed class TestEntityRepository : Repository<TestDbContext, TestEntit
             .ToListAsync(cancellationToken);
 
         return new() { Data = entries, TotalCount = count };
-    }
-
-    /// <inheritdoc />
-    public Task<PagedResult<IHistoryEntry<TestEntityId>>> GetHistoriesByIdAsync(
-        TestEntityId id,
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return DbContext.GetHistoriesByIdAsync<TestEntity, TestEntityId>(id, request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public Task<PagedResult<IHistoryEntry<TestEntityId>>> GetHistoriesAsync(
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return DbContext.GetHistoriesAsync<TestEntity, TestEntityId>(request, cancellationToken);
     }
 
     /// <summary>Filters a collection of <see cref="TestEntity" />s based on a <see cref="TestEntityRequest" />.</summary>

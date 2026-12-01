@@ -2,7 +2,7 @@
 
 _Why each analyzer rule exists - what breaks when you ignore it._
 
-Three rules are implemented in `Rules/`, all `Usage` / `Warning`, tracked in `AnalyzerReleases.Shipped.md` for release
+Four rules are implemented in `Rules/`, all `Usage` / `Warning`, tracked in `AnalyzerReleases.Shipped.md` for release
 1.0. The id groups are fixed by `RuleIdentifiers` and the release file: `GA001XXX` Common, `GA002XXX` Domain,
 `GA003XXX` Persistence, `GA004XXX` Application, `GA005XXX` Api, `GA006XXX` ApiClient - pick the group of the layer the
 rule belongs to, even when that group has no rule yet.
@@ -60,12 +60,6 @@ If the IDatabaseFilterForSoftDelete is enabled, the GetMaxConcurrencyTokenAsync 
 
 ### GA004001
 
-**Not implemented.** The id is declared in `AnalyzerReleases.Shipped.md` and referenced by `CODE-STYLE.md`,
-`AGENTS.md` and `README.md`, but there is no analyzer for it: `RuleIdentifiers` has no `Application` group and
-`Rules/` contains no matching `DiagnosticAnalyzer`. Nothing reports it, so the rule below is a convention enforced by
-review only. Either implement it or drop the id from the shipped release - leaving it shipped claims a mechanical check
-that does not run.
-
 **The Validation of the ConcurrencyToken should be done before saving of the Entity**
 
 When using optimistic concurrency control, it is important to validate the concurrency token before saving an entity to ensure that no other changes have been made to the entity since it was last read.
@@ -73,18 +67,17 @@ Because we want to use Result-Pattern, we can't use the built-in concurrency con
 Because we want to return a 409 Conflict, we can't use Validators like FluentValidation, because they will return a 400 Bad Request.
 Therefore, we need to validate the concurrency token manually before saving the entity and return the appropriate problem.
 
-This is what `ShortUrlService.UpdateAsync` does today, and why `CONVENTION.md` describes the pattern by hand rather than
-pointing at a diagnostic.
+`ConcurrencyTokenValidationAnalyzer` reports the parameter of a method of a type named `*Service` that receives an object carrying a `ConcurrencyToken`, calls a save (`Update*`, `Save*`, `Commit*`, `Remove*`, `Delete*`) and never compares a `ConcurrencyToken` with `==` or `!=` before that first save. `ShortUrlService.UpdateAsync` is the pattern to copy: compare the token of the loaded entity with the one of the `XUpdateDto` and return `ConcurrencyProblem.Instance`.
+
+The warning reads the analyzed method only: a validation moved into a manager or a helper does not silence it, and the comparison is not checked for which `ConcurrencyToken` it was meant for. The check belongs in the service anyway, see [CONVENTION.md](../../../CONVENTION.md#service-versus-manager-implementation).
 
 ## TODOs
 
-- [ ] Implement `GA004001` or retire the id. It is declared in `AnalyzerReleases.Shipped.md` and referenced by `CODE-STYLE.md`, `AGENTS.md` and the root `README.md`, and the rule text here says plainly that nothing reports it.
-  - Why: three documents tell a module author that the concurrency token is checked before the save mechanically, and it is not; this is the one rule every module must not break, a hand-enforced convention is the rule that gets missed, and a shipped id can never be reused once withdrawn.
 - [ ] Run the house rules on test code. `Test.props` does not import `GachnangCoreAnalyzers.props`; only `Library.props:3` and `UI.props:3` do.
   - Why: a test is the code most often written by copying a neighbouring file, so it is where a pattern violation gets propagated; today a test project can break `GA001001` or `GA001002` freely and the violation becomes the example the next test copies.
 - [ ] Add the layer rule as a rule. Nothing stops an `Application.Contract` project from referencing `Gachnang.Core.Api`, which is exactly the deviation the api README has to document as the one exception.
   - Why: an exception that no tool prevents becomes a pattern the next module copies, and the free id groups in the release file exist for precisely this - a check on the project references of a contract assembly is small, mechanical and never argues.
 - [ ] Ship a code fix with each diagnostic. There is no `CodeFixProvider` for any rule.
   - Why: a warning the developer cannot fix with a keystroke gets suppressed instead, and a suppression in a module is indistinguishable from correct code afterwards, which quietly turns the analyzer off for the file it matters in.
-- [ ] Declare the remaining id groups in code. `RuleIdentifiers` has `Common` and `Persistence` while the release file reserves `GA002XXX`, `GA005XXX` and `GA006XXX` for Domain, Api and ApiClient.
+- [ ] Declare the remaining id groups in code. `RuleIdentifiers` has `Common`, `Persistence` and `Application` while the release file reserves `GA002XXX`, `GA005XXX` and `GA006XXX` for Domain, Api and ApiClient.
   - Why: the first rule for those layers starts by editing the identifier file in the middle of a task, which is where an id gets duplicated or skipped, and a duplicated id in a shipped analyzer cannot be fixed without withdrawing a release.

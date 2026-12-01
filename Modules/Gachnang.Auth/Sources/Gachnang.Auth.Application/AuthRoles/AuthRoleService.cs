@@ -252,10 +252,9 @@ internal sealed class AuthRoleService : IAuthRoleServicePrivate
             _lookupNormalizer.NormalizeCultureCode(authRoleTranslationUpdateDto.CultureCode).Value;
 
         // validation
-        ValidationResult validationResult =
-            await _authRoleTranslationUpdateDtoValidator.ValidateServerAsync(
-                authRoleTranslationUpdateDto,
-                cancellationToken);
+        ValidationResult validationResult = await _authRoleTranslationUpdateDtoValidator.ValidateServerAsync(
+            authRoleTranslationUpdateDto,
+            cancellationToken);
         if (!validationResult.IsValid)
         {
             return validationResult.ToValidationProblem();
@@ -272,6 +271,12 @@ internal sealed class AuthRoleService : IAuthRoleServicePrivate
         }
 
         AuthRoleTranslation translation = translationResult.Value;
+
+        // validation Concurrency Token
+        if (translation.ConcurrencyToken != authRoleTranslationUpdateDto.ConcurrencyToken)
+        {
+            return ConcurrencyProblem.Instance;
+        }
 
         // act
         await using (await _unitOfWork.BeginAsync(cancellationToken))

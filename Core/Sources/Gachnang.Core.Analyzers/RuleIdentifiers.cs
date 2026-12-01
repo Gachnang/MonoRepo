@@ -22,4 +22,12 @@ internal static class RuleIdentifiers
         /// </summary>
         public const string GetMaxConcurrencyToken = "GA003001";
     }
+
+    public static class Application
+    {
+        /// <summary>
+        ///     <see cref="Rules.ConcurrencyTokenValidationAnalyzer" />
+        /// </summary>
+        public const string ConcurrencyTokenValidation = "GA004001";
+    }
 }

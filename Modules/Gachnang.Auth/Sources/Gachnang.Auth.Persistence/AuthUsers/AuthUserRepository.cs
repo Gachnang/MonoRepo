@@ -8,30 +8,13 @@ using Gachnang.Core.Repositories;
 
 namespace Gachnang.Auth.AuthUsers;
 
-internal sealed class AuthUserRepository : Repository<AuthDbContext, AuthUser, Guid>, IAuthUserRepository
+internal sealed class AuthUserRepository : HistoryRepository<AuthDbContext, AuthUser, Guid>, IAuthUserRepository
 {
     /// <inheritdoc />
     public AuthUserRepository(AuthDbContext dbContext, ILogger<AuthUserRepository>? logger = null) : base(
         dbContext,
         logger)
     {
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<IHistoryEntry<Guid>>> GetHistoriesByIdAsync(
-        Guid id,
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return await DbContext.GetHistoriesByIdAsync<AuthUser, Guid>(id, request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<IHistoryEntry<Guid>>> GetHistoriesAsync(
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return await DbContext.GetHistoriesAsync<AuthUser, Guid>(request, cancellationToken);
     }
 
     /// <inheritdoc />

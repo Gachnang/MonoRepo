@@ -11,7 +11,7 @@ using Gachnang.Core.StronglyTypedIds;
 namespace Gachnang.Auth.AuthUsers;
 
 /// <summary>Implements a repository for managing user-tenant associations in the authentication and authorization system.</summary>
-internal sealed class AuthUserTenantRepository : Repository<AuthDbContext, AuthUserTenant, AuthUserTenantId>,
+internal sealed class AuthUserTenantRepository : HistoryRepository<AuthDbContext, AuthUserTenant, AuthUserTenantId>,
     IAuthUserTenantRepository
 {
     /// <summary>Initializes a new instance of the <see cref="AuthUserTenantRepository" /> class.</summary>
@@ -21,23 +21,6 @@ internal sealed class AuthUserTenantRepository : Repository<AuthDbContext, AuthU
         dbContext,
         logger)
     {
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<IHistoryEntry<AuthUserTenantId>>> GetHistoriesByIdAsync(
-        AuthUserTenantId id,
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return await DbContext.GetHistoriesByIdAsync<AuthUserTenant, AuthUserTenantId>(id, request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<IHistoryEntry<AuthUserTenantId>>> GetHistoriesAsync(
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return await DbContext.GetHistoriesAsync<AuthUserTenant, AuthUserTenantId>(request, cancellationToken);
     }
 
     /// <inheritdoc />

@@ -9,33 +9,12 @@ using Gachnang.Core.Repositories;
 
 namespace Gachnang.Auth.AuthRoles;
 
-internal sealed class
-    AuthUserTenantRoleRepository : Repository<AuthDbContext, AuthUserTenantRole, AuthUserTenantRoleId>,
-    IAuthUserTenantRoleRepository
+internal sealed class AuthUserTenantRoleRepository :
+    HistoryRepository<AuthDbContext, AuthUserTenantRole, AuthUserTenantRoleId>, IAuthUserTenantRoleRepository
 {
     public AuthUserTenantRoleRepository(AuthDbContext dbContext, ILogger<AuthUserTenantRoleRepository>? logger = null) :
         base(dbContext, logger)
     {
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<IHistoryEntry<AuthUserTenantRoleId>>> GetHistoriesByIdAsync(
-        AuthUserTenantRoleId id,
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return await DbContext.GetHistoriesByIdAsync<AuthUserTenantRole, AuthUserTenantRoleId>(
-            id,
-            request,
-            cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<IHistoryEntry<AuthUserTenantRoleId>>> GetHistoriesAsync(
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return await DbContext.GetHistoriesAsync<AuthUserTenantRole, AuthUserTenantRoleId>(request, cancellationToken);
     }
 
     /// <inheritdoc />

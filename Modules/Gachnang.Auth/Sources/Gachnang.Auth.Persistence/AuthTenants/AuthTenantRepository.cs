@@ -10,7 +10,8 @@ using Gachnang.Core.StronglyTypedIds;
 
 namespace Gachnang.Auth.AuthTenants;
 
-internal sealed class AuthTenantRepository : Repository<AuthDbContext, AuthTenant, TenantId>, IAuthTenantRepository
+internal sealed class AuthTenantRepository : HistoryRepository<AuthDbContext, AuthTenant, TenantId>,
+    IAuthTenantRepository
 {
     /// <inheritdoc />
     public AuthTenantRepository(AuthDbContext dbContext, ILogger<AuthTenantRepository>? logger = null) : base(
@@ -39,23 +40,6 @@ internal sealed class AuthTenantRepository : Repository<AuthDbContext, AuthTenan
         return await GetQueryable()
             .Where(x => x.NormalizedTenantName == normalizedTenantName)
             .FirstOrDefaultAsync(cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<IHistoryEntry<TenantId>>> GetHistoriesByIdAsync(
-        TenantId id,
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return await DbContext.GetHistoriesByIdAsync<AuthTenant, TenantId>(id, request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<IHistoryEntry<TenantId>>> GetHistoriesAsync(
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return await DbContext.GetHistoriesAsync<AuthTenant, TenantId>(request, cancellationToken);
     }
 
     /// <inheritdoc />

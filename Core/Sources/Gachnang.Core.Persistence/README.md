@@ -112,6 +112,8 @@ a concurrent read repopulate it from uncommitted state.
 
 Everything is `virtual` on purpose: a module repository is expected to override, not to reimplement.
 
+`HistoryRepository<TDbContext, TEntity, TKey>` derives from `Repository<TDbContext, TEntity, TKey>` and implements the two reads of `IHistoryRepository<TEntity, TKey>` on the history helper, so the repository of an entity with `IHasHistory<TKey>` MUST derive from it instead of delegating `GetHistoriesByIdAsync` and `GetHistoriesAsync` itself.
+
 ## Query helpers
 
 `QueryableExtensions` is what most module repositories actually use: `PageBy`, `PageAndOrderBy`, `GetPagedResultAsync`,
@@ -143,10 +145,6 @@ them, the module `Application` projects and the servers that host them.
 
 ## TODOs
 
-- [ ] Fill the empty concurrency test. `Core/Tests/Gachnang.Core.Persistence.Tests/Integration/UnitOfWorks/UnitOfWorkTests.cs:186` - `CommitAsync_ShouldThrow_ConcurrencyProblem_Async` exists with a body of `// TODO`.
-  - Why: turning `DbUpdateConcurrencyException` into a concurrency problem is why the core does not use EF's own concurrency handling, and it is the only source of a 409 in the pipeline; nothing proves that a commit with a stale token still fails.
-- [ ] Test `Contexts/ConcurrencyTokenBigIntInterceptor.cs`. The SQL rewrite of INSERT and UPDATE has no test.
-  - Why: it runs on every write of every entity of every module, and a broken rewrite writes a wrong token or mangles the statement, which surfaces as a lost update nobody can reproduce rather than as an error.
 - [ ] Test the commit-callback contract. `AfterCommit` and `AfterRollback` (each callback guarded on its own, pending entries cleared on the opposite transition) and the swallowed cache flush failure are uncovered.
   - Why: these rules decide whether an invalidation runs for data that was rolled back and whether one throwing callback cancels the rest; all of it is promised by this README and none of it is enforced.
 - [ ] Make the context pool size configurable. `AddGachnangDbContextPool` defaults to `byte.MaxValue` pooled contexts (`Extensions/ServiceCollectionExtensions.cs:86`) and no host can set it from configuration.

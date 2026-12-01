@@ -9,7 +9,7 @@ using Gachnang.Core.Repositories;
 
 namespace Gachnang.Auth.AuthRights;
 
-internal sealed class AuthRoleRightRepository : Repository<AuthDbContext, AuthRoleRight, AuthRoleRightId>,
+internal sealed class AuthRoleRightRepository : HistoryRepository<AuthDbContext, AuthRoleRight, AuthRoleRightId>,
     IAuthRoleRightRepository
 {
     /// <inheritdoc />
@@ -17,23 +17,6 @@ internal sealed class AuthRoleRightRepository : Repository<AuthDbContext, AuthRo
         dbContext,
         logger)
     {
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<IHistoryEntry<AuthRoleRightId>>> GetHistoriesByIdAsync(
-        AuthRoleRightId id,
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return await DbContext.GetHistoriesByIdAsync<AuthRoleRight, AuthRoleRightId>(id, request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<IHistoryEntry<AuthRoleRightId>>> GetHistoriesAsync(
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return await DbContext.GetHistoriesAsync<AuthRoleRight, AuthRoleRightId>(request, cancellationToken);
     }
 
     /// <inheritdoc />

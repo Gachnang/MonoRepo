@@ -183,15 +183,21 @@ internal static class DockerComposeDeploymentExtensions
     ///     of the development model.</summary>
     private static void ConfigureRestartPolicies(DockerComposeDeploymentTargets targets)
     {
-        // Compose has no job type: the runner migrates once and stays down. Its migrations skip what is already applied,
-        // but the Auth schema itself is written by the auth server on its startup, so the runner starts after that
-        // process and starts over while the tables are still missing. on-failure counts attempts, never minutes: Docker
-        // doubles the delay per attempt from 100 ms and caps it at a minute, so 20 of them span roughly ten minutes.
+        // Compose has no job type: the runner migrates once - schema and data - and stays down. Failed
+        // runs exit non-zero, and on-failure is the bounded retry loop around the whole job: Docker doubles
+        // the delay per attempt from 100 ms and caps it at a minute, so 20 of them span roughly ten minutes
+        // of waiting for a SQL Server that is not answerable yet before the stack gives up loudly.
         targets.AuthMigratorRunner.PublishAsDockerComposeService((_, composeService) =>
         {
             composeService.Restart = "on-failure:20";
-            composeService.DependsOn[targets.AuthService.Resource.Name] =
-                new ServiceDependency { Condition = "service_started" };
+        });
+
+        // The runner is the one-shot the auth server waits for: serving before it finished would answer
+        // against an unmigrated schema and an empty right catalogue.
+        targets.AuthService.PublishAsDockerComposeService((_, composeService) =>
+        {
+            composeService.DependsOn[targets.AuthMigratorRunner.Resource.Name] =
+                new ServiceDependency { Condition = "service_completed_successfully" };
         });
 
         IResourceBuilder<IComputeResource>[] longRunning =

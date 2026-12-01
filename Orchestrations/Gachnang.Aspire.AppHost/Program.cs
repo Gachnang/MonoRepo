@@ -131,6 +131,11 @@ IResourceBuilder<DotnetProjectResource> authMigratorRunner = builder
     .WithEnvironment("AuthMigratorOptions__Clients__0__ClientSecret", swaggerOAuthClientSecret)
     .WithEnvironment("AuthMigratorOptions__Clients__0__RedirectUris", swaggerUiServices.CreateSwaggerRedirectUris());
 
+// The runner writes the Auth schema first and then the data the schema cannot express, so the auth
+// server starts only once the runner exited 0. The runner works in-process against the database and
+// never calls the auth server, which keeps this order cycle-free.
+authServer.WaitForCompletion(authMigratorRunner);
+
 // => deployment
 // aspire publish and aspire deploy emit a stack only for resources reachable from a compute environment, so the
 // compose environment and everything that shapes the deployed stack is in this call and not in the dev model above.

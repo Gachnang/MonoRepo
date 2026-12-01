@@ -365,7 +365,7 @@ public interface IShortUrlRepository : IHistoryRepository<ShortUrl, ShortUrlId>,
 }
 
 // .../Gachnang.UrlShortener.Persistence/Repositories/ShortUrlRepository.cs
-internal sealed class ShortUrlRepository : Repository<UrlShortenerDbContext, ShortUrl, ShortUrlId>, IShortUrlRepository
+internal sealed class ShortUrlRepository : HistoryRepository<UrlShortenerDbContext, ShortUrl, ShortUrlId>, IShortUrlRepository
 
 // .../Gachnang.UrlShortener.Domain/IUrlShortenerUnitOfWork.cs
 public interface IUrlShortenerUnitOfWork : IUnitOfWork
@@ -378,6 +378,7 @@ Rules:
 
 - The interface lives next to the entity in the module's `Domain` project, is named `IXRepository` and is public.
   The implementation lives in the module's `Persistence` project under `Repositories/<Entity>/`, is `internal sealed` and derives from `Repository<TDbContext, TEntity, TKey>` (`Core/Sources/Gachnang.Core.Persistence/Repositories/Repository.cs`).
+  An entity with `IHasHistory<TKey>` derives from `HistoryRepository<TDbContext, TEntity, TKey>` (`Core/Sources/Gachnang.Core.Persistence/Repositories/HistoryRepository.cs`) instead; it implements the two history reads, so delegating `GetHistoriesByIdAsync` / `GetHistoriesAsync` to the history helper by hand is a defect.
 - Compose the interface from the core contracts instead of re-declaring them:
   - `IRepository<TEntity>` for the writes,
   - `IRepository<TEntity, TKey>` for id lookups

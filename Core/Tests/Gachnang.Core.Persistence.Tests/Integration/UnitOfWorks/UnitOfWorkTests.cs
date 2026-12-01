@@ -177,12 +177,67 @@ public class UnitOfWorkTests : IAsyncLifetime
     }
 
     /// <summary>
-    ///     Tests that a database failure on commit (a violated concurrency token) is wrapped as a ProblemException carrying a
-    ///     ConcurrencyProblem instead of propagating as an unhandled DbUpdateConcurrencyException.
+    ///     Tests that a commit of an entity another unit of work changed in the meantime is wrapped as a
+    ///     <see cref="ProblemException" /> carrying a <see cref="ConcurrencyProblem" /> instead of propagating as an
+    ///     unhandled <see cref="DbUpdateConcurrencyException" />, and that the failed commit writes nothing.
     /// </summary>
     [Fact(DisplayName = "CommitAsync_ShouldThrow_ConcurrencyProblem_Async")]
     public async Task CommitAsync_ShouldThrow_ConcurrencyProblem_Async()
     {
-        // TODO
+        // Arrange
+        TestEntityId testEntityId = TestEntityId.New();
+        await using (AsyncServiceScope seedScope = _serviceProvider.CreateAsyncScope())
+        {
+            TestUnitOfWork seedUnitOfWork = seedScope.ServiceProvider.GetRequiredService<TestUnitOfWork>();
+            await using (await seedUnitOfWork.BeginAsync())
+            {
+                await seedUnitOfWork.TestEntityRepository.AddAsync(
+                    new TestEntity { Id = testEntityId, Value = "Seeded" });
+                await seedUnitOfWork.CommitAsync();
+            }
+        }
+
+        await using AsyncServiceScope scope = _serviceProvider.CreateAsyncScope();
+        TestUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<TestUnitOfWork>();
+        TestEntity? staleEntity = await unitOfWork.TestEntityRepository.GetByIdAsync(testEntityId);
+        Assert.NotNull(staleEntity);
+
+        // A second unit of work wins the race, so the tracked entity now holds an outdated concurrency token.
+        await using (AsyncServiceScope otherScope = _serviceProvider.CreateAsyncScope())
+        {
+            TestUnitOfWork otherUnitOfWork = otherScope.ServiceProvider.GetRequiredService<TestUnitOfWork>();
+            await using (await otherUnitOfWork.BeginAsync())
+            {
+                TestEntity? otherEntity = await otherUnitOfWork.TestEntityRepository.GetByIdAsync(testEntityId);
+                Assert.NotNull(otherEntity);
+
+                otherEntity.Value = "Other";
+                await otherUnitOfWork.TestEntityRepository.UpdateAsync(otherEntity);
+                await otherUnitOfWork.CommitAsync();
+            }
+        }
+
+        // Act
+        ProblemException problemException = await Assert.ThrowsAsync<ProblemException>(async () =>
+        {
+            await using (await unitOfWork.BeginAsync())
+            {
+                staleEntity.Value = "Stale";
+                await unitOfWork.TestEntityRepository.UpdateAsync(staleEntity);
+                await unitOfWork.CommitAsync();
+            }
+        });
+
+        // Assert
+        Assert.IsType<ConcurrencyProblem>(problemException.Problem);
+        Assert.IsType<DbUpdateConcurrencyException>(problemException.InnerException);
+
+        await using (AsyncServiceScope verifyScope = _serviceProvider.CreateAsyncScope())
+        {
+            TestUnitOfWork verifyUnitOfWork = verifyScope.ServiceProvider.GetRequiredService<TestUnitOfWork>();
+            TestEntity? savedEntity = await verifyUnitOfWork.TestEntityRepository.GetByIdAsync(testEntityId, true);
+            Assert.NotNull(savedEntity);
+            Assert.Equal("Other", savedEntity.Value);
+        }
     }
 }

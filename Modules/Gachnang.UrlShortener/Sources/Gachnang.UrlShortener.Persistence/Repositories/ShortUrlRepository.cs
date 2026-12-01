@@ -10,30 +10,14 @@ using Gachnang.UrlShortener.ShortUrls;
 
 namespace Gachnang.UrlShortener.Repositories;
 
-internal sealed class ShortUrlRepository : Repository<UrlShortenerDbContext, ShortUrl, ShortUrlId>, IShortUrlRepository
+internal sealed class ShortUrlRepository : HistoryRepository<UrlShortenerDbContext, ShortUrl, ShortUrlId>,
+    IShortUrlRepository
 {
     /// <inheritdoc />
     public ShortUrlRepository(UrlShortenerDbContext dbContext, ILogger<ShortUrlRepository>? logger = null) : base(
         dbContext,
         logger)
     {
-    }
-
-    /// <inheritdoc />
-    public Task<PagedResult<IHistoryEntry<ShortUrlId>>> GetHistoriesByIdAsync(
-        ShortUrlId id,
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return DbContext.GetHistoriesByIdAsync<ShortUrl, ShortUrlId>(id, request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public Task<PagedResult<IHistoryEntry<ShortUrlId>>> GetHistoriesAsync(
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return DbContext.GetHistoriesAsync<ShortUrl, ShortUrlId>(request, cancellationToken);
     }
 
     /// <inheritdoc />

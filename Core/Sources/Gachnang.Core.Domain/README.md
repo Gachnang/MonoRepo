@@ -51,7 +51,7 @@ disabled filter must never leak past the block - are in
 | `IPagedAndFilteredRepository<TEntity, TRequest>` | `GetPagedListAsync(TRequest?)` -> `PagedResult<TEntity>`                              | The module has its own request type with extra filters.   |
 | `IPagedRepository<TEntity>`             | Same, with the plain `PagedRequest`                                                       | A list endpoint that only pages and sorts.                |
 | `IConcurrencyTokenRepository<TEntity>`  | `GetMaxConcurrencyTokenAsync()`                                                           | ETag/`If-None-Match` support for collections.             |
-| `IHistoryRepository<TEntity, TKey>`     | `GetHistoriesByIdAsync(id, request?)`, `GetHistoriesAsync(request?)` -> `PagedResult<IHistoryEntry<TKey>>` | The entity implements `IHasHistory<TKey>`.                |
+| `IHistoryRepository<TEntity, TKey>`     | `GetHistoriesByIdAsync(id, request?)`, `GetHistoriesAsync(request?)` -> `PagedResult<IHistoryEntry<TKey>>` | The entity implements `IHasHistory<TKey>`, [`HistoryRepository`](../Gachnang.Core.Persistence/Repositories/HistoryRepository.cs) supplies both.                |
 
 Write methods return `ValueTask` because they only stage the change - nothing goes to the database until the unit of
 work commits. Reads return `Task`. `GetAllAsync` takes an `OrderString?` and an `asNoTracking` flag, `GetByIdAsync` and
@@ -99,7 +99,6 @@ fallback culture, anything" lookup.
 ## TODOs
 
 - [ ] Put count reads on `IRepository<TEntity>`. The contract does not offer `CountAsync`.
-- [ ] Implement the history plumbing once. `IHistoryRepository<TKey, TEntity>` is a core contract, but each repository supplies its two members as its own one-line delegation to the history helper - 30 times over in the Auth module.
-  - Why: a repository that forgets the interface simply has no audit trail, and the compiler says nothing; providing the members on the core `Repository` makes history the default instead of per-entity work a module can skip.
+
 - [ ] Test the filter and trigger registration. `AddGachnangCoreDomain`, the filter markers and the trigger markers have no test beyond the multilingual lookup.
   - Why: these are the switches that turn security behaviour off for a whole unit of work, and the rules around them (idempotent registration, the shared switch state, resetting in a `finally`) are written down in [CONVENTION.md](../../../CONVENTION.md); a test is the only thing that keeps a module from leaving a filter disabled after a migration.

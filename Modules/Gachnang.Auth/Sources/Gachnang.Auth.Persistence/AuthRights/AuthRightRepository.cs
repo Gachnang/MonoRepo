@@ -8,29 +8,13 @@ using Gachnang.Core.Repositories;
 
 namespace Gachnang.Auth.AuthRights;
 
-internal sealed class AuthRightRepository : Repository<AuthDbContext, AuthRight, AuthRightId>, IAuthRightRepository
+internal sealed class AuthRightRepository : HistoryRepository<AuthDbContext, AuthRight, AuthRightId>,
+    IAuthRightRepository
 {
     public AuthRightRepository(AuthDbContext dbContext, ILogger<AuthRightRepository>? logger = null) : base(
         dbContext,
         logger)
     {
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<IHistoryEntry<AuthRightId>>> GetHistoriesByIdAsync(
-        AuthRightId id,
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return await DbContext.GetHistoriesByIdAsync<AuthRight, AuthRightId>(id, request, cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public async Task<PagedResult<IHistoryEntry<AuthRightId>>> GetHistoriesAsync(
-        PagedRequest? request = null,
-        CancellationToken cancellationToken = default)
-    {
-        return await DbContext.GetHistoriesAsync<AuthRight, AuthRightId>(request, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -46,7 +30,9 @@ internal sealed class AuthRightRepository : Repository<AuthDbContext, AuthRight,
     }
 
     /// <inheritdoc />
-    public async Task<AuthRight?> GetByIdWithLocalChangesAsync(AuthRightId id, CancellationToken cancellationToken = default)
+    public async Task<AuthRight?> GetByIdWithLocalChangesAsync(
+        AuthRightId id,
+        CancellationToken cancellationToken = default)
     {
         return await GetFirstOrDefaultWithLocalChangesAsync(authRight => authRight.Id == id, cancellationToken);
     }

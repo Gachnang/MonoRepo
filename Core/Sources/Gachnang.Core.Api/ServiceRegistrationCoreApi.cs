@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NSwag.AspNetCore;
@@ -94,10 +95,29 @@ public static class ServiceRegistrationCoreApi
             });
 
         // CORS
-        serviceCollection.AddCors(options =>
+        string[] corsOrigins = configuration.GetSection(nameof(CorsOption)).Get<CorsOption>()?.Origins ?? [];
+        string environmentName = configuration[HostDefaults.EnvironmentKey] as string ?? Environments.Production;
+        bool isDevelopment = string.Equals(environmentName, Environments.Development, StringComparison.OrdinalIgnoreCase);
+        if (corsOrigins.Length == 0 && !isDevelopment)
         {
-            options.AddPolicy(CorsPolicyName, policy => policy.AllowAnyHeader().AllowAnyMethod().AllowAnyOrigin());
-        });
+            throw new InvalidOperationException(
+                $"{nameof(CorsOption)}:{nameof(CorsOption.Origins)} is not configured. Set the allowed origins, or a '*' entry for the wildcard policy explicitly; outside Development the wildcard is never the implicit default.");
+        }
+
+        serviceCollection.Configure<CorsOption>(configuration.GetSection(nameof(CorsOption)));
+        serviceCollection.AddCors(options =>
+            options.AddPolicy(CorsPolicyName, policy =>
+            {
+                policy.AllowAnyHeader().AllowAnyMethod();
+                if (corsOrigins.Length == 0 || corsOrigins.Contains("*", StringComparer.OrdinalIgnoreCase))
+                {
+                    policy.AllowAnyOrigin();
+                }
+                else
+                {
+                    policy.WithOrigins(corsOrigins);
+                }
+            }));
 
         // authorization
         serviceCollection.AddAuthentication();

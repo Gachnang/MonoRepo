@@ -3,11 +3,13 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Gachnang.Auth.AuthMigrations;
 using Gachnang.Auth.AuthUsers;
+using Gachnang.Auth.Contexts;
 using Gachnang.Core.Filters;
 using Gachnang.Core.Identity;
 
@@ -40,7 +42,7 @@ internal sealed class AuthMigratorRunner : IAuthMigratorRunner, IDisposable
         _activitySource = new(nameof(Gachnang));
     }
 
-    /// <summary>Executes the migration process for seeding data for rights, roles, user, tenants or other entities.</summary>
+    /// <inheritdoc />
     [SuppressMessage(
         "MA0051",
         "MA0051",
@@ -52,6 +54,34 @@ internal sealed class AuthMigratorRunner : IAuthMigratorRunner, IDisposable
 
         // create service scope
         _logger.LogInformation("Starting migration process");
+
+        // DbContextMigrator runs before this hosted service but swallows a failed schema migration: the
+        // data migrations below can then all succeed against the outdated schema and report success, so
+        // verify the schema first and fail the run when it is not current.
+        await using (AsyncServiceScope schemaScope = _serviceProvider.CreateAsyncScope())
+        {
+            AuthDbContext authDbContext = schemaScope.ServiceProvider.GetRequiredService<AuthDbContext>();
+            List<string> pendingSchemaMigrations =
+                (await authDbContext.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
+            if (pendingSchemaMigrations.Count > 0)
+            {
+                _logger.LogError(
+                    "The database schema is not up to date, {PendingMigrationCount} EF migrations are pending: {PendingMigrations}",
+                    pendingSchemaMigrations.Count,
+                    string.Join(", ", pendingSchemaMigrations));
+                return false;
+            }
+
+            // GetPendingMigrationsAsync only compares migration files to the history table; an entity change
+            // with no migration added yields an empty list while DbContextMigrator bails on PendingModelChanges,
+            // so also check HasPendingModelChanges to catch a model that is ahead of the applied schema.
+            if (authDbContext.Database.HasPendingModelChanges())
+            {
+                _logger.LogError(
+                    "The database schema is not up to date, the DbContext model has changes that have no migration applied");
+                return false;
+            }
+        }
 
         // get all migrations already applied
         Task<IReadOnlyList<AuthMigration>> appliedMigrationsTask =
@@ -125,7 +155,7 @@ internal sealed class AuthMigratorRunner : IAuthMigratorRunner, IDisposable
             failed = true;
         }
 
-        return failed;
+        return !failed;
     }
 
     /// <inheritdoc />

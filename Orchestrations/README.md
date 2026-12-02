@@ -39,8 +39,8 @@ The dashboard opens at `https://localhost:17186` (the `https` launch profile; th
 | `Hangfire`              | database `Gachnang.Hangfire`             | job storage for the scheduler                              |
 | `gateway-server-public` | `Gachnang.Gateway.Server`, launch profile `Gachnang.Gateway.Server.Public` | see [gateway](../Servers/Gachnang.Gateway.Server/README.md) |
 | `gateway-server-private` | same csproj, launch profile `Gachnang.Gateway.Server.Private` | second instance of one project, private audience routes   |
-| `auth-server`           | project `Gachnang.Auth.Server`           | waits for `AuthDbContext`, `Hangfire` and `redis`; route name `Auth` |
-| `auth-migrator-runner`  | project `Gachnang.Auth.Migrator.Runner`  | waits for `AuthDbContext`; runs the Auth data migrations and exits; registered last because it reads the redirect-uri list |
+| `auth-server`           | project `Gachnang.Auth.Server`           | waits for `AuthDbContext`, `Hangfire`, `redis` and the completion of `auth-migrator-runner`; route name `Auth` |
+| `auth-migrator-runner`  | project `Gachnang.Auth.Migrator.Runner`  | waits for `AuthDbContext`; applies the Auth EF schema, then the data migrations, and exits - `1` on failure; `auth-server` waits for its completion; registered last because it reads the redirect-uri list |
 | `urlshortener-server`   | project `Gachnang.UrlShortener.Server`   | waits for `UrlShortenerDbContext`; route name `UrlShortener` |
 
 Services are Aspire project v2 resources: `builder.AddDotnetProject(name, path, options)` resolves the csproj by a path relative to the AppHost instead of through a `ProjectReference`, and Aspire builds them itself - the AppHost therefore references no service project. Container, volume and host-port values live in [ConfigurationConsts](Gachnang.Aspire.AppHost/ConfigurationConsts.cs); `WithTags` groups the dashboard into `Infrastructure`, `Database`, `Gateway`, `Service` and `Job`.
@@ -49,7 +49,7 @@ Containers get `TZ=Europe/Zurich`. The `port` argument of `AddRedis` and `AddSql
 
 ## Parameters
 
-`appsettings.json` of the AppHost carries the development values of all eight parameters - `SqlPassword`, `RedisPassword`, `SwaggerOAuthClientId`, `SwaggerOAuthClientSecret`, `ServiceAccountAuthMigratorEmail`, `ServiceAccountAuthMigratorPassword`, `GatewayPublicBaseUrl` and `GatewayPrivateBaseUrl` - so a fresh clone starts without any setup. None of it is worth protecting; the four credentials are still declared with `builder.AddParameter(name, secret: true)`, which keeps their values out of the dashboard and out of the resource's printed environment, while `SwaggerOAuthClientId` and `ServiceAccountAuthMigratorEmail` are plain configuration.
+`appsettings.json` of the AppHost carries the development values of all nine parameters - `SqlPassword`, `RedisPassword`, `SwaggerOAuthClientId`, `SwaggerOAuthClientSecret`, `ServiceAccountAuthMigratorEmail`, `ServiceAccountAuthMigratorPassword`, `GatewayPublicBaseUrl`, `GatewayPrivateBaseUrl` and `KnownProxyNetwork` - so a fresh clone starts without any setup. None of it is worth protecting; the four credentials are still declared with `builder.AddParameter(name, secret: true)`, which keeps their values out of the dashboard and out of the resource's printed environment, while `SwaggerOAuthClientId` and `ServiceAccountAuthMigratorEmail` are plain configuration.
 
 Aspire resolves a parameter from the `Parameters__*` environment variables, then from configuration - `appsettings.json` or the AppHost secret store at `%USERPROFILE%\.aspire\secrets\<UserSecretsId>\<environment>.json`, here `FD54196E-7F43-4C71-904D-4105EFE3A60E` with environment `Development` - and prompts in the dashboard only when no value exists at all. The store is how one machine runs different values than the committed ones, written from `Orchestrations/Gachnang.Aspire.AppHost`:
 
@@ -59,7 +59,7 @@ aspire secret set Parameters:SqlPassword <value>
 
 Deployment reads three further optional keys outside `Parameters:` - `deployment:imageTag`, `deployment:imageOutputPath` and `deployment:registry` - which [Deployment](Deployment.md#configuration) documents.
 
-`GatewayPublicBaseUrl` (`https://localhost:8080`) and `GatewayPrivateBaseUrl` (`https://localhost:8081`) are read only outside run mode: a browser reaches the stack through the gateways alone, so the deployed OAuth login and its redirect uris are built from them, while the development model keeps pointing at the auth server endpoint itself - see [Deployment](Deployment.md#addresses).
+`GatewayPublicBaseUrl` (`https://localhost:8080`), `GatewayPrivateBaseUrl` (`https://localhost:8081`) and `KnownProxyNetwork` (`172.16.0.0/12`) are read only outside run mode: a browser reaches the stack through the gateways alone, so the deployed OAuth login and its redirect uris are built from the two base urls, the api hosts get them as their allowed CORS origins, and `KnownProxyNetwork` - the address pool Docker allocates the compose network from - is the proxy the api hosts trust for forwarded headers, while the development model keeps pointing at the auth server endpoint itself and trusts loopback - see [Deployment](Deployment.md#addresses).
 
 ## Gateway and Swagger wiring
 
@@ -100,9 +100,7 @@ The services contain no gateway or OAuth knowledge; [Extensions/ResourceBuilderE
 
 ## Caveats
 
-- The `auth-migrator-runner` registration carries a note that it currently does not work in Visual Studio 2026
-  ([developercommunity 10979648](https://developercommunity.visualstudio.com/t/10979648)); `dotnet run` on the AppHost
-  is the reliable path.
+- The `auth-migrator-runner` resource currently does not work in Visual Studio 2026 ([developercommunity 10979648](https://developercommunity.visualstudio.com/t/10979648)). Since `auth-server` waits for the runner, the auth server and every login flow stay down there - the gateways and the urlshortener server still start; `dotnet run` on the AppHost is the reliable path.
 - Route names are configuration keys, not display strings: they become the YARP cluster id in the gateway environment and never part of a URL - the URLs are whatever the module documents.
 - The published stack has limits a production rollout must close - it is not browser ready, `.env.Production` carries the development parameter values, and compose orders process starts instead of readiness. The full list is [Known limits](Deployment.md#known-limits).
 - Project v2 resources have no `aspire run --watch` and no hot reload yet; the coordinated initial build and IDE debugging work. Resources added with the legacy `AddProject` would keep watch, and none is left.

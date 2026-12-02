@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Reflection;
 using IPNetwork = System.Net.IPNetwork;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -97,36 +98,54 @@ public static class ServiceRegistrationCoreApi
                 ServiceDescriptor.Transient<IApiDescriptionProvider, ApiAudienceDescriptionProvider>(),
             });
 
-        // CORS
-        string[] corsOrigins = configuration.GetSection(nameof(CorsOption)).Get<CorsOption>()?.Origins ?? [];
         string environmentName = configuration[HostDefaults.EnvironmentKey] ?? Environments.Production;
         bool isDevelopment = string.Equals(
             environmentName,
             Environments.Development,
             StringComparison.OrdinalIgnoreCase);
-        if (corsOrigins.Length == 0 && !isDevelopment)
+
+        // CORS - blank entries are dropped; the rest must be absolute origins or the explicit '*' wildcard, so a
+        // blank value cannot silently produce a policy that matches no browser and blocks every cross-origin call.
+        string[] corsOrigins = (configuration.GetSection(nameof(CorsOption)).Get<CorsOption>()?.Origins ?? [])
+            .Where(static origin => !string.IsNullOrWhiteSpace(origin))
+            .Select(static origin => origin.Trim())
+            .ToArray();
+        foreach (string corsOrigin in corsOrigins)
         {
-            throw new InvalidOperationException(
-                $"{nameof(CorsOption)}:{nameof(CorsOption.Origins)} is not configured. Set the allowed origins, or a '*' entry for the wildcard policy explicitly; outside Development the wildcard is never the implicit default.");
+            if (!corsOrigin.Equals("*", StringComparison.OrdinalIgnoreCase) && !IsAbsoluteOrigin(corsOrigin))
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(CorsOption)}:{nameof(CorsOption.Origins)} entry '{corsOrigin}' is not an absolute origin like 'https://host:port' and is not the '*' wildcard.");
+            }
         }
 
+        // The unset wildcard is decided against IHostEnvironment, not the 'environment' configuration key, so a stray
+        // config value cannot spoof Development and open the policy on a host that is really Production.
         serviceCollection.Configure<CorsOption>(configuration.GetSection(nameof(CorsOption)));
-        serviceCollection.AddCors(options => options.AddPolicy(
-            CorsPolicyName,
-            policy =>
-            {
-                policy.AllowAnyHeader().AllowAnyMethod();
-                if (corsOrigins.Length == 0 || corsOrigins.Contains("*", StringComparer.OrdinalIgnoreCase))
+        serviceCollection.AddCors();
+        serviceCollection.AddOptions<CorsOptions>()
+            .Configure<IHostEnvironment>((options, hostEnvironment) => options.AddPolicy(
+                CorsPolicyName,
+                policy =>
                 {
-#pragma warning disable S5122 // Restrict this CORS policy to trusted origins - the wildcard only applies in Development or behind an explicit '*' entry
-                    policy.AllowAnyOrigin();
+                    if (corsOrigins.Length == 0 && !hostEnvironment.IsDevelopment())
+                    {
+                        throw new InvalidOperationException(
+                            $"{nameof(CorsOption)}:{nameof(CorsOption.Origins)} is not configured. Set the allowed origins, or a '*' entry for the wildcard policy explicitly; outside Development the wildcard is never the implicit default.");
+                    }
+
+                    policy.AllowAnyHeader().AllowAnyMethod();
+                    if (corsOrigins.Length == 0 || corsOrigins.Contains("*", StringComparer.OrdinalIgnoreCase))
+                    {
+#pragma warning disable S5122 // Restrict this CORS policy to trusted origins - wildcard only in Development or behind an explicit '*' entry
+                        policy.AllowAnyOrigin();
 #pragma warning restore S5122
-                }
-                else
-                {
-                    policy.WithOrigins(corsOrigins);
-                }
-            }));
+                    }
+                    else
+                    {
+                        policy.WithOrigins(corsOrigins);
+                    }
+                }));
 
         // Forwarded headers: every caller trusted as a proxy may forge the client address and the protocol,
         // so outside Development the proxies have to be declared and only loopback stays trusted implicitly.
@@ -423,6 +442,12 @@ public static class ServiceRegistrationCoreApi
     ///     Provides context for the problem details, including HTTP context and extensions to
     ///     be modified.
     /// </param>
+    /// <summary>Tells whether <paramref name="origin" /> is a bare <c>scheme://host[:port]</c> a browser can send.</summary>
+    private static bool IsAbsoluteOrigin(string origin) =>
+        Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri) &&
+        (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
+        string.IsNullOrEmpty(uri.PathAndQuery.Trim('/'));
+
     private static void CustomizeProblemDetails(ProblemDetailsContext problemDetailsContext)
     {
         // handle ProblemException

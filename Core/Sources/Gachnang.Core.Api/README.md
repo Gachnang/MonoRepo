@@ -139,7 +139,7 @@ naming the keys - the Swagger UI cannot log in without its OAuth client. In Deve
 
 | Key | Default | Notes |
 | --- | --- | --- |
-| `CorsOption:Origins` | none | Origins a browser may call from; a `*` entry asks for the wildcard policy explicitly. Unset: wildcard in Development, startup failure outside it. |  
+| `CorsOption:Origins` | none | Origins a browser may call from; each entry must be an absolute origin like `https://host:port` or the `*` wildcard, else startup fails. A `*` entry asks for the wildcard policy explicitly. Unset: wildcard when the host environment (`ASPNETCORE_ENVIRONMENT`) is Development, startup failure otherwise. |  
 | `ProxyOption:KnownProxies` | none | Addresses or CIDR networks whose forwarded headers are trusted. Loopback is always trusted. Unset outside Development: startup failure. |
 | `OpenApiOption:OAuth:ClientId` / `:ClientSecret` | none | The Swagger UI login client; missing values fail startup outside Development, where the seeded `swagger-ui` client is the fallback. The AppHost injects both. |
 | `OpenApiOption:Document:Title` / `:Description` | framework default | Written into every document's info by `DocumentInfoTransformer`. |

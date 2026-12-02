@@ -21,7 +21,7 @@ public sealed class ForwardedHeadersRegistrationTests
     public void Unconfigured_proxies_outside_development_fail_startup()
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-            CorsRegistrationTests.CreateRegisteredBuilder(Environments.Production, []));
+            ResolveForwardedHeaders(CorsRegistrationTests.CreateRegisteredBuilder(Environments.Production, [])));
 
         Assert.Contains("ProxyOption:KnownProxies", exception.Message);
     }
@@ -31,9 +31,9 @@ public sealed class ForwardedHeadersRegistrationTests
     public void Invalid_proxy_entry_fails_startup()
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-            CorsRegistrationTests.CreateRegisteredBuilder(
+            ResolveForwardedHeaders(CorsRegistrationTests.CreateRegisteredBuilder(
                 Environments.Production,
-                new Dictionary<string, string?> { ["ProxyOption:KnownProxies:0"] = "not-a-proxy" }));
+                new Dictionary<string, string?> { ["ProxyOption:KnownProxies:0"] = "not-a-proxy" })));
 
         Assert.Contains("not-a-proxy", exception.Message);
     }
@@ -48,9 +48,10 @@ public sealed class ForwardedHeadersRegistrationTests
     [InlineData("010.1.1.1")]
     public void Shorthand_proxy_entry_fails_startup(string shorthand)
     {
-        Assert.Throws<InvalidOperationException>(() => CorsRegistrationTests.CreateRegisteredBuilder(
-            Environments.Production,
-            new Dictionary<string, string?> { ["ProxyOption:KnownProxies:0"] = shorthand }));
+        Assert.Throws<InvalidOperationException>(() =>
+            ResolveForwardedHeaders(CorsRegistrationTests.CreateRegisteredBuilder(
+                Environments.Production,
+                new Dictionary<string, string?> { ["ProxyOption:KnownProxies:0"] = shorthand })));
     }
 
     /// <summary>Declared addresses and CIDR networks become the trusted set on top of loopback.</summary>

@@ -98,12 +98,6 @@ public static class ServiceRegistrationCoreApi
                 ServiceDescriptor.Transient<IApiDescriptionProvider, ApiAudienceDescriptionProvider>(),
             });
 
-        string environmentName = configuration[HostDefaults.EnvironmentKey] ?? Environments.Production;
-        bool isDevelopment = string.Equals(
-            environmentName,
-            Environments.Development,
-            StringComparison.OrdinalIgnoreCase);
-
         // CORS - blank entries are dropped; the rest must be absolute origins or the explicit '*' wildcard, so a
         // blank value cannot silently produce a policy that matches no browser and blocks every cross-origin call.
         string[] corsOrigins = (configuration.GetSection(nameof(CorsOption)).Get<CorsOption>()?.Origins ?? [])
@@ -148,36 +142,48 @@ public static class ServiceRegistrationCoreApi
                     }
                 }));
 
-        // Forwarded headers: every caller trusted as a proxy may forge the client address and the protocol,
-        // so outside Development the proxies have to be declared and only loopback stays trusted implicitly.
-        ProxyOption proxyOption = configuration.GetSection(nameof(ProxyOption)).Get<ProxyOption>() ?? new ProxyOption();
-        if (proxyOption.KnownProxies.Length == 0 && !isDevelopment)
-        {
-            throw new InvalidOperationException(
-                $"{nameof(ProxyOption)}:{nameof(ProxyOption.KnownProxies)} is not configured. Outside Development every proxy in front of the api - the gateway, a TLS terminator - must be declared by address or CIDR network.");
-        }
-
-        List<IPNetwork> knownProxyNetworks = [];
-        foreach (string proxy in proxyOption.KnownProxies)
-        {
-            if (!IPNetwork.TryParse(proxy, out IPNetwork network))
-            {
-                // only the canonical written form is accepted: shorthands parse to unexpected addresses
-                // ('172.16' becomes 172.0.0.16, '010.1.1.1' is octal and becomes 8.1.1.1)
-                if (!IPAddress.TryParse(proxy, out IPAddress? address) ||
-                    !address.ToString().Equals(proxy, StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new InvalidOperationException(
-                        $"{nameof(ProxyOption)}:{nameof(ProxyOption.KnownProxies)} entry '{proxy}' is neither an address nor a CIDR network.");
-                }
-
-                network = new IPNetwork(address, address.AddressFamily == AddressFamily.InterNetwork ? 32 : 128);
-            }
-
-            knownProxyNetworks.Add(network);
-        }
-
         serviceCollection.Configure<ProxyOption>(configuration.GetSection(nameof(ProxyOption)));
+        serviceCollection.AddOptions<ForwardedHeadersOptions>()
+            .Configure<IOptions<ProxyOption>, IHostEnvironment>(
+                (options, proxyOptions, hostEnvironment) =>
+                {
+                    // every caller trusted as a proxy may forge the client address and the protocol, so outside
+                    // Development the proxies have to be declared and only loopback stays trusted implicitly -
+                    // the host environment decides, never the 'environment' configuration key
+                    if (proxyOptions.Value.KnownProxies.Length == 0 && !hostEnvironment.IsDevelopment())
+                    {
+                        throw new InvalidOperationException(
+                            $"{nameof(ProxyOption)}:{nameof(ProxyOption.KnownProxies)} is not configured. Outside Development every proxy in front of the api - the gateway, a TLS terminator - must be declared by address or CIDR network.");
+                    }
+
+                    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor |
+                                               ForwardedHeaders.XForwardedProto |
+                                               ForwardedHeaders.XForwardedHost;
+                    options.KnownIPNetworks.Clear();
+                    options.KnownProxies.Clear();
+
+                    // the development gateway reaches the api over loopback, and loopback is the only implicit trust
+                    options.KnownProxies.Add(IPAddress.Loopback);
+                    options.KnownProxies.Add(IPAddress.IPv6Loopback);
+                    foreach (string proxy in proxyOptions.Value.KnownProxies)
+                    {
+                        if (!IPNetwork.TryParse(proxy, out IPNetwork network))
+                        {
+                            // only the canonical written form is accepted: shorthands parse to unexpected addresses
+                            // ('172.16' becomes 172.0.0.16, '010.1.1.1' is octal and becomes 8.1.1.1)
+                            if (!IPAddress.TryParse(proxy, out IPAddress? address) ||
+                                !address.ToString().Equals(proxy, StringComparison.OrdinalIgnoreCase))
+                            {
+                                throw new InvalidOperationException(
+                                    $"{nameof(ProxyOption)}:{nameof(ProxyOption.KnownProxies)} entry '{proxy}' is neither an address nor a CIDR network.");
+                            }
+
+                            network = new IPNetwork(address, address.AddressFamily == AddressFamily.InterNetwork ? 32 : 128);
+                        }
+
+                        options.KnownIPNetworks.Add(network);
+                    }
+                });
 
         // authorization
         serviceCollection.AddAuthentication();
@@ -192,22 +198,6 @@ public static class ServiceRegistrationCoreApi
             .AddGachnangCoreCommon()
             .AddGachnangCoreApplicationContract()
             // middleware
-            .Configure<ForwardedHeadersOptions>(options =>
-            {
-                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor |
-                                           ForwardedHeaders.XForwardedProto |
-                                           ForwardedHeaders.XForwardedHost;
-                options.KnownIPNetworks.Clear();
-                options.KnownProxies.Clear();
-
-                // the development gateway reaches the api over loopback, and loopback is the only implicit trust
-                options.KnownProxies.Add(IPAddress.Loopback);
-                options.KnownProxies.Add(IPAddress.IPv6Loopback);
-                foreach (IPNetwork network in knownProxyNetworks)
-                {
-                    options.KnownIPNetworks.Add(network);
-                }
-            })
             .AddHttpLogging(logging =>
             {
                 logging.LoggingFields = HttpLoggingFields.RequestProperties |
@@ -441,17 +431,17 @@ public static class ServiceRegistrationCoreApi
         return app;
     }
 
-    /// <summary>Customizes problem details by adding trace and authentication information to the problem details extensions.</summary>
-    /// <param name="problemDetailsContext">
-    ///     Provides context for the problem details, including HTTP context and extensions to
-    ///     be modified.
-    /// </param>
     /// <summary>Tells whether <paramref name="origin" /> is a bare <c>scheme://host[:port]</c> a browser can send.</summary>
     private static bool IsAbsoluteOrigin(string origin) =>
         Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri) &&
         (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
         string.IsNullOrEmpty(uri.PathAndQuery.Trim('/'));
 
+    /// <summary>Customizes problem details by adding trace and authentication information to the problem details extensions.</summary>
+    /// <param name="problemDetailsContext">
+    ///     Provides context for the problem details, including HTTP context and extensions to
+    ///     be modified.
+    /// </param>
     private static void CustomizeProblemDetails(ProblemDetailsContext problemDetailsContext)
     {
         // handle ProblemException

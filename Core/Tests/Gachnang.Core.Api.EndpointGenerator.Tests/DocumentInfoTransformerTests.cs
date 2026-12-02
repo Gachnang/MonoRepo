@@ -30,14 +30,26 @@ public sealed class DocumentInfoTransformerTests
         Assert.Equal("Arrived Description", info.Description);
     }
 
+    /// <summary>An empty value counts as unset and cannot blank the document's title.</summary>
+    [Fact]
+    public async Task Empty_title_and_description_leave_the_document_untouched()
+    {
+        (string? Title, string? Description) info = await TransformAsync(
+            new OpenApiOption.OpenApiDocumentOptions { Title = string.Empty, Description = string.Empty });
+
+        Assert.Equal("Arrived Title", info.Title);
+        Assert.Equal("Arrived Description", info.Description);
+    }
+
     private static async Task<(string? Title, string? Description)> TransformAsync(
         OpenApiOption.OpenApiDocumentOptions documentOptions)
     {
-        Type transformerType = typeof(CorsOption).Assembly
-            .GetType("Gachnang.Core.OpenApiTransformers.DocumentInfoTransformer", true);
-        object transformer = transformerType
-            .GetConstructor([typeof(IOptions<OpenApiOption>)])!
-            .Invoke([Options.Create(new OpenApiOption { Document = documentOptions })]);
+        Type transformerType = typeof(CorsOption).Assembly.GetType(
+            "Gachnang.Core.OpenApiTransformers.DocumentInfoTransformer",
+            true);
+        object transformer =
+            transformerType.GetConstructor([typeof(IOptions<OpenApiOption>)])!.Invoke(
+                [Options.Create(new OpenApiOption { Document = documentOptions })]);
 
         MethodInfo transform = transformerType.GetMethod("TransformAsync")!;
         Type documentType = transform.GetParameters()[0].ParameterType;
@@ -54,6 +66,7 @@ public sealed class DocumentInfoTransformerTests
 
         static void Set(object target, string name, object value) =>
             target.GetType().GetProperty(name)!.SetValue(target, value);
+
         static T Get<T>(object target, string name) => (T)target.GetType().GetProperty(name)!.GetValue(target)!;
     }
 }

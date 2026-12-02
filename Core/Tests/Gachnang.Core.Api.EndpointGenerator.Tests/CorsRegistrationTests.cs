@@ -25,7 +25,8 @@ public sealed class CorsRegistrationTests
             Environments.Production,
             new Dictionary<string, string?> { [TrustedProxy] = "10.0.0.1" });
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => ResolveCorsOptions(builder));
+        InvalidOperationException exception =
+            Assert.Throws<InvalidOperationException>(() => ResolveCorsOptions(builder));
         Assert.Contains("CorsOption:Origins", exception.Message);
     }
 
@@ -47,7 +48,8 @@ public sealed class CorsRegistrationTests
     [Fact]
     public void Unconfigured_origins_in_development_use_the_wildcard()
     {
-        CorsPolicy policy = ResolveCorsOptions(CreateRegisteredBuilder(Environments.Development, null)).GetPolicy("default")!;
+        CorsPolicy policy = ResolveCorsOptions(CreateRegisteredBuilder(Environments.Development, null))
+            .GetPolicy("default")!;
 
         Assert.Contains("*", policy.Origins);
         Assert.Contains("*", policy.Methods);
@@ -72,10 +74,9 @@ public sealed class CorsRegistrationTests
     [Fact]
     public void Invalid_origin_entry_fails_startup()
     {
-        Assert.Throws<InvalidOperationException>(
-            () => CreateRegisteredBuilder(
-                Environments.Development,
-                new Dictionary<string, string?> { ["CorsOption:Origins:0"] = "localhost:8080" }));
+        Assert.Throws<InvalidOperationException>(() => CreateRegisteredBuilder(
+            Environments.Development,
+            new Dictionary<string, string?> { ["CorsOption:Origins:0"] = "localhost:8080" }));
     }
 
     /// <summary>A '*' entry is the explicit escape hatch and keeps the wildcard even on a production host.</summary>
@@ -85,11 +86,7 @@ public sealed class CorsRegistrationTests
         CorsPolicy policy = ResolveCorsOptions(
                 CreateRegisteredBuilder(
                     Environments.Production,
-                    new Dictionary<string, string?>
-                    {
-                        [TrustedProxy] = "10.0.0.1",
-                        ["CorsOption:Origins:0"] = "*"
-                    }))
+                    new Dictionary<string, string?> { [TrustedProxy] = "10.0.0.1", ["CorsOption:Origins:0"] = "*" }))
             .GetPolicy("default")!;
 
         Assert.Contains("*", policy.Origins);
@@ -99,10 +96,9 @@ public sealed class CorsRegistrationTests
     [Fact]
     public void Origin_with_a_path_is_rejected()
     {
-        Assert.Throws<InvalidOperationException>(
-            () => CreateRegisteredBuilder(
-                Environments.Development,
-                new Dictionary<string, string?> { ["CorsOption:Origins:0"] = "https://a.example.com/path" }));
+        Assert.Throws<InvalidOperationException>(() => CreateRegisteredBuilder(
+            Environments.Development,
+            new Dictionary<string, string?> { ["CorsOption:Origins:0"] = "https://a.example.com/path" }));
     }
 
     /// <summary>Blank entries are dropped, not bound as an origin that silently matches nothing.</summary>
@@ -114,8 +110,7 @@ public sealed class CorsRegistrationTests
                     Environments.Development,
                     new Dictionary<string, string?>
                     {
-                        ["CorsOption:Origins:0"] = string.Empty,
-                        ["CorsOption:Origins:1"] = "https://api.example.com"
+                        ["CorsOption:Origins:0"] = string.Empty, ["CorsOption:Origins:1"] = "https://api.example.com"
                     }))
             .GetPolicy("default")!;
 

@@ -50,10 +50,10 @@ public sealed class OpenApiOption
     /// <summary>Defines options for configuring OpenApiDocument.</summary>
     public sealed class OpenApiDocumentOptions
     {
-        /// <summary>The title written into every OpenAPI document's info; unset keeps the framework default.</summary>
+        /// <summary>The title written into every OpenAPI document's info; unset or empty keeps the framework default.</summary>
         public string? Title { get; set; }
 
-        /// <summary>The description written into every OpenAPI document's info; unset keeps the framework default.</summary>
+        /// <summary>The description written into every OpenAPI document's info; unset or empty keeps the framework default.</summary>
         public string? Description { get; set; }
     }
 }

@@ -6,7 +6,7 @@ namespace Gachnang.Core.OpenApiTransformers;
 
 /// <summary>
 ///     Writes the configured <see cref="OpenApiOption.OpenApiDocumentOptions" /> title and description into every
-///     OpenAPI document, leaving the framework default where a value is unset.
+///     OpenAPI document, leaving the framework default where a value is unset or empty.
 /// </summary>
 internal sealed class DocumentInfoTransformer : IOpenApiDocumentTransformer
 {
@@ -23,12 +23,12 @@ internal sealed class DocumentInfoTransformer : IOpenApiDocumentTransformer
         OpenApiDocumentTransformerContext context,
         CancellationToken cancellationToken)
     {
-        if (_options.Document.Title != null)
+        if (!string.IsNullOrEmpty(_options.Document.Title))
         {
             document.Info.Title = _options.Document.Title;
         }
 
-        if (_options.Document.Description != null)
+        if (!string.IsNullOrEmpty(_options.Document.Description))
         {
             document.Info.Description = _options.Document.Description;
         }

@@ -46,8 +46,9 @@ or versions does not re-register the documents that exist, it only **appends** t
 Controllers are added as application parts (and as services) **only** when `applicationParts` is passed; a module that
 uses generated endpoints never needs it. It also chains `AddGachnangCoreCommon()` and
 `AddGachnangCoreApplicationContract()`, so authentication state, context values and the core JSON resolver chain arrive
-with it. CORS is registered as the policy named `default` with `AllowAnyHeader().AllowAnyMethod().AllowAnyOrigin()` -
-wildcard, not host-configurable. The `OpenApi` and `OpenApiOption` **configuration keys** are listed under Swagger UI below;
+with it. CORS is registered as the policy named `default` - `AllowAnyHeader().AllowAnyMethod()` for the origins of
+`CorsOption:Origins`; unset means wildcard in Development and a startup failure outside it. The `OpenApiOption`
+**configuration keys** are listed under Swagger UI below;
 `document.Servers` is cleared on every document so the request origin (and therefore the port Aspire allocates) is used.
 
 ## Pipeline order
@@ -112,6 +113,7 @@ document's audience; `ApplyApiVersion(version)` does the same with `ApiConsts.Ap
 | `StronglyTypedIdsTransformer`    | schema + operation       | Renders strongly typed ids as their wire format, not as an object.      |
 | `XmlCommentTransformer`          | operation + document     | Puts the contract's XML documentation into descriptions and responses.  |
 | `RequestLocalizationTransformer` | operation                | Adds the language query parameter for endpoints marked with `[HasLocalization]`. |
+| `DocumentInfoTransformer`        | document                 | Writes `OpenApiOption:Document:Title`/`:Description` into the document info; unset or empty keeps the default. |
 
 `XmlComment`/`XmlCommentSchema`/`XmlParameterComment`/`XmlResponseComment` and the singleton `XmlCommentSchemaRegistry`
 parse those XML files; `API.props` at the repository root feeds every referenced project's generated XML file to the
@@ -124,7 +126,7 @@ values come from environment variables (`Orchestrations` injects `OpenApiOption_
 [Orchestrations/README.md](../../../Orchestrations/README.md)):
 `OpenApiOption:OAuth:AuthorizationUrl`, `:TokenUrl`, `:ClientId`, `:ClientSecret`, `:AppName` (default `"Swagger UI"`),
 `:UsePkceWithAuthorizationCodeGrant` (default `true`), and `OpenApiOption:Document:Title` / `:Description`, which
-`DocumentInfoTransformer` writes into every document's info - unset keeps the `Microsoft.AspNetCore.OpenApi` default.
+`DocumentInfoTransformer` writes into every document's info - unset or empty keeps the `Microsoft.AspNetCore.OpenApi` default.
 `swaggerUiConfiguration` is applied **last**, so a host overrides everything above.
 
 `EnableTryItOut` and `WithCredentials` are on, `Path` is `/swagger`, `DocumentPath` is `/openapi/{documentName}.json`, and

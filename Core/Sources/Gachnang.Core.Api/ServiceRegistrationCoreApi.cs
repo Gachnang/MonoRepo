@@ -123,7 +123,8 @@ public static class ServiceRegistrationCoreApi
         // config value cannot spoof Development and open the policy on a host that is really Production.
         serviceCollection.Configure<CorsOption>(configuration.GetSection(nameof(CorsOption)));
         serviceCollection.AddCors();
-        serviceCollection.AddOptions<CorsOptions>()
+        serviceCollection
+            .AddOptions<CorsOptions>()
             .Configure<IHostEnvironment>((options, hostEnvironment) => options.AddPolicy(
                 CorsPolicyName,
                 policy =>
@@ -161,7 +162,10 @@ public static class ServiceRegistrationCoreApi
         {
             if (!IPNetwork.TryParse(proxy, out IPNetwork network))
             {
-                if (!IPAddress.TryParse(proxy, out IPAddress? address))
+                // only the canonical written form is accepted: shorthands parse to unexpected addresses
+                // ('172.16' becomes 172.0.0.16, '010.1.1.1' is octal and becomes 8.1.1.1)
+                if (!IPAddress.TryParse(proxy, out IPAddress? address) ||
+                    !address.ToString().Equals(proxy, StringComparison.OrdinalIgnoreCase))
                 {
                     throw new InvalidOperationException(
                         $"{nameof(ProxyOption)}:{nameof(ProxyOption.KnownProxies)} entry '{proxy}' is neither an address nor a CIDR network.");

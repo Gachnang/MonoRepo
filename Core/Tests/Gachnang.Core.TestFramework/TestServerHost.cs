@@ -20,12 +20,18 @@ public sealed class TestServerHost : IDisposable
     ///     Configures the request pipeline. Runs after routing and exception handling are installed, so
     ///     any middleware added here is covered by exception surfacing.
     /// </param>
-    public TestServerHost(Action<IServiceCollection> configureServices, Action<WebApplication>? configureApp = null)
+    /// <param name="environmentName">
+    ///     The environment the host runs as; Development default gives wildcard CORS, loopback proxy trust and
+    ///     the Swagger UI fallback. Pass <see cref="Environments.Production" /> to exercise the fail-fast startup
+    ///     checks of deployed environments.
+    /// </param>
+    public TestServerHost(
+        Action<IServiceCollection> configureServices,
+        Action<WebApplication>? configureApp = null,
+        string? environmentName = null)
     {
-        // a test host is development-analog: wildcard CORS, loopback proxy trust and the Swagger UI fallback
-        // apply, while the fail-fast startup checks for deployed environments must not fire here
         WebApplicationBuilder builder = WebApplication.CreateBuilder(
-            new WebApplicationOptions { EnvironmentName = Environments.Development });
+            new WebApplicationOptions { EnvironmentName = environmentName ?? Environments.Development });
         builder.WebHost.UseTestServer();
 
         configureServices(builder.Services);

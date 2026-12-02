@@ -20,8 +20,8 @@ public sealed class ForwardedHeadersRegistrationTests
     [Fact]
     public void Unconfigured_proxies_outside_development_fail_startup()
     {
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
-            () => CorsRegistrationTests.CreateRegisteredBuilder(Environments.Production, []));
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            CorsRegistrationTests.CreateRegisteredBuilder(Environments.Production, []));
 
         Assert.Contains("ProxyOption:KnownProxies", exception.Message);
     }
@@ -30,12 +30,27 @@ public sealed class ForwardedHeadersRegistrationTests
     [Fact]
     public void Invalid_proxy_entry_fails_startup()
     {
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
-            () => CorsRegistrationTests.CreateRegisteredBuilder(
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+            CorsRegistrationTests.CreateRegisteredBuilder(
                 Environments.Production,
                 new Dictionary<string, string?> { ["ProxyOption:KnownProxies:0"] = "not-a-proxy" }));
 
         Assert.Contains("not-a-proxy", exception.Message);
+    }
+
+    /// <summary>
+    ///     Address shorthands parse to addresses nobody meant to trust ('172.16' becomes 172.0.0.16, the octal
+    ///     '010.1.1.1' becomes 8.1.1.1), so only the canonical written form is accepted.
+    /// </summary>
+    [Theory]
+    [InlineData("172.16")]
+    [InlineData("172.16.0")]
+    [InlineData("010.1.1.1")]
+    public void Shorthand_proxy_entry_fails_startup(string shorthand)
+    {
+        Assert.Throws<InvalidOperationException>(() => CorsRegistrationTests.CreateRegisteredBuilder(
+            Environments.Production,
+            new Dictionary<string, string?> { ["ProxyOption:KnownProxies:0"] = shorthand }));
     }
 
     /// <summary>Declared addresses and CIDR networks become the trusted set on top of loopback.</summary>

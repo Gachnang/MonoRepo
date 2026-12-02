@@ -44,9 +44,9 @@ internal sealed class ShortUrlService : IShortUrlServicePublic, IShortUrlService
         ShortUrl shortUrl;
         await using (await _unitOfWork.BeginAsync(cancellationToken))
         {
-            shortUrl = await _unitOfWork.ShortUrls.AddAsync(
-                ShortUrlMapper.ToEntity(shortUrlCreateDto),
-                cancellationToken);
+            shortUrl = ShortUrlMapper.ToEntity(shortUrlCreateDto);
+            shortUrl.ShortenedUrl = CreateReservedPlaceholder();
+            await _unitOfWork.ShortUrls.AddAsync(shortUrl, cancellationToken);
             await _unitOfWork.CommitAsync(cancellationToken);
         }
 
@@ -195,4 +195,10 @@ internal sealed class ShortUrlService : IShortUrlServicePublic, IShortUrlService
     {
         return _unitOfWork.ShortUrls.GetMaxConcurrencyTokenAsync(cancellationToken);
     }
+
+    // '_' is no Base62 character, so the placeholder never resolves as a short url and can never equal a real
+    // base62(id) code on the unique index IX_ShortUrls_ShortenedUrl - overlapping creates no longer collide.
+    // shortcut: the row shows the placeholder between the two commits; move to a persisted computed column
+    // (base62 of the id in sql) when that window matters.
+    internal static string CreateReservedPlaceholder() => $"_{Guid.NewGuid():N}"[..12];
 }

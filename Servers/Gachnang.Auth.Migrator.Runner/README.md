@@ -53,8 +53,9 @@ A class without `[AuthMigration]` is skipped with a warning; a throwing migratio
 | `20250722_AuthClient`          | yes        | registers the OpenIddict clients from `AuthMigratorOptions:Clients` (the Swagger UI client and its redirect uris) |
 | `20250820_AuthRights`          | yes        | writes the right catalogue of the module                |
 | `20250829_AuthRightMappings`   | yes        | recomputes the resolved `AuthRoleRightMapping` table    |
+| `20261202_UrlShortenerRights`  | yes        | seeds the UrlShortener short-url rights and the `UrlShortenerPrivateRead`/`UrlShortenerPrivateWrite` roles; grants them to no principal - assignment happens through the administration, see [UrlShortener README](../../Modules/Gachnang.UrlShortener/README.md) |
 
-Every migration in the assembly is marked `alwaysRun: true`, so all four are applied again on each start and the
+Every migration in the assembly is marked `alwaysRun: true`, so all five are applied again on each start and the
 "already applied, skipping" branch only logs. Their writes are therefore expected to be idempotent upserts.
 
 ## Configuration
@@ -63,7 +64,7 @@ Every migration in the assembly is marked `alwaysRun: true`, so all four are app
 | ---------------------------------------------------- | ------- | ----------------------------------------------------------- |
 | `AuthMigratorOptions:ServiceAccountAuthMigratorName` | empty   | the account every migration runs as; must exist after the first run |
 | `AuthMigratorOptions:CloseApplicationAfterCompletion` | `true`  | `false` keeps the host alive after the run                  |
-| `AuthMigratorOptions:ServiceAccounts__0__*`          | none    | `ServiceAccountName`, `ServiceAccountEmail`, `ServiceAccountPassword`, `ServiceAccountRoles` |
+| `AuthMigratorOptions:ServiceAccounts__0__*`          | none    | `ServiceAccountName`, `ServiceAccountEmail`, `ServiceAccountPassword`, `ServiceAccountRoles` (roles are not applied by the service-account migration yet) |
 | `AuthMigratorOptions:Clients__0__*`                  | none    | `DisplayName`, `ClientId`, `ClientSecret`, `RedirectUris` and `Permissions` as JSON strings |
 | `ConnectionStrings:AuthDbContext`                    | none    | required, like any Auth host                                |
 | `DbContextMigrationOption:RetryMigration`            | `true`  | the runner's `appsettings.json` sets `false`; the retry is the container restart policy, see [Order of steps](#order-of-steps) |

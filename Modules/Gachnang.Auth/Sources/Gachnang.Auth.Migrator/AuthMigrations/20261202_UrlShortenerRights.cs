@@ -16,8 +16,9 @@ namespace Gachnang.Auth.AuthMigrations;
 ///         must not be referenced from this module, so the names are inlined.
 ///     </para>
 ///     <para>
-///         It does not grant the roles to any user; assigning <c>UrlShortenerPrivateRead</c> or
-///         <c>UrlShortenerPrivateWrite</c> to users or tenants happens through the administration.
+///         Seeding only, by decision: the roles are created without a grant to any principal, service account
+///         included; assigning <c>UrlShortenerPrivateRead</c> or <c>UrlShortenerPrivateWrite</c> happens
+///         exclusively through the administration.
 ///     </para>
 /// </summary>
 [AuthMigration(MigrationName, true)]

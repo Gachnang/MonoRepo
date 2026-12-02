@@ -13,6 +13,10 @@ namespace Gachnang.Auth.AuthMigrations;
 ///     <para>
 ///         It never removes rights or roles; it only makes sure the given rights, roles and mappings exist.
 ///     </para>
+///     <para>
+///         A parent in <c>RoleRightMapEntry.Roles</c> resolves only against roles migrated earlier in the same
+///         call; inheritance from a role owned by another migration cannot be expressed.
+///     </para>
 /// </summary>
 internal static class RoleRightMigration
 {

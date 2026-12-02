@@ -78,6 +78,33 @@ public sealed class CorsRegistrationTests
                 new Dictionary<string, string?> { ["CorsOption:Origins:0"] = "localhost:8080" }));
     }
 
+    /// <summary>A '*' entry is the explicit escape hatch and keeps the wildcard even on a production host.</summary>
+    [Fact]
+    public void Explicit_wildcard_entry_applies_outside_development()
+    {
+        CorsPolicy policy = ResolveCorsOptions(
+                CreateRegisteredBuilder(
+                    Environments.Production,
+                    new Dictionary<string, string?>
+                    {
+                        [TrustedProxy] = "10.0.0.1",
+                        ["CorsOption:Origins:0"] = "*"
+                    }))
+            .GetPolicy("default")!;
+
+        Assert.Contains("*", policy.Origins);
+    }
+
+    /// <summary>A path in an origin can never match the browser's Origin header, so it is rejected at startup.</summary>
+    [Fact]
+    public void Origin_with_a_path_is_rejected()
+    {
+        Assert.Throws<InvalidOperationException>(
+            () => CreateRegisteredBuilder(
+                Environments.Development,
+                new Dictionary<string, string?> { ["CorsOption:Origins:0"] = "https://a.example.com/path" }));
+    }
+
     /// <summary>Blank entries are dropped, not bound as an origin that silently matches nothing.</summary>
     [Fact]
     public void Blank_origin_entries_are_dropped()
@@ -95,7 +122,7 @@ public sealed class CorsRegistrationTests
         Assert.Equal(["https://api.example.com"], policy.Origins);
     }
 
-    private static WebApplicationBuilder CreateRegisteredBuilder(
+    internal static WebApplicationBuilder CreateRegisteredBuilder(
         string environment,
         Dictionary<string, string?>? settings)
     {

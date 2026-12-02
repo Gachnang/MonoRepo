@@ -77,6 +77,10 @@ public class UrlShortenerRightsMigrationTests
             Assert.Contains(writeGranted, rr => rr.AuthRightId == right.Id);
         }
 
+        // No user is granted either seeded role; assignment happens only through administration.
+        Assert.Empty(await uow.AuthUserRoles.GetByRoleIdAsync(readRole.Id));
+        Assert.Empty(await uow.AuthUserRoles.GetByRoleIdAsync(writeRole.Id));
+
         // Act: a second run over an already migrated database.
         await using (await uow.BeginAsync())
         {

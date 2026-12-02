@@ -20,6 +20,10 @@ namespace Gachnang.Auth.AuthMigrations;
 ///         included; assigning <c>UrlShortenerPrivateRead</c> or <c>UrlShortenerPrivateWrite</c> happens
 ///         exclusively through the administration.
 ///     </para>
+///     <para>
+///         Runs on every start, so revoking one of the seeded rights from a seeded role is reverted by the next
+///         migrator run.
+///     </para>
 /// </summary>
 [AuthMigration(MigrationName, true)]
 [DynamicallyAccessedMembers(
@@ -69,6 +73,8 @@ internal sealed class UrlShortenerRights : Auth.IAuthMigration
             throw new ProblemException(migrateRightsResult.Problem);
         }
 
+        // dictionary order is load-bearing: MigrateRolesAsync resolves a parent only against roles migrated
+        // earlier in the same call, so UrlShortenerPrivateRead must stay listed before its child
         Dictionary<string, RoleRightMigration.RoleRightMapEntry> roleRightMap = new(StringComparer.Ordinal)
         {
             { "UrlShortenerPrivateRead", new([RightPrefix + "Read"], []) },

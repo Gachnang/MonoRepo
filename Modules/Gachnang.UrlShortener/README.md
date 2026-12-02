@@ -50,7 +50,8 @@ the link. Management is gated by rights instead, seeded through the Auth migrato
 | `Gachnang.UrlShortener.Private.ShortUrls.Delete` | `UrlShortenerPrivateWrite` |
 
 `UrlShortenerPrivateWrite` inherits `UrlShortenerPrivateRead`. The seed grants neither role to any user; assigning
-them happens through the administration.
+them happens through the administration. The seed reruns on every runner start, so revoking a seeded right from
+these roles is reverted by the next run.
 
 `ShortUrlService` cannot check the rights yet: its `IAuthorisation` comes from the public auth client, which throws
 `NotImplementedException`; the design for making it read the current user's rights from the Auth module - over the

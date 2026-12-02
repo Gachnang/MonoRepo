@@ -72,16 +72,16 @@ public class AuthMigratorRunnerHostedServiceTests
     /// <summary>An <see cref="IAuthMigratorRunner" /> returning a fixed migration result.</summary>
     private sealed class TestAuthMigratorRunner : IAuthMigratorRunner
     {
-        private readonly bool failed;
+        private readonly bool succeeded;
 
         public TestAuthMigratorRunner(bool migrationSucceeded)
         {
-            failed = !migrationSucceeded;
+            succeeded = migrationSucceeded;
         }
 
         public Task<bool> MigrateAsync(CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(failed);
+            return Task.FromResult(succeeded);
         }
     }
 

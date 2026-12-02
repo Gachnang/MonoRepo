@@ -26,8 +26,8 @@ internal sealed class AuthMigratorRunnerHostedService : IHostedService
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         _logger.LogInformation("Starting migration");
-        bool failed = await _authMigratorRunner.MigrateAsync(cancellationToken);
-        if (failed)
+        bool succeeded = await _authMigratorRunner.MigrateAsync(cancellationToken);
+        if (!succeeded)
         {
             // a hosted service has no other channel to the process exit code; the CLR uses it when Main returns
             _logger.LogError("Migration failed, the application will exit with code 1");

@@ -13,6 +13,11 @@ The short code is not random: it is the entity id encoded in base62 (`Applicatio
 redirect lookup does not need an index scan on the code column. Resolving an unknown or malformed code returns the
 same `404`, so the endpoint cannot be used to probe which ids exist.
 
+The id only exists after the insert, so a create writes the row with a reserved placeholder code - `_` plus hex,
+never decodable, never equal to a base62 code - and replaces it with the real code in the update that follows. The
+placeholder takes no code slot, so overlapping creates cannot collide on `IX_ShortUrls_ShortenedUrl`; the window in
+which a row shows the placeholder ends with the second commit of the same call.
+
 Neither the entities nor the tables carry a module prefix; isolation comes from living in the module's own SQL schema
 `UrlShortener`, so it can share the `Gachnang` database with other modules.
 
@@ -23,13 +28,35 @@ Neither the entities nor the tables carry a module prefix; isolation comes from 
   [CONVENTION.md#service-versus-manager-implementation](../../CONVENTION.md#service-versus-manager-implementation).
 - `IShortUrlServicePublic` is the read side (by id, by code, max concurrency token) and is mapped for **both**
   audiences; `IShortUrlServicePrivate : IShortUrlServicePublic` adds list, create, update and delete, private only.
-- `ShortUrl` carries no owner and no tenant. The soft-delete filter is the only query filter that applies to it, so
-  every caller of the private audience sees every row of the table.
+- `ShortUrl` carries no owner and no tenant by decision - see [Access rights](#access-rights). The soft-delete filter
+  is the only query filter that applies to it, so every caller of the private audience sees every row of the table.
 - `UpdateAsync` compares `ConcurrencyToken` against the value sent in the DTO and answers
   `ConcurrencyProblem` when they differ; the endpoints expose the same token as `ETag`
   ([CODE-STYLE.md](../../CODE-STYLE.md) links to the ETag helper in
   [Gachnang.Core.Api](../../Core/Sources/Gachnang.Core.Api/README.md)).
 - A deleted entry keeps its short code: the unique index is not filtered on `IsDeleted`, so the code stays reserved.
+
+## Access rights
+
+There is no ownership by decision: the code is the capability, `GET /s/{code}` stays resolvable for anyone who holds
+the link. Management is gated by rights instead, seeded through the Auth migrator in
+[20261202_UrlShortenerRights.cs](../Gachnang.Auth/Sources/Gachnang.Auth.Migrator/AuthMigrations/20261202_UrlShortenerRights.cs):
+
+| Right                                            | Role of the seed           |
+| ------------------------------------------------ | -------------------------- |
+| `Gachnang.UrlShortener.Private.ShortUrls.Read`   | `UrlShortenerPrivateRead`  |
+| `Gachnang.UrlShortener.Private.ShortUrls.Create` | `UrlShortenerPrivateWrite` |
+| `Gachnang.UrlShortener.Private.ShortUrls.Update` | `UrlShortenerPrivateWrite` |
+| `Gachnang.UrlShortener.Private.ShortUrls.Delete` | `UrlShortenerPrivateWrite` |
+
+`UrlShortenerPrivateWrite` inherits `UrlShortenerPrivateRead`. The seed grants neither role to any user; assigning
+them happens through the administration.
+
+`ShortUrlService` cannot check the rights yet: its `IAuthorisation` comes from the public auth client, which throws
+`NotImplementedException`; the design for making it read the current user's rights from the Auth module - over the
+contract, cached per group-set, rights kept out of the JWT - is the TODO in
+[Gachnang.Auth/README.md](../Gachnang.Auth/README.md). Until that lands, the audience gate is the only wall of the
+management endpoints.
 
 ## Tables and relationships
 
@@ -79,13 +106,9 @@ chain (`AddGachnangUrlShortenerApi`, `UseGachnangUrlShortenerApi`) is the refere
 
 ## TODOs
 
-- [ ] Check access rights in `ShortUrlService`. The Auth module validates rights inside the service, this module
-  relies on the audience gate alone, so a token of the private audience can read and write every short url.
-- [ ] Decide ownership. `ShortUrl` implements neither `IOwnedByTenant` nor `IOwnedByUser`, so no tenant or user scope
-  exists for the query filters to apply.
-- [ ] Creating a short url commits twice: insert to get the id, then update with the base62 code. While the first
-  transaction is open the row holds an empty `ShortenedUrl`, and `IX_ShortUrls_ShortenedUrl` is unique, so two
-  overlapping creates collide. Generating the code inside one transaction (or filtering the index on `IsDeleted`)
-  removes the window.
+- [ ] Check the seeded rights in `ShortUrlService`: `GetPagedListAsync`, `CreateAsync`, `UpdateAsync` and
+  `DeleteAsync` each call `_authenticationState.ValidateRightAsync` with their `ShortUrls.*` right - blocked on the
+  client-side `IAuthorisation`, see [Access rights](#access-rights) and
+  [Gachnang.Auth](../Gachnang.Auth/README.md).
 - [ ] No use of the cache infrastructure ([Gachnang.Core.Application](../../Core/Sources/Gachnang.Core.Application/README.md))
   although redirect resolution is a read-only hot path.

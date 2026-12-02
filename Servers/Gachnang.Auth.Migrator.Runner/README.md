@@ -105,5 +105,5 @@ completion. This resource currently does not work in Visual Studio 2026
 
 ## TODOs
 
-- [ ] Test the migration assembly. Ordering, the skip branch, the service account a scope runs under, the schema preflight and the upsert idempotency are unverified; only the hosted service has tests ([AuthMigratorRunnerHostedServiceTests](../../Tests/Gachnang.Auth.Application.Tests/Unit/AuthMigratorRunnerHostedServiceTests.cs)).
+- [ ] Test the migration assembly. Ordering, the skip branch, the service account a scope runs under and the schema preflight are unverified; the seeding and idempotency are covered by [AuthRightsMigrationTests](../../Modules/Gachnang.Auth/Tests/Gachnang.Auth.Application.Tests/Integration/Migrator/AuthRightsMigrationTests.cs), which runs `20250820_AuthRights` twice and asserts no duplicated rights or grants. Only the hosted service has unit tests ([AuthMigratorRunnerHostedServiceTests](../../Modules/Gachnang.Auth/Tests/Gachnang.Auth.Application.Tests/Unit/AuthMigratorRunnerHostedServiceTests.cs)).
   - Why: these migrations are the only thing that makes a fresh database usable, they run in production start-up paths, and their ordering is a contract - two scopes or rights registered in the wrong order leave a client that can never be authorised, which no other test in the solution would catch.

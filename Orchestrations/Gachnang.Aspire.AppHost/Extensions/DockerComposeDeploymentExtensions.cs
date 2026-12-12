@@ -68,10 +68,10 @@ internal static class DockerComposeDeploymentExtensions
     /// <summary>The projects whose image this build produces. Redis and SQL Server are pulled, so their image names
     ///     stay untouched.</summary>
     private static IResourceBuilder<DotnetProjectResource>[] BuiltProjects(DockerComposeDeploymentTargets targets) =>
-        [
-            targets.GatewayPublic, targets.GatewayPrivate, targets.AuthService, targets.UrlShortenerService,
-            targets.AuthMigratorRunner,
-        ];
+    [
+        targets.GatewayPublic, targets.GatewayPrivate, targets.AuthService, targets.UrlShortenerService,
+        targets.AuthMigratorRunner,
+    ];
 
     /// <summary>Gives every project of the stack an image with a release identity and a timezone, and turns the gateway
     ///     targets plain http.</summary>
@@ -97,7 +97,7 @@ internal static class DockerComposeDeploymentExtensions
     ///     server endpoint of the development model.</summary>
     /// <remarks>Only the two gateways face the machine and the private one routes <c>/connect</c>, so the auth server
     ///     address the development model wrote is unreachable from outside the compose network. Both origins are
-    ///     parameters - <c>GatewayPublicBaseUrl</c> and <c>GatewayPrivateBaseUrl</c>, see
+    ///     parameters - <c>GatewayPublicBaseUrl</c>, <c>GatewayPrivateBaseUrl</c> and <c>KnownProxyNetwork</c>, see
     ///     [Parameters](../README.md#parameters) - so a stack behind a name and a TLS terminator sets its own values in
     ///     <c>.env.Production</c>. The redirect uris name both gateway origins and nothing else: the Swagger UIs of the
     ///     auth server and of the shortener are not published, nothing could redirect to them.</remarks>
@@ -107,6 +107,11 @@ internal static class DockerComposeDeploymentExtensions
     {
         IResourceBuilder<ParameterResource> publicBaseUrl = builder.AddParameter("GatewayPublicBaseUrl");
         IResourceBuilder<ParameterResource> privateBaseUrl = builder.AddParameter("GatewayPrivateBaseUrl");
+        IResourceBuilder<ParameterResource> knownProxyNetwork = builder
+            .AddParameter("KnownProxyNetwork")
+            .WithDescription(
+                "Address or CIDR network the api hosts trust as proxy, for example 172.16.0.0/12, " +
+                "the pool Docker allocates the compose network from.");
         string swaggerRedirect = ResourceBuilderExtensions.SwaggerRedirectPath;
 
         // every service WithSwaggerUiOAuth configured, the migrator runner is not one of them
@@ -123,6 +128,19 @@ internal static class DockerComposeDeploymentExtensions
             service.WithEnvironment(
                 "OpenApiOption__OAuth__TokenUrl",
                 ReferenceExpression.Create($"{privateBaseUrl}/connect/token"));
+        }
+
+        // the same two origins are the only ones a browser may call a module api from, and the only source of
+        // forwarded headers is the compose network itself - the values Production refuses to start without
+        IResourceBuilder<DotnetProjectResource>[] coreApiServices = [targets.AuthService, targets.UrlShortenerService];
+        foreach (IResourceBuilder<DotnetProjectResource> service in coreApiServices)
+        {
+            service.WithEnvironment("CorsOption__Origins__0", publicBaseUrl);
+            service.WithEnvironment("CorsOption__Origins__1", privateBaseUrl);
+
+            // services publish no ports, so a container on the compose network is the only thing that can reach
+            // them; a Docker host that also runs foreign containers pins the network and narrows this parameter to it
+            service.WithEnvironment("ProxyOption__KnownProxies__0", knownProxyNetwork);
         }
 
         // the runner binds one environment variable and reads it as JSON, so the quotes belong to the value
@@ -183,15 +201,21 @@ internal static class DockerComposeDeploymentExtensions
     ///     of the development model.</summary>
     private static void ConfigureRestartPolicies(DockerComposeDeploymentTargets targets)
     {
-        // Compose has no job type: the runner migrates once and stays down. Its migrations skip what is already applied,
-        // but the Auth schema itself is written by the auth server on its startup, so the runner starts after that
-        // process and starts over while the tables are still missing. on-failure counts attempts, never minutes: Docker
-        // doubles the delay per attempt from 100 ms and caps it at a minute, so 20 of them span roughly ten minutes.
+        // Compose has no job type: the runner migrates once - schema and data - and stays down. Failed
+        // runs exit non-zero, and on-failure is the bounded retry loop around the whole job: Docker doubles
+        // the delay per attempt from 100 ms and caps it at a minute, so 20 of them span roughly ten minutes
+        // of waiting for a SQL Server that is not answerable yet before the stack gives up loudly.
         targets.AuthMigratorRunner.PublishAsDockerComposeService((_, composeService) =>
         {
             composeService.Restart = "on-failure:20";
-            composeService.DependsOn[targets.AuthService.Resource.Name] =
-                new ServiceDependency { Condition = "service_started" };
+        });
+
+        // The runner is the one-shot the auth server waits for: serving before it finished would answer
+        // against an unmigrated schema and an empty right catalogue.
+        targets.AuthService.PublishAsDockerComposeService((_, composeService) =>
+        {
+            composeService.DependsOn[targets.AuthMigratorRunner.Resource.Name] =
+                new ServiceDependency { Condition = "service_completed_successfully" };
         });
 
         IResourceBuilder<IComputeResource>[] longRunning =

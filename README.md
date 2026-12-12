@@ -66,7 +66,7 @@ It uses Aspire to orchestrate the different services and clients, so startup pro
 | --- | --- |
 | [Gachnang.Gateway.Server](Servers/Gachnang.Gateway.Server/README.md) | YARP reverse proxy and OpenAPI aggregator in front of the module servers, routing per audience, routes read from the module documents |
 | [Gachnang.UrlShortener.Server](Servers/Gachnang.UrlShortener.Server/README.md) | Host process for the UrlShortener module: what it registers, in which order, and its connection strings |
-| [Gachnang.Auth.Migrator.Runner](Servers/Gachnang.Auth.Migrator.Runner/README.md) | Short-lived console host that runs the Auth data migrations and exits: which ones, in what order, how they are tracked |
+| [Gachnang.Auth.Migrator.Runner](Servers/Gachnang.Auth.Migrator.Runner/README.md) | Short-lived console host that runs the Auth schema and data migrations and exits: which ones, in what order, how they are tracked |
 
 ### Orchestrations
 
@@ -84,11 +84,7 @@ dotnet restore
 dotnet run --project Orchestrations/Gachnang.Aspire.AppHost
 ```
 
-The Aspire dashboard opens at `https://localhost:17186` and starts Redis, SQL Server, both gateways, the auth server,
-the auth migrator and the urlshortener server. Each service applies its own EF Core migrations on startup
-(`DbContextMigrationOption:MigrateOnStartup` defaults to `true`), the `auth-migrator-runner` then fills the data the
-schema cannot express (service accounts, OpenIddict clients, the right catalogue). Resource names, ports and the
-development parameter values are in [Orchestrations/README.md](Orchestrations/README.md).
+The Aspire dashboard opens at `https://localhost:17186` and starts Redis, SQL Server, both gateways, the auth server, the auth migrator and the urlshortener server. The `auth-migrator-runner` applies the EF Core migrations of the Auth schema, fills the data the schema cannot express (service accounts, OpenIddict clients, the right catalogue) and exits; the auth server starts only after it succeeded. Every other service applies its own EF Core migrations on startup (`DbContextMigrationOption:MigrateOnStartup` defaults to `true`). Resource names, ports and the development parameter values are in [Orchestrations/README.md](Orchestrations/README.md).
 
 Every service serves Swagger UI at `/swagger` and signs you in through the auth server, so the fastest way to see an
 API work is the dashboard link of `urlshortener-server` -> `/swagger`. Without Aspire, the services keep their own

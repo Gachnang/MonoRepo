@@ -40,7 +40,7 @@ Two rules decide whether this is a deploy or an accident:
    scp -r publish server:/srv/gachnang/
    ```
 
-4. Replace the values of the build machine in `.env.Production`: the Redis and the SQL Server password, the service-account password, the Swagger OAuth client id and secret, and - unless the stack is reached on `localhost` - `GATEWAYPUBLICBASEURL` and `GATEWAYPRIVATEBASEURL`, the origins a browser uses for the Swagger login. [Parameters](README.md#parameters) says what each one feeds. The file holds real credentials and MUST never end up in git.
+4. Replace the values of the build machine in `.env.Production`: the Redis and the SQL Server password, the service-account password, the Swagger OAuth client id and secret, and - unless the stack is reached on `localhost` - `GATEWAYPUBLICBASEURL` and `GATEWAYPRIVATEBASEURL`, the origins a browser uses for the Swagger login and for CORS, plus `KNOWNPROXYNETWORK` if the gateway does not reach the services from Docker's default address pool. [Parameters](README.md#parameters) says what each one feeds. The file holds real credentials and MUST never end up in git.
 
 5. Start the stack.
 
@@ -131,7 +131,7 @@ The default output path `publish` under the repository root is gitignored (`publ
 | `gateway-server-private` | built                                                | `8081`           | `unless-stopped` | Private audience entry point                             |
 | `auth-server`            | built                                                | none             | `unless-stopped` | Identity, OpenIddict, Auth schema                        |
 | `urlshortener-server`    | built                                                | none             | `unless-stopped` | UrlShortener module                                      |
-| `auth-migrator-runner`   | built                                                | none             | `on-failure:20`  | One-shot Auth data migrations, started after the auth server and retried until the Auth schema exists |
+| `auth-migrator-runner`   | built                                                | none             | `on-failure:20`  | One-shot Auth schema and data migrations; the auth server starts only after it exits 0 |
 | `create-databases`       | `mcr.microsoft.com/mssql/server:2022-latest`         | none             | `on-failure:30`  | One-shot that creates every declared database            |
 | `mssql`                  | `mcr.microsoft.com/mssql/server:2022-latest`         | none             | `unless-stopped` | Persistence                                              |
 | `redis`                  | `docker.io/library/redis:8.10`                       | none             | `unless-stopped` | Cache                                                    |
@@ -176,11 +176,13 @@ TLS ends in front of the stack and the containers answer plain http, so `WithPla
 
 A browser reaches only the two gateways, and only the private one routes `/connect`, so `ConfigureBrowserOrigins` replaces the auth server address the development model wrote into `OpenApiOption__OAuth__AuthorizationUrl` and `OpenApiOption__OAuth__TokenUrl` with `GatewayPrivateBaseUrl`, and writes the Swagger redirect uris of both gateways from `GatewayPublicBaseUrl` and `GatewayPrivateBaseUrl`.
 
+The same method writes the values Production refuses to start without: both base urls as the `CorsOption__Origins` of the api hosts - the gateways are the only origins a browser calls them from - and `ProxyOption__KnownProxies__0` from the `KnownProxyNetwork` parameter, defaulting to `172.16.0.0/12`, the pool Docker allocates the compose network the gateway reaches the services through. A Docker host that also runs foreign containers pins the aspire network to its own subnet and narrows `KnownProxyNetwork` to it.
+
 ### Databases
 
 `AddDatabase` only tells Aspire about a database in development, the compose publisher ships the SQL Server container alone. `AddDatabases` therefore adds a `create-databases` one-shot that runs `sqlcmd` out of the server image itself, with idempotent `IF DB_ID(...) IS NULL CREATE DATABASE` statements, and every service that reads a database gets `depends_on: create-databases: service_completed_successfully`.
 
-Nothing in that chain waits for readiness, so both one-shots retry instead, and `on-failure` counts attempts, not minutes: Docker doubles the delay per attempt starting at 100 ms and caps it at one minute, so ten attempts span roughly 100 s and thirty roughly 20 min. Compose starts `create-databases` the moment the SQL Server *container* is up, and 30 attempts outlast its first-boot setup, or the databases never exist and nothing downstream ever starts. `auth-migrator-runner` is ordered after the auth server (`depends_on: auth-server: service_started`) because the Auth *schema* is written by that host on its own startup while the runner only adds data - process order is not readiness, so it also retries `on-failure:20`, roughly ten minutes, which is what a cold SQL Server plus the startup migrations of the auth server need. Its migrations skip what is already applied, so starting over is safe, while `restart: no` left the service account and the Swagger client uncreated behind an `Exited (1)` nobody reads.
+Nothing in that chain waits for readiness, so both one-shots retry instead, and `on-failure` counts attempts, not minutes: Docker doubles the delay per attempt starting at 100 ms and caps it at one minute, so ten attempts span roughly 100 s and thirty roughly 20 min. Compose starts `create-databases` the moment the SQL Server *container* is up, and 30 attempts outlast its first-boot setup, or the databases never exist and nothing downstream ever starts. `auth-migrator-runner` writes the Auth *schema* itself (EF migrations first, then the data) and `auth-server` is ordered behind it (`depends_on: auth-migrator-runner: service_completed_successfully`), so no server answers against an unmigrated database. A failed run exits non-zero and keeps the server waiting; `on-failure:20` - roughly ten minutes - is the bounded retry around the whole job for a cold SQL Server, the runner's own `DbContextMigrationOption:RetryMigration` is `false` so it never spins in-process. Its migrations skip what is already applied, so starting over is safe.
 
 ### Names
 

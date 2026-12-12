@@ -32,6 +32,11 @@ internal static class OpenApiOptionsExtensions
         return options.AddOperationTransformer<RequestLocalizationTransformer>();
     }
 
+    public static OpenApiOptions ApplyDocumentInfo(this OpenApiOptions options)
+    {
+        return options.AddDocumentTransformer<DocumentInfoTransformer>();
+    }
+
     public static OpenApiOptions ApplyApiAudience(this OpenApiOptions options, ApiAudience? apiAudience)
     {
         Func<ApiDescription, bool> previousShouldInclude = options.ShouldInclude;

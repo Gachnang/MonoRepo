@@ -26,15 +26,26 @@ internal sealed class AuthMigratorRunnerHostedService : IHostedService
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         _logger.LogInformation("Starting migration");
-        await _authMigratorRunner.MigrateAsync(cancellationToken);
+        bool succeeded = await _authMigratorRunner.MigrateAsync(cancellationToken);
+        if (!succeeded)
+        {
+            // a hosted service has no other channel to the process exit code; the CLR uses it when Main returns
+            _logger.LogError("Migration failed, the application will exit with code 1");
+            Environment.ExitCode = 1;
+        }
+        else
+        {
+            _logger.LogInformation("Migration completed successfully");
+        }
+
         if (_options.Value.CloseApplicationAfterCompletion)
         {
-            _logger.LogInformation("Migration completed, application will be shut down per configuration");
+            _logger.LogInformation("Application will be shut down per configuration");
             _hostApplicationLifetime.StopApplication();
         }
         else
         {
-            _logger.LogInformation("Migration completed, application will not be shut down per configuration");
+            _logger.LogInformation("Application will not be shut down per configuration");
         }
     }
 

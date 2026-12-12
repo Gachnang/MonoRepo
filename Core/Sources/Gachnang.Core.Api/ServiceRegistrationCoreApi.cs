@@ -98,7 +98,7 @@ public static class ServiceRegistrationCoreApi
                 ServiceDescriptor.Transient<IApiDescriptionProvider, ApiAudienceDescriptionProvider>(),
             });
 
-        // CORS - blank entries are dropped; the rest must be absolute origins or the explicit '*' wildcard, so a
+        // CORS - blank entries are dropped; the rest must be canonical origins or the explicit '*' wildcard, so a
         // blank value cannot silently produce a policy that matches no browser and blocks every cross-origin call.
         string[] corsOrigins = (configuration.GetSection(nameof(CorsOption)).Get<CorsOption>()?.Origins ?? [])
             .Where(static origin => !string.IsNullOrWhiteSpace(origin))
@@ -106,16 +106,15 @@ public static class ServiceRegistrationCoreApi
             .ToArray();
         foreach (string corsOrigin in corsOrigins)
         {
-            if (!corsOrigin.Equals("*", StringComparison.OrdinalIgnoreCase) && !IsAbsoluteOrigin(corsOrigin))
+            if (!corsOrigin.Equals("*", StringComparison.OrdinalIgnoreCase) && !IsCanonicalOrigin(corsOrigin))
             {
                 throw new InvalidOperationException(
-                    $"{nameof(CorsOption)}:{nameof(CorsOption.Origins)} entry '{corsOrigin}' is not an absolute origin like 'https://host:port' and is not the '*' wildcard.");
+                    $"{nameof(CorsOption)}:{nameof(CorsOption.Origins)} entry '{corsOrigin}' is not a canonical origin like 'https://host:port' (no trailing slash, explicit default port, credentials or fragment) and is not the '*' wildcard.");
             }
         }
 
         // The unset wildcard is decided against IHostEnvironment, not the 'environment' configuration key, so a stray
         // config value cannot spoof Development and open the policy on a host that is really Production.
-        serviceCollection.Configure<CorsOption>(configuration.GetSection(nameof(CorsOption)));
         serviceCollection.AddCors();
         serviceCollection
             .AddOptions<CorsOptions>()
@@ -431,11 +430,18 @@ public static class ServiceRegistrationCoreApi
         return app;
     }
 
-    /// <summary>Tells whether <paramref name="origin" /> is a bare <c>scheme://host[:port]</c> a browser can send.</summary>
-    private static bool IsAbsoluteOrigin(string origin) =>
+    /// <summary>
+    ///     Tells whether <paramref name="origin" /> is the canonical <c>scheme://host[:port]</c> serialization a
+    ///     browser sends in its Origin header.
+    /// </summary>
+    private static bool IsCanonicalOrigin(string origin) =>
         Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri) &&
-        (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
-        string.IsNullOrEmpty(uri.PathAndQuery.Trim('/'));
+        (uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
+            || uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) &&
+        // a trailing slash, an explicit default port, userinfo or a fragment all drop out of the canonical
+        // serialization, so such an entry can never equal the Origin a browser sends and is rejected here
+        uri.GetComponents(UriComponents.SchemeAndServer, UriFormat.Unescaped)
+            .Equals(origin, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Customizes problem details by adding trace and authentication information to the problem details extensions.</summary>
     /// <param name="problemDetailsContext">

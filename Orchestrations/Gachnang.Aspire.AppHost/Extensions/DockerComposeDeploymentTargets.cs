@@ -8,7 +8,7 @@ namespace Gachnang.Aspire.Extensions;
 /// <param name="GatewayPrivate">The gateway that serves <see cref="ApiAudience.Private" />.</param>
 /// <param name="AuthService">The identity host that writes the Auth schema on its own startup.</param>
 /// <param name="UrlShortenerService">The UrlShortener module.</param>
-/// <param name="AuthMigratorRunner">The one-shot that writes the Auth data.</param>
+/// <param name="AuthMigratorRunner">The one-shot that writes the Auth schema and data.</param>
 /// <param name="Redis">The cache container.</param>
 /// <param name="SqlServer">The persistence container.</param>
 /// <param name="SqlServerPassword">The password of the <c>sa</c> login, needed by the database one-shot.</param>

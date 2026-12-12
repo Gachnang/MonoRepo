@@ -206,7 +206,7 @@ internal static class RoleRightMigration
                     {
                         Title = $"Could not find right '{rightName}' for role '{roleName}'",
                         Detail =
-                            $"The right is missing in the provided rights dictionary. Make sure 'GetAllRights' contains the right '{rightName}'."
+                            $"The right is missing in the provided rights dictionary. Make sure the rights dictionary contains the right '{rightName}'."
                     };
                 }
 
@@ -263,7 +263,7 @@ internal static class RoleRightMigration
                     {
                         Title = $"Could not find role '{roleRoleName}'",
                         Detail =
-                            $"The role is missing in the provided role dictionary. Make sure 'GetRoleRightMap' contains the role and is define before '{roleName}'."
+                            $"The role is missing in the provided role dictionary. Make sure the role map contains '{roleRoleName}' and that it is defined before '{roleName}'."
                     };
                 }
 

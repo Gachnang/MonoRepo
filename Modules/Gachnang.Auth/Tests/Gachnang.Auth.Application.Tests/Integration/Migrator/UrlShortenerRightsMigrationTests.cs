@@ -23,8 +23,9 @@ public class UrlShortenerRightsMigrationTests
 
     /// <summary>
     ///     Tests the UrlShortenerRights migration and verifies that the short-url rights are created and granted to
-    ///     the UrlShortenerPrivateRead and UrlShortenerPrivateWrite roles, that no user is granted either role, and
-    ///     that a repeated run over an already migrated database stays a no-op.
+    ///     the UrlShortenerPrivateRead and UrlShortenerPrivateWrite roles, that the Write role inherits the Read role,
+    ///     that no user is granted either role, and that a repeated run over an already migrated database stays a
+    ///     no-op.
     /// </summary>
     [Fact(DisplayName = "UrlShortenerRightsMigration_ShouldCreateAndGrantShortUrlRights")]
     public async Task UrlShortenerRightsMigration_ShouldCreateAndGrantShortUrlRights_Async()
@@ -76,6 +77,11 @@ public class UrlShortenerRightsMigrationTests
             AuthRight right = rights.Single(r => r.RightName == writeRightName);
             Assert.Contains(writeGranted, rr => rr.AuthRightId == right.Id);
         }
+
+        // The Write role inherits the Read role; the seed's doc comment promises this edge.
+        IReadOnlyList<AuthRoleRoleRight> writeInheritances =
+            (await roleManager.GetAuthRoleRoleRightByChildAsync(new(writeRole.Id))).Value!;
+        Assert.Contains(writeInheritances, rr => rr.ParentRoleId == readRole.Id);
 
         // No user is granted either seeded role; assignment happens only through administration.
         Assert.Empty(await uow.AuthUserRoles.GetByRoleIdAsync(readRole.Id));

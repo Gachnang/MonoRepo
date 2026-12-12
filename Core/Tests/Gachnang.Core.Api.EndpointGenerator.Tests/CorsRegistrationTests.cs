@@ -101,6 +101,37 @@ public sealed class CorsRegistrationTests
             new Dictionary<string, string?> { ["CorsOption:Origins:0"] = "https://a.example.com/path" }));
     }
 
+    /// <summary>
+    ///     An entry that differs from the canonical serialization a browser sends - explicit default port, trailing
+    ///     slash, credentials or fragment - would be stored verbatim and could never match, so registration rejects it.
+    /// </summary>
+    [Theory]
+    [InlineData("https://example.com:443")]
+    [InlineData("https://example.com/")]
+    [InlineData("http://example.com:80")]
+    [InlineData("https://user@example.com")]
+    [InlineData("https://example.com#frag")]
+    public void NonCanonical_origin_entry_fails_startup(string origin)
+    {
+        Assert.Throws<InvalidOperationException>(() => CreateRegisteredBuilder(
+            Environments.Development,
+            new Dictionary<string, string?> { ["CorsOption:Origins:0"] = origin }));
+    }
+
+    /// <summary>An uppercase entry is accepted and normalized, because the framework lowercases origins before matching.</summary>
+    [Fact]
+    public void Uppercase_origin_entry_is_normalized()
+    {
+        CorsPolicy policy = ResolveCorsOptions(
+                CreateRegisteredBuilder(
+                    Environments.Development,
+                    new Dictionary<string, string?> { ["CorsOption:Origins:0"] = "HTTPS://Localhost:8080" }))
+            .GetPolicy("default")!;
+
+        Assert.Equal(["https://localhost:8080"], policy.Origins);
+        Assert.True(policy.IsOriginAllowed("https://localhost:8080"));
+    }
+
     /// <summary>Blank entries are dropped, not bound as an origin that silently matches nothing.</summary>
     [Fact]
     public void Blank_origin_entries_are_dropped()

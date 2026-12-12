@@ -1,10 +1,10 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthTenants;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthUsers;
 
@@ -105,7 +105,7 @@ public interface IAuthUserManager : IDisposable
 
     // UserManager<AuthUser> does not have an interface, so we need to define the methods here...
 
-    #region UserManager<AuthUser>
+#region UserManager<AuthUser>
 
     /// <summary>The <see cref="ILogger" /> used to log messages from the manager.</summary>
     /// <value>The <see cref="ILogger" /> used to log messages from the manager.</value>
@@ -958,9 +958,9 @@ public interface IAuthUserManager : IDisposable
     /// <returns>The security token bytes.</returns>
     Task<byte[]> CreateSecurityTokenAsync(AuthUser user);
 
-    #endregion
+#endregion
 
-    #region Domain - User queries & public role assignment
+#region Domain - User queries & public role assignment
 
     /// <summary>Gets the user by id.</summary>
     Task<AuthUser?> GetAuthUserByIdAsync(
@@ -989,8 +989,8 @@ public interface IAuthUserManager : IDisposable
     Task<long?> GetMaxConcurrencyTokenUsersAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Adds the user to a global role; revives soft-deleted assignments. An assignment that the current unit of
-    ///     work added but not committed yet counts as existing, so a second call in one transaction adds nothing.
+    ///     Adds the user to a global role; revives soft-deleted assignments. An assignment that the current unit of work
+    ///     added but not committed yet counts as existing, so a second call in one transaction adds nothing.
     /// </summary>
     Task<AuthUserRole> AddAuthUserToRoleAsync(
         UserId userId,
@@ -998,8 +998,8 @@ public interface IAuthUserManager : IDisposable
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Removes the user from a global role; returns null if not assigned. Resolves the assignment from the state of the
-    ///     current unit of work, an unsaved add can be removed again.
+    ///     Removes the user from a global role; returns null if not assigned. Resolves the assignment from the state of
+    ///     the current unit of work, an unsaved add can be removed again.
     /// </summary>
     Task<AuthUserRole?> RemoveAuthUserFromRoleAsync(
         UserId userId,
@@ -1019,5 +1019,5 @@ public interface IAuthUserManager : IDisposable
         IReadOnlyCollection<UserId> userIds,
         CancellationToken cancellationToken = default);
 
-    #endregion
+#endregion
 }

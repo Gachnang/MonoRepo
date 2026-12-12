@@ -1,6 +1,6 @@
+using Gachnang.Core.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Gachnang.Core.Identity;
 
 namespace Gachnang.Auth.Pages;
 

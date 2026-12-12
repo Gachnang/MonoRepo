@@ -1,9 +1,9 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Entities;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthRights;
 
@@ -63,9 +63,9 @@ public class AuthRightRepositoryTests : IAsyncLifetime
 
         // Assert
         Assert.NotNull(byName);
-        Assert.Equal(rightName, byName!.RightName);
+        Assert.Equal(rightName, byName.RightName);
         Assert.NotNull(byId);
-        Assert.Equal(right.Id, byId!.Id);
+        Assert.Equal(right.Id, byId.Id);
     }
 
     /// <summary>Ensures the paged list filter by right name returns expected results.</summary>

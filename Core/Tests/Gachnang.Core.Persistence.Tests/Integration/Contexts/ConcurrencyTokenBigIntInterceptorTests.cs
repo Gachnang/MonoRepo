@@ -1,10 +1,10 @@
 using System.Data.Common;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Gachnang.Core.Contexts;
 using Gachnang.Core.Data;
 using Gachnang.Core.Persistence.Extensions;
 using Gachnang.Core.Testcontainers;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Core.Integration.Contexts;
 
@@ -18,9 +18,9 @@ public class ConcurrencyTokenBigIntInterceptorTests : IAsyncLifetime
 {
     private const string UpdatePrefix = "UPDATE [TestEntities] SET";
     private const string TokenSet = "[ConcurrencyToken] = ";
+    private readonly CommandTextCaptureInterceptor _capture = new();
 
     private readonly MsSqlTestContainerFixture _db;
-    private readonly CommandTextCaptureInterceptor _capture = new();
     private ServiceProvider _serviceProvider = null!;
 
     /// <summary>Initializes a new instance of the <see cref="ConcurrencyTokenBigIntInterceptorTests" /> class.</summary>
@@ -124,8 +124,8 @@ public class ConcurrencyTokenBigIntInterceptorTests : IAsyncLifetime
         }
 
         // Assert
-        string? updateStatement =
-            _capture.Commands.FirstOrDefault(command => command.Contains(UpdatePrefix, StringComparison.Ordinal));
+        string? updateStatement
+            = _capture.Commands.FirstOrDefault(command => command.Contains(UpdatePrefix, StringComparison.Ordinal));
         Assert.NotNull(updateStatement);
 
         string tokenSetByDatabase = TokenSet + ConcurrencyTokenBigIntInterceptor.GenerateDbValue;
@@ -155,8 +155,8 @@ public class ConcurrencyTokenBigIntInterceptorTests : IAsyncLifetime
     }
 
     /// <summary>
-    ///     Records the command text of every statement reaching the database, as the core interceptor left it. EF Core runs
-    ///     an update with an OUTPUT clause as a reader command, so every entry point has to record.
+    ///     Records the command text of every statement reaching the database, as the core interceptor left it. EF Core
+    ///     runs an update with an OUTPUT clause as a reader command, so every entry point has to record.
     /// </summary>
     private sealed class CommandTextCaptureInterceptor : DbCommandInterceptor
     {

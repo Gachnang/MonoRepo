@@ -1,7 +1,7 @@
 using System.Globalization;
-using Microsoft.AspNetCore.Identity;
 using Gachnang.Core.Entities;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.AspNetCore.Identity;
 
 namespace Gachnang.Auth.AuthUsers;
 
@@ -10,8 +10,13 @@ namespace Gachnang.Auth.AuthUsers;
 ///     Extends <see cref="Microsoft.AspNetCore.Identity.IdentityUser{TKey}" /> with additional properties and
 ///     interfaces to support history tracking, creation, modification, and deletion metadata.
 /// </remarks>
-public sealed class AuthUser : IdentityUser<Guid>, IAuthUser, IHasHistory<Guid>, IHasCreationTimeAndCreator,
-    IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter, IHasConcurrencyToken
+public sealed class AuthUser : IdentityUser<Guid>,
+    IAuthUser,
+    IHasHistory<Guid>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter,
+    IHasConcurrencyToken
 {
     /// <summary>Gets or sets the preferred username for the user. Used for display purposes.</summary>
     public string? PreferredUsername { get; set; }

@@ -7,7 +7,8 @@ namespace Gachnang.Core.Repositories;
 /// <typeparam name="TEntity">The type of the entity with <see cref="IHasHistory{TKey}" />.</typeparam>
 /// <typeparam name="TKey">The type of the entities identifier.</typeparam>
 public interface IHistoryRepository<TEntity, TKey> : IRepository<TEntity, TKey>
-    where TEntity : class, IEntity<TKey>, IHasHistory<TKey> where TKey : struct, IEquatable<TKey>
+    where TEntity : class, IEntity<TKey>, IHasHistory<TKey>
+    where TKey : struct, IEquatable<TKey>
 {
     /// <summary>Gets the history of a single entity.</summary>
     /// <param name="id">The identifier of the entity.</param>

@@ -157,8 +157,8 @@ public interface IAuthRoleServicePrivate : IAuthRoleServicePublic
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Adds the claim to the authentication role with the specified identifier <paramref name="authRoleId" />. The claim is
-    ///     added even when a claim of the same type exists already, because a role can hold multiple values per type.
+    ///     Adds the claim to the authentication role with the specified identifier <paramref name="authRoleId" />. The
+    ///     claim is added even when a claim of the same type exists already, because a role can hold multiple values per type.
     /// </summary>
     /// <param name="authRoleId">The unique identifier of the role the claim belongs to.</param>
     /// <param name="claim">The claim to add.</param>
@@ -172,8 +172,8 @@ public interface IAuthRoleServicePrivate : IAuthRoleServicePublic
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Removes the claim matching the type and value of <paramref name="claim" /> from the authentication role with the
-    ///     specified identifier <paramref name="authRoleId" />.
+    ///     Removes the claim matching the type and value of <paramref name="claim" /> from the authentication role with
+    ///     the specified identifier <paramref name="authRoleId" />.
     /// </summary>
     /// <param name="authRoleId">The unique identifier of the role the claim belongs to.</param>
     /// <param name="claim">The claim to remove; type and value identify the claim.</param>

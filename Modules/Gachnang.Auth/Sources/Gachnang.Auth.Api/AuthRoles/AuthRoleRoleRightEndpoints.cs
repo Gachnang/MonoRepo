@@ -1,14 +1,12 @@
 using System.Text.Json;
-using Microsoft.AspNetCore.Http;
 using Gachnang.Core.Api;
 using Gachnang.Core.Caches;
 using Gachnang.Core.Extensions;
+using Microsoft.AspNetCore.Http;
 
 namespace Gachnang.Auth.AuthRoles;
 
-/// <summary>
-///     Provides API endpoints for managing authentication role-role-rights.
-/// </summary>
+/// <summary>Provides API endpoints for managing authentication role-role-rights.</summary>
 [EndpointForRefit<IAuthRoleRoleRightServicePrivate>]
 public sealed class AuthRoleRoleRightEndpoints : IAuthRoleRoleRightServicePrivateEndpoints
 {

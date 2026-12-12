@@ -12,7 +12,8 @@ namespace Gachnang.Core.Repositories;
 ///     </para>
 /// </typeparam>
 public interface IPagedAndFilteredRepository<TEntity, in TRequest> : IRepository<TEntity>
-    where TEntity : class where TRequest : PagedRequest
+    where TEntity : class
+    where TRequest : PagedRequest
 {
     /// <summary>Gets a paged list of entities.</summary>
     /// <param name="request">The request to filter and page the entities.</param>

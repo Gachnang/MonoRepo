@@ -1,7 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Filters;
 using Gachnang.Core.Triggers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Core;
 
@@ -14,7 +14,8 @@ public static class ServiceRegistrationCoreDomain
     public static IServiceCollection AddGachnangCoreDomain(this IServiceCollection serviceCollection)
     {
         // Prevent duplicate registration
-        if (serviceCollection.TryGetWeakReferenceValue(nameof(AddGachnangCoreDomain), out bool alreadyAdded) && alreadyAdded)
+        if (serviceCollection.TryGetWeakReferenceValue(nameof(AddGachnangCoreDomain), out bool alreadyAdded) &&
+            alreadyAdded)
         {
             return serviceCollection;
         }

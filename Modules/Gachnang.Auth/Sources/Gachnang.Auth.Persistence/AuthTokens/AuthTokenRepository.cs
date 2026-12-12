@@ -1,7 +1,7 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthTokens;
 
@@ -9,9 +9,7 @@ internal sealed class AuthTokenRepository : Repository<AuthDbContext, AuthToken,
 {
     public AuthTokenRepository(AuthDbContext dbContext, ILogger<AuthTokenRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     protected override DbSet<AuthToken> GetDbSet()
     {

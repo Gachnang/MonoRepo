@@ -2,7 +2,16 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
-using IPNetwork = System.Net.IPNetwork;
+using Gachnang.Core.Api;
+using Gachnang.Core.Api.Extensions;
+using Gachnang.Core.Common;
+using Gachnang.Core.Extensions;
+using Gachnang.Core.Identity;
+using Gachnang.Core.Localization;
+using Gachnang.Core.Middlewares;
+using Gachnang.Core.OpenApiTransformers;
+using Gachnang.Core.Problems;
+using Gachnang.Core.XmlComments;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Http;
@@ -20,16 +29,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NSwag.AspNetCore;
-using Gachnang.Core.Api;
-using Gachnang.Core.Api.Extensions;
-using Gachnang.Core.Common;
-using Gachnang.Core.Extensions;
-using Gachnang.Core.Identity;
-using Gachnang.Core.Localization;
-using Gachnang.Core.Middlewares;
-using Gachnang.Core.OpenApiTransformers;
-using Gachnang.Core.Problems;
-using Gachnang.Core.XmlComments;
+using IPNetwork = System.Net.IPNetwork;
 
 namespace Gachnang.Core;
 
@@ -142,47 +142,47 @@ public static class ServiceRegistrationCoreApi
                 }));
 
         serviceCollection.Configure<ProxyOption>(configuration.GetSection(nameof(ProxyOption)));
-        serviceCollection.AddOptions<ForwardedHeadersOptions>()
-            .Configure<IOptions<ProxyOption>, IHostEnvironment>(
-                (options, proxyOptions, hostEnvironment) =>
+        serviceCollection
+            .AddOptions<ForwardedHeadersOptions>()
+            .Configure<IOptions<ProxyOption>, IHostEnvironment>((options, proxyOptions, hostEnvironment) =>
+            {
+                // every caller trusted as a proxy may forge the client address and the protocol, so outside
+                // Development the proxies have to be declared and only loopback stays trusted implicitly -
+                // the host environment decides, never the 'environment' configuration key
+                if (proxyOptions.Value.KnownProxies.Length == 0 && !hostEnvironment.IsDevelopment())
                 {
-                    // every caller trusted as a proxy may forge the client address and the protocol, so outside
-                    // Development the proxies have to be declared and only loopback stays trusted implicitly -
-                    // the host environment decides, never the 'environment' configuration key
-                    if (proxyOptions.Value.KnownProxies.Length == 0 && !hostEnvironment.IsDevelopment())
-                    {
-                        throw new InvalidOperationException(
-                            $"{nameof(ProxyOption)}:{nameof(ProxyOption.KnownProxies)} is not configured. Outside Development every proxy in front of the api - the gateway, a TLS terminator - must be declared by address or CIDR network.");
-                    }
+                    throw new InvalidOperationException(
+                        $"{nameof(ProxyOption)}:{nameof(ProxyOption.KnownProxies)} is not configured. Outside Development every proxy in front of the api - the gateway, a TLS terminator - must be declared by address or CIDR network.");
+                }
 
-                    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor |
-                                               ForwardedHeaders.XForwardedProto |
-                                               ForwardedHeaders.XForwardedHost;
-                    options.KnownIPNetworks.Clear();
-                    options.KnownProxies.Clear();
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor |
+                    ForwardedHeaders.XForwardedProto |
+                    ForwardedHeaders.XForwardedHost;
+                options.KnownIPNetworks.Clear();
+                options.KnownProxies.Clear();
 
-                    // the development gateway reaches the api over loopback, and loopback is the only implicit trust
-                    options.KnownProxies.Add(IPAddress.Loopback);
-                    options.KnownProxies.Add(IPAddress.IPv6Loopback);
-                    foreach (string proxy in proxyOptions.Value.KnownProxies)
+                // the development gateway reaches the api over loopback, and loopback is the only implicit trust
+                options.KnownProxies.Add(IPAddress.Loopback);
+                options.KnownProxies.Add(IPAddress.IPv6Loopback);
+                foreach (string proxy in proxyOptions.Value.KnownProxies)
+                {
+                    if (!IPNetwork.TryParse(proxy, out IPNetwork network))
                     {
-                        if (!IPNetwork.TryParse(proxy, out IPNetwork network))
+                        // only the canonical written form is accepted: shorthands parse to unexpected addresses
+                        // ('172.16' becomes 172.0.0.16, '010.1.1.1' is octal and becomes 8.1.1.1)
+                        if (!IPAddress.TryParse(proxy, out IPAddress? address) ||
+                            !address.ToString().Equals(proxy, StringComparison.OrdinalIgnoreCase))
                         {
-                            // only the canonical written form is accepted: shorthands parse to unexpected addresses
-                            // ('172.16' becomes 172.0.0.16, '010.1.1.1' is octal and becomes 8.1.1.1)
-                            if (!IPAddress.TryParse(proxy, out IPAddress? address) ||
-                                !address.ToString().Equals(proxy, StringComparison.OrdinalIgnoreCase))
-                            {
-                                throw new InvalidOperationException(
-                                    $"{nameof(ProxyOption)}:{nameof(ProxyOption.KnownProxies)} entry '{proxy}' is neither an address nor a CIDR network.");
-                            }
-
-                            network = new IPNetwork(address, address.AddressFamily == AddressFamily.InterNetwork ? 32 : 128);
+                            throw new InvalidOperationException(
+                                $"{nameof(ProxyOption)}:{nameof(ProxyOption.KnownProxies)} entry '{proxy}' is neither an address nor a CIDR network.");
                         }
 
-                        options.KnownIPNetworks.Add(network);
+                        network = new(address, address.AddressFamily == AddressFamily.InterNetwork ? 32 : 128);
                     }
-                });
+
+                    options.KnownIPNetworks.Add(network);
+                }
+            });
 
         // authorization
         serviceCollection.AddAuthentication();
@@ -200,8 +200,8 @@ public static class ServiceRegistrationCoreApi
             .AddHttpLogging(logging =>
             {
                 logging.LoggingFields = HttpLoggingFields.RequestProperties |
-                                        HttpLoggingFields.RequestQuery |
-                                        HttpLoggingFields.ResponsePropertiesAndHeaders;
+                    HttpLoggingFields.RequestQuery |
+                    HttpLoggingFields.ResponsePropertiesAndHeaders;
                 logging.CombineLogs = false;
             })
             .AddSingleton<AuthenticationStateMiddleware>()
@@ -222,8 +222,8 @@ public static class ServiceRegistrationCoreApi
     [SuppressMessage(
         "MA0051",
         "MA0051",
-        Justification =
-            "Single responsibility (configure OpenAPI); each section is a distinct configuration phase necessary for the operation.")]
+        Justification
+            = "Single responsibility (configure OpenAPI); each section is a distinct configuration phase necessary for the operation.")]
     private static IServiceCollection AddOpenApi(
         this IServiceCollection serviceCollection,
         ApiAudience[]? apiAudiences = null,
@@ -245,8 +245,13 @@ public static class ServiceRegistrationCoreApi
                 {
                     if (!documentNameProvider.ApiVersions.Contains(apiVersion))
                     {
-                        documentNameProvider.ApiVersions =
-                            documentNameProvider.ApiVersions.Concat(new[] { apiVersion }).ToArray();
+                        documentNameProvider.ApiVersions = documentNameProvider
+                            .ApiVersions.Concat(
+                                new[]
+                                {
+                                    apiVersion,
+                                })
+                            .ToArray();
                     }
                 }
             }
@@ -257,8 +262,13 @@ public static class ServiceRegistrationCoreApi
                 {
                     if (!documentNameProvider.ApiAudiences.Contains(apiAudience))
                     {
-                        documentNameProvider.ApiAudiences =
-                            documentNameProvider.ApiAudiences.Concat(new[] { apiAudience }).ToArray();
+                        documentNameProvider.ApiAudiences = documentNameProvider
+                            .ApiAudiences.Concat(
+                                new[]
+                                {
+                                    apiAudience,
+                                })
+                            .ToArray();
                     }
                 }
             }
@@ -315,7 +325,6 @@ public static class ServiceRegistrationCoreApi
 
         return serviceCollection;
     }
-
 
     private static IApplicationBuilder UseOpenApi(this IApplicationBuilder app)
     {
@@ -404,8 +413,8 @@ public static class ServiceRegistrationCoreApi
                     ClientId = openApiOptions.Value.OAuth.ClientId,
                     ClientSecret = openApiOptions.Value.OAuth.ClientSecret,
                     AppName = openApiOptions.Value.OAuth.AppName,
-                    UsePkceWithAuthorizationCodeGrant =
-                        openApiOptions.Value.OAuth.UsePkceWithAuthorizationCodeGrant,
+                    UsePkceWithAuthorizationCodeGrant
+                        = openApiOptions.Value.OAuth.UsePkceWithAuthorizationCodeGrant,
                 };
                 options.OAuth2Client.Scopes!.Add(GachnangScopes.OpenId);
                 options.OAuth2Client.Scopes!.Add(GachnangScopes.Profile);
@@ -431,17 +440,20 @@ public static class ServiceRegistrationCoreApi
     }
 
     /// <summary>
-    ///     Tells whether <paramref name="origin" /> is the canonical <c>scheme://host[:port]</c> serialization a
-    ///     browser sends in its Origin header.
+    ///     Tells whether <paramref name="origin" /> is the canonical <c>scheme://host[:port]</c> serialization a browser
+    ///     sends in its Origin header.
     /// </summary>
-    private static bool IsCanonicalOrigin(string origin) =>
-        Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri) &&
-        (uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
-            || uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) &&
-        // a trailing slash, an explicit default port, userinfo or a fragment all drop out of the canonical
-        // serialization, so such an entry can never equal the Origin a browser sends and is rejected here
-        uri.GetComponents(UriComponents.SchemeAndServer, UriFormat.Unescaped)
-            .Equals(origin, StringComparison.OrdinalIgnoreCase);
+    private static bool IsCanonicalOrigin(string origin)
+    {
+        return Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri) &&
+            (uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
+                uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) &&
+            // a trailing slash, an explicit default port, userinfo or a fragment all drop out of the canonical
+            // serialization, so such an entry can never equal the Origin a browser sends and is rejected here
+            uri
+                .GetComponents(UriComponents.SchemeAndServer, UriFormat.Unescaped)
+                .Equals(origin, StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>Customizes problem details by adding trace and authentication information to the problem details extensions.</summary>
     /// <param name="problemDetailsContext">
@@ -490,8 +502,8 @@ public static class ServiceRegistrationCoreApi
         }
 
         // add authentication information
-        IAuthenticationState? authenticationState =
-            problemDetailsContext.HttpContext.RequestServices.GetService<IAuthenticationState>();
+        IAuthenticationState? authenticationState
+            = problemDetailsContext.HttpContext.RequestServices.GetService<IAuthenticationState>();
         if (authenticationState != null)
         {
             problemDetailsContext.ProblemDetails.Extensions["isAuthenticated"] = authenticationState.IsAuthenticated;

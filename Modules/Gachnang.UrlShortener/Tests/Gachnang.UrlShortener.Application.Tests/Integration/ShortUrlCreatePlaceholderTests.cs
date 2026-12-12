@@ -1,20 +1,20 @@
 using System.Data.Common;
-using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core.Persistence.Extensions;
-using Gachnang.Core.Testcontainers;
 using Gachnang.Core.Problems;
+using Gachnang.Core.Testcontainers;
 using Gachnang.Core.Types;
 using Gachnang.UrlShortener.Contexts;
 using Gachnang.UrlShortener.Helpers;
 using Gachnang.UrlShortener.ShortUrls;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.UrlShortener.Integration;
 
 /// <summary>
 ///     Tests that a create writes the reserved placeholder on the insert: the collision guard of
-///     <see cref="ShortUrlService" /> only works if the row reaching the database carries the placeholder, not a
-///     real code or an empty string.
+///     <see cref="ShortUrlService" /> only works if the row reaching the database carries the placeholder, not a real code
+///     or an empty string.
 /// </summary>
 [Collection("UrlShortener.Database")]
 public class ShortUrlCreatePlaceholderTests
@@ -29,9 +29,8 @@ public class ShortUrlCreatePlaceholderTests
     }
 
     /// <summary>
-    ///     Tests that CreateAsync inserts the row with the reserved placeholder and finishes with the real base62
-    ///     code: the captured insert parameter starts with the placeholder prefix, the committed row carries the
-    ///     code of the id.
+    ///     Tests that CreateAsync inserts the row with the reserved placeholder and finishes with the real base62 code:
+    ///     the captured insert parameter starts with the placeholder prefix, the committed row carries the code of the id.
     /// </summary>
     [Fact(DisplayName = "Create_ShouldWriteTheReservedPlaceholderOnInsert")]
     public async Task Create_ShouldWriteTheReservedPlaceholderOnInsert_Async()
@@ -48,7 +47,7 @@ public class ShortUrlCreatePlaceholderTests
 
         // Act
         Result<ShortUrlDto, Problem> result = await shortUrlService.CreateAsync(
-            new ShortUrlCreateDto { Name = "Test", LongUrl = "https://example.com/target", });
+            new() { Name = "Test", LongUrl = "https://example.com/target" });
 
         // Assert: the insert reached the database with the placeholder...
         Assert.True(result.IsSuccess);
@@ -64,9 +63,8 @@ public class ShortUrlCreatePlaceholderTests
     }
 
     /// <summary>
-    ///     Records the parameters of every insert into the short-url table. EF Core runs statements that read a
-    ///     result, such as an insert with an OUTPUT or identity clause, as a reader command, so every entry point
-    ///     has to record.
+    ///     Records the parameters of every insert into the short-url table. EF Core runs statements that read a result,
+    ///     such as an insert with an OUTPUT or identity clause, as a reader command, so every entry point has to record.
     /// </summary>
     private sealed class InsertCaptureInterceptor : DbCommandInterceptor
     {

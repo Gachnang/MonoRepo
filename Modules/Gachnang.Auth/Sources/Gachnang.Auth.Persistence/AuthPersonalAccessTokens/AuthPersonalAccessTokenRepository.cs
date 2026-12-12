@@ -1,23 +1,22 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthPersonalAccessTokens;
 
 /// <summary>Implements a repository for managing personal access tokens in the authentication and authorization system.</summary>
 internal sealed class AuthPersonalAccessTokenRepository :
-    Repository<AuthDbContext, AuthPersonalAccessToken, AuthPersonalAccessTokenId>, IAuthPersonalAccessTokenRepository
+    Repository<AuthDbContext, AuthPersonalAccessToken, AuthPersonalAccessTokenId>,
+    IAuthPersonalAccessTokenRepository
 {
     /// <summary>Initializes a new instance of the <see cref="AuthPersonalAccessTokenRepository" /> class.</summary>
     /// <param name="dbContext">The database context used for data access.</param>
     /// <param name="logger">The logger instance for logging operations.</param>
     public AuthPersonalAccessTokenRepository(
         AuthDbContext dbContext,
-        ILogger<AuthPersonalAccessTokenRepository>? logger = null) : base(dbContext, logger)
-    {
-    }
+        ILogger<AuthPersonalAccessTokenRepository>? logger = null) : base(dbContext, logger) { }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<AuthPersonalAccessToken>> GetByUserIdAsync(

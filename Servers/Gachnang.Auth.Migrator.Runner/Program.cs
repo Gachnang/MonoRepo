@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Hosting;
 using Gachnang.Aspire;
+using Microsoft.Extensions.Hosting;
 
 namespace Gachnang.Auth;
 

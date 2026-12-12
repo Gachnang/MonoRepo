@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Localization;
 using Gachnang.Core.Localization;
+using Microsoft.Extensions.Localization;
 
 namespace Gachnang.Core.Unit.Localization;
 
@@ -48,10 +48,7 @@ public class NullStringLocalizerTests
         Assert.True(result.ResourceNotFound);
     }
 
-    /// <summary>
-    ///     Tests the <see cref="NullStringLocalizer.GetAllStrings(bool)" /> method. Returns an empty
-    ///     enumerable.
-    /// </summary>
+    /// <summary>Tests the <see cref="NullStringLocalizer.GetAllStrings(bool)" /> method. Returns an empty enumerable.</summary>
     [Fact(DisplayName = "GetAllStrings_ShouldReturnEmptyEnumerable")]
     public void GetAllStrings_ShouldReturnEmptyEnumerable()
     {
@@ -93,10 +90,7 @@ public class NullStringLocalizerTests
         Assert.True(result.ResourceNotFound);
     }
 
-    /// <summary>
-    ///     Tests the <see cref="NullStringLocalizer.GetAllStrings(bool)" /> method. Returns an empty
-    ///     enumerable.
-    /// </summary>
+    /// <summary>Tests the <see cref="NullStringLocalizer.GetAllStrings(bool)" /> method. Returns an empty enumerable.</summary>
     [Fact(DisplayName = "GenericGetAllStrings_ShouldReturnEmptyEnumerable")]
     public void GenericGetAllStrings_ShouldReturnEmptyEnumerable()
     {

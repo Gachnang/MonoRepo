@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.AuthApplications;
 using Gachnang.Auth.AuthAuthorizations;
 using Gachnang.Auth.AuthMigrations;
@@ -14,6 +13,7 @@ using Gachnang.Core.Caching;
 using Gachnang.Core.Filters;
 using Gachnang.Core.Triggers;
 using Gachnang.Core.UnitOfWorks;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth;
 
@@ -47,9 +47,7 @@ internal sealed class AuthUnitOfWork : UnitOfWork<AuthDbContext>, IAuthUnitOfWor
         IDatabaseFilters databaseFilters,
         IDatabaseTriggers databaseTriggers,
         ICacheTransaction cache,
-        ILoggerFactory loggerFactory) : base(dbContext, databaseFilters, databaseTriggers, cache, loggerFactory)
-    {
-    }
+        ILoggerFactory loggerFactory) : base(dbContext, databaseFilters, databaseTriggers, cache, loggerFactory) { }
 
     /// <inheritdoc />
     public IAuthRightRepository AuthRights => _rights ??= new AuthRightRepository(
@@ -62,16 +60,17 @@ internal sealed class AuthUnitOfWork : UnitOfWork<AuthDbContext>, IAuthUnitOfWor
         LoggerFactory.CreateLogger<AuthRoleRepository>());
 
     /// <inheritdoc />
-    public IAuthRoleRightMappingRepository AuthRoleRightMappings => _authRoleRightMappings ??=
-        new AuthRoleRightMappingRepository(DbContext, LoggerFactory.CreateLogger<AuthRoleRightMappingRepository>());
+    public IAuthRoleRightMappingRepository AuthRoleRightMappings => _authRoleRightMappings
+        ??= new AuthRoleRightMappingRepository(DbContext, LoggerFactory.CreateLogger<AuthRoleRightMappingRepository>());
 
     /// <inheritdoc />
-    public IAuthRoleRoleRightRepository AuthRoleRoleRights => _authRoleRoleRights ??=
-        new AuthRoleRoleRightRepository(DbContext, LoggerFactory.CreateLogger<AuthRoleRoleRightRepository>());
+    public IAuthRoleRoleRightRepository AuthRoleRoleRights => _authRoleRoleRights ??= new AuthRoleRoleRightRepository(
+        DbContext,
+        LoggerFactory.CreateLogger<AuthRoleRoleRightRepository>());
 
     /// <inheritdoc />
-    public IAuthRoleTranslationRepository AuthRoleTranslations => _authRoleTranslations ??=
-        new AuthRoleTranslationRepository(DbContext, LoggerFactory.CreateLogger<AuthRoleTranslationRepository>());
+    public IAuthRoleTranslationRepository AuthRoleTranslations => _authRoleTranslations
+        ??= new AuthRoleTranslationRepository(DbContext, LoggerFactory.CreateLogger<AuthRoleTranslationRepository>());
 
     /// <inheritdoc />
     public IAuthRoleRightRepository AuthRoleRights => _authRoleRights ??= new AuthRoleRightRepository(
@@ -99,12 +98,14 @@ internal sealed class AuthUnitOfWork : UnitOfWork<AuthDbContext>, IAuthUnitOfWor
         LoggerFactory.CreateLogger<AuthUserTokenRepository>());
 
     /// <inheritdoc />
-    public IAuthApplicationRepository AuthApplications => _authApplications ??=
-        new AuthApplicationRepository(DbContext, LoggerFactory.CreateLogger<AuthApplicationRepository>());
+    public IAuthApplicationRepository AuthApplications => _authApplications ??= new AuthApplicationRepository(
+        DbContext,
+        LoggerFactory.CreateLogger<AuthApplicationRepository>());
 
     /// <inheritdoc />
-    public IAuthAuthorizationRepository AuthAuthorizations => _authAuthorizations ??=
-        new AuthAuthorizationRepository(DbContext, LoggerFactory.CreateLogger<AuthAuthorizationRepository>());
+    public IAuthAuthorizationRepository AuthAuthorizations => _authAuthorizations ??= new AuthAuthorizationRepository(
+        DbContext,
+        LoggerFactory.CreateLogger<AuthAuthorizationRepository>());
 
     /// <inheritdoc />
     public IAuthRoleClaimRepository AuthRoleClaims => _authRoleClaims ??= new AuthRoleClaimRepository(
@@ -127,8 +128,8 @@ internal sealed class AuthUnitOfWork : UnitOfWork<AuthDbContext>, IAuthUnitOfWor
         LoggerFactory.CreateLogger<AuthUserTenantRepository>());
 
     /// <inheritdoc />
-    public IAuthUserTenantRoleRepository AuthUserTenantRoles => _authUserTenantRoles ??=
-        new AuthUserTenantRoleRepository(DbContext, LoggerFactory.CreateLogger<AuthUserTenantRoleRepository>());
+    public IAuthUserTenantRoleRepository AuthUserTenantRoles => _authUserTenantRoles
+        ??= new AuthUserTenantRoleRepository(DbContext, LoggerFactory.CreateLogger<AuthUserTenantRoleRepository>());
 
     /// <inheritdoc />
     public IAuthUserLoginRepository AuthUserLogins => _authUserLogins ??= new AuthUserLoginRepository(
@@ -146,8 +147,8 @@ internal sealed class AuthUnitOfWork : UnitOfWork<AuthDbContext>, IAuthUnitOfWor
         LoggerFactory.CreateLogger<AuthMigrationRepository>());
 
     /// <inheritdoc />
-    public IAuthPersonalAccessTokenRepository AuthPersonalAccessTokens => _authPersonalAccessTokens ??=
-        new AuthPersonalAccessTokenRepository(
+    public IAuthPersonalAccessTokenRepository AuthPersonalAccessTokens => _authPersonalAccessTokens
+        ??= new AuthPersonalAccessTokenRepository(
             DbContext,
             LoggerFactory.CreateLogger<AuthPersonalAccessTokenRepository>());
 }

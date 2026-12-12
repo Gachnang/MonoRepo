@@ -1,14 +1,13 @@
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthTenants;
 using Gachnang.Auth.AuthUsers;
-using Gachnang.Auth.Contexts;
 using Gachnang.Core;
 using Gachnang.Core.Identity;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Testcontainers;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthUsers;
 
@@ -29,15 +28,15 @@ public class AuthUserManagerTests
     }
 
     /// <summary>
-    ///     Tests that the associations of a user and a tenant are listed and that adding a member twice or removing a non member
-    ///     stays a problem.
+    ///     Tests that the associations of a user and a tenant are listed and that adding a member twice or removing a non
+    ///     member stays a problem.
     /// </summary>
     [Fact(DisplayName = "UserTenant_AssociationsAreListedAndDuplicateOrMissingFails")]
     public async Task UserTenant_AssociationsAreListedAndDuplicateOrMissingFails_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserManager userManager = scope.ServiceProvider.GetRequiredService<IAuthUserManager>();
@@ -58,7 +57,7 @@ public class AuthUserManagerTests
         AuthUserTenant? userTenant = await userManager.GetUserTenantAsync(user, first);
         Assert.NotNull(userTenant);
         Assert.Single(await userManager.GetUserTenantsAsync(first));
-        Assert.Contains(userTenant!, await userManager.GetUserTenantsAsync(user));
+        Assert.Contains(userTenant, await userManager.GetUserTenantsAsync(user));
 
         // Act + Assert: adding a member that is already a member fails with the reason.
         IdentityResult twice = await userManager.AddUserToTenantAsync(user, first);
@@ -88,15 +87,13 @@ public class AuthUserManagerTests
         Assert.Equal("UserNotInTenant", Assert.Single(missing.Errors).Code);
     }
 
-    /// <summary>
-    ///     Tests that both send methods hand the mail delivery's failure back instead of throwing.
-    /// </summary>
+    /// <summary>Tests that both send methods hand the mail delivery's failure back instead of throwing.</summary>
     [Fact(DisplayName = "SendTokenMethodsWithoutMailDeliveryReturnFailedResult")]
     public async Task SendTokenMethods_WithoutMailDelivery_ReturnFailedResult_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserManager userManager = scope.ServiceProvider.GetRequiredService<IAuthUserManager>();
@@ -115,15 +112,15 @@ public class AuthUserManagerTests
     }
 
     /// <summary>
-    ///     Tests that a role is added once to a user tenant association, that adding it again and removing a role the association
-    ///     does not have stays a problem.
+    ///     Tests that a role is added once to a user tenant association, that adding it again and removing a role the
+    ///     association does not have stays a problem.
     /// </summary>
     [Fact(DisplayName = "RoleForUserTenant_AddTwiceAndRemoveNotAssignedFails")]
     public async Task RoleForUserTenant_AddTwiceAndRemoveNotAssignedFails_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserManager userManager = scope.ServiceProvider.GetRequiredService<IAuthUserManager>();
@@ -178,15 +175,15 @@ public class AuthUserManagerTests
     }
 
     /// <summary>
-    ///     Tests that the paged query, the existence checks with and without an excluded id and the maximum concurrency token of
-    ///     the users work.
+    ///     Tests that the paged query, the existence checks with and without an excluded id and the maximum concurrency
+    ///     token of the users work.
     /// </summary>
     [Fact(DisplayName = "GetAuthUsers_Paged_ExistsAndMaxConcurrencyToken")]
     public async Task GetAuthUsers_Paged_ExistsAndMaxConcurrencyToken_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserManager userManager = scope.ServiceProvider.GetRequiredService<IAuthUserManager>();
@@ -218,15 +215,15 @@ public class AuthUserManagerTests
     }
 
     /// <summary>
-    ///     Tests that a global role is added to a user, that adding it again returns the assignment without changing it, that a
-    ///     soft deleted assignment is revived and that removing an unassigned role returns null.
+    ///     Tests that a global role is added to a user, that adding it again returns the assignment without changing it,
+    ///     that a soft deleted assignment is revived and that removing an unassigned role returns null.
     /// </summary>
     [Fact(DisplayName = "AddAuthUserToRole_RevivesSoftDeletedAndRemoveUnassignedReturnsNull")]
     public async Task AddAuthUserToRole_RevivesSoftDeletedAndRemoveUnassignedReturnsNull_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserManager userManager = scope.ServiceProvider.GetRequiredService<IAuthUserManager>();
@@ -346,7 +343,6 @@ public class AuthUserManagerTests
     private static void Authenticate(IServiceProvider serviceProvider, AuthUser user, AuthTenant tenant)
     {
         IAuthenticationState authenticationState = serviceProvider.GetRequiredService<IAuthenticationState>();
-        authenticationState.Change(
-            new AuthenticationStateValue(AbstractGlobalSetup.CreateClaimsPrincipal(new(user.Id), tenant.Id)));
+        authenticationState.Change(new(AbstractGlobalSetup.CreateClaimsPrincipal(new(user.Id), tenant.Id)));
     }
 }

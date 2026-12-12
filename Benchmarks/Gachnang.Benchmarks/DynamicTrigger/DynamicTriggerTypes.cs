@@ -75,7 +75,8 @@ public interface IBenchmarkSoftDelete
     bool IsDeleted { get; set; }
 }
 
-public sealed class BenchmarkEntityOne : IBenchmarkHasConcurrencyToken, IBenchmarkHasCreationTime,
+public sealed class BenchmarkEntityOne : IBenchmarkHasConcurrencyToken,
+    IBenchmarkHasCreationTime,
     IBenchmarkHasDeletionTime
 {
     public int Id { get; set; }

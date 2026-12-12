@@ -9,9 +9,9 @@ namespace Gachnang.Core.Api.EndpointGeneration;
 public class TransformerFeatureTests
 {
     private const string Header = "using System.Collections.Generic;\n" +
-                                  "using System.Threading.Tasks;\n" +
-                                  "using Refit;\n" +
-                                  "using Gachnang.Core.Api;\n\n";
+        "using System.Threading.Tasks;\n" +
+        "using Refit;\n" +
+        "using Gachnang.Core.Api;\n\n";
 
     /// <summary>Builds a minimal EndpointForRefit class + interface pair and returns generated sources.</summary>
     private static async Task<Dictionary<string, string>> GenerateAsync(string refitInterface)
@@ -20,8 +20,8 @@ public class TransformerFeatureTests
         Dictionary<string, string> sources = new(StringComparer.Ordinal)
         {
             ["IFeatureService.cs"] = Header + refitInterface,
-            ["FeatureEndpoints.cs"] =
-                "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<IFeatureService>] public sealed class FeatureEndpoints : IFeatureServiceEndpoints {} }",
+            ["FeatureEndpoints.cs"]
+                = "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<IFeatureService>] public sealed class FeatureEndpoints : IFeatureServiceEndpoints {} }",
         };
 
         (Dictionary<string, string> generated, _) = await GeneratorTestHelper.RunGeneratorAsync(sources);
@@ -65,11 +65,11 @@ public class TransformerFeatureTests
         (Dictionary<string, string> generatedWithClassTag, _) = await GeneratorTestHelper.RunGeneratorAsync(
             new(StringComparer.Ordinal)
             {
-                ["IFeatureService.cs"] =
-                    Header +
+                ["IFeatureService.cs"]
+                    = Header +
                     "namespace TestNs { public interface IFeatureService { [Get(\"/items\")] Task<int> GetItem(); } }",
-                ["FeatureEndpoints.cs"] =
-                    "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<IFeatureService>] [WithTags(\"Examples\")] public sealed class FeatureEndpoints : IFeatureServiceEndpoints {} }",
+                ["FeatureEndpoints.cs"]
+                    = "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<IFeatureService>] [WithTags(\"Examples\")] public sealed class FeatureEndpoints : IFeatureServiceEndpoints {} }",
             });
 
         Assert.Contains(
@@ -313,23 +313,23 @@ public class TransformerFeatureTests
         return text.Split(value).Length - 1;
     }
 
-    #region Inherited interface tests
+#region Inherited interface tests
 
     /// <summary>Builds a derived Refit service interface that inherits a base one and returns generated sources.</summary>
     private static async Task<Dictionary<string, string>> GenerateInheritedAsync()
     {
         Dictionary<string, string> sources = new(StringComparer.Ordinal)
         {
-            ["IFeatureBaseService.cs"] =
-                Header +
+            ["IFeatureBaseService.cs"]
+                = Header +
                 "namespace TestNs { public interface IFeatureBaseService {" +
                 "[Get(\"/base/items/{id}\")] Task<int> GetItem(int id); } }",
-            ["IFeatureDerivedService.cs"] =
-                Header +
+            ["IFeatureDerivedService.cs"]
+                = Header +
                 "namespace TestNs { public interface IFeatureDerivedService : IFeatureBaseService {" +
                 "[Post(\"/derived/items\")] Task<int> AddItem(); } }",
-            ["FeatureEndpoints.cs"] =
-                "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<IFeatureDerivedService>] public sealed class FeatureEndpoints : IFeatureDerivedServiceEndpoints {} }",
+            ["FeatureEndpoints.cs"]
+                = "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<IFeatureDerivedService>] public sealed class FeatureEndpoints : IFeatureDerivedServiceEndpoints {} }",
         };
 
         (Dictionary<string, string> generated, _) = await GeneratorTestHelper.RunGeneratorAsync(sources);
@@ -360,16 +360,16 @@ public class TransformerFeatureTests
         // When the derived interface redeclares a base method with the same signature, it must be emitted once.
         Dictionary<string, string> sources = new(StringComparer.Ordinal)
         {
-            ["IFeatureBaseService.cs"] =
-                Header +
+            ["IFeatureBaseService.cs"]
+                = Header +
                 "namespace TestNs { public interface IFeatureBaseService {" +
                 "[Get(\"/base/items/{id}\")] Task<int> GetItem(int id); } }",
-            ["IFeatureDerivedService.cs"] =
-                Header +
+            ["IFeatureDerivedService.cs"]
+                = Header +
                 "namespace TestNs { public interface IFeatureDerivedService : IFeatureBaseService {" +
                 "[Get(\"/derived/items/{id}\")] new Task<int> GetItem(int id); } }",
-            ["FeatureEndpoints.cs"] =
-                "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<IFeatureDerivedService>] public sealed class FeatureEndpoints : IFeatureDerivedServiceEndpoints {} }",
+            ["FeatureEndpoints.cs"]
+                = "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<IFeatureDerivedService>] public sealed class FeatureEndpoints : IFeatureDerivedServiceEndpoints {} }",
         };
 
         (Dictionary<string, string> generated, _) = await GeneratorTestHelper.RunGeneratorAsync(sources);
@@ -388,5 +388,5 @@ public class TransformerFeatureTests
                 "Task<global::Microsoft.AspNetCore.Http.IResult> GetItem( global::Microsoft.AspNetCore.Http.HttpContext httpContext, [global::Microsoft.AspNetCore.Mvc.FromRouteAttribute(Name = \"id\")] int id);"));
     }
 
-    #endregion
+#endregion
 }

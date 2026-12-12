@@ -5,6 +5,7 @@ using Gachnang.Core.Extensions;
 using Gachnang.Core.Problems;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Types;
+
 namespace Gachnang.Auth.AuthTenants;
 
 /// <summary>Validator for <see cref="AuthTenantUpdateDto" />.</summary>

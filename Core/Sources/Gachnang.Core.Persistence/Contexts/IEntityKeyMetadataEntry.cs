@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Gachnang.Core.Common;
 using Gachnang.Core.Entities;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Gachnang.Core.Contexts;
 

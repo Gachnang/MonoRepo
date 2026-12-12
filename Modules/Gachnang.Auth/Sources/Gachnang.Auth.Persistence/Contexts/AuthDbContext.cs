@@ -1,5 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
-using Microsoft.EntityFrameworkCore;
 using Gachnang.Auth.AuthApplications;
 using Gachnang.Auth.AuthAuthorizations;
 using Gachnang.Auth.AuthMigrations;
@@ -11,16 +11,23 @@ using Gachnang.Auth.AuthTenants;
 using Gachnang.Auth.AuthTokens;
 using Gachnang.Auth.AuthUsers;
 using Gachnang.Core.Contexts;
+using Microsoft.EntityFrameworkCore;
 
 namespace Gachnang.Auth.Contexts;
 
 /// <summary>The database context for the <see cref="Auth" /> module.</summary>
+[SuppressMessage(
+    "ReSharper",
+    "UnusedAutoPropertyAccessor.Global",
+    Justification
+        = "EF Core discovers and initializes the DbSet properties by reflection; the getters are consumed by the repositories' GetDbSet overrides (e.g. AuthApplicationRepository returns DbContext.AuthApplications).")]
 public sealed class AuthDbContext : GachnangDbContext
 {
     /// <summary>The schema used for the database tables in this context.</summary>
     public const string Schema = "Auth";
 
-    /// <inheritdoc />
+    /// <summary>Initializes a new instance of the <see cref="AuthDbContext" /> class.</summary>
+    /// <param name="options">The options for this context.</param>
     public AuthDbContext(DbContextOptions<AuthDbContext> options) : base(options) { }
 
     /// <summary>Gets or sets the <see cref="DbSet{TEntity}" /> of Users.</summary>

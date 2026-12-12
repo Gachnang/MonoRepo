@@ -1,11 +1,12 @@
 using FluentValidation.Results;
-using Microsoft.Extensions.Logging;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Identity;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Types;
+using Microsoft.Extensions.Logging;
+
 namespace Gachnang.Auth.AuthTenants;
 
 internal sealed class AuthTenantService : IAuthTenantServicePrivate
@@ -96,8 +97,8 @@ internal sealed class AuthTenantService : IAuthTenantServicePrivate
         }
 
         // load tenant
-        AuthTenant? tenant =
-            await _authTenantManager.GetTenantByIdAsync(tenantId, cancellationToken: cancellationToken);
+        AuthTenant? tenant
+            = await _authTenantManager.GetTenantByIdAsync(tenantId, cancellationToken: cancellationToken);
         if (tenant == null)
         {
             return NotFoundProblem.Instance;
@@ -141,8 +142,8 @@ internal sealed class AuthTenantService : IAuthTenantServicePrivate
         }
 
         // load tenant
-        AuthTenant? tenant =
-            await _authTenantManager.GetTenantByIdAsync(tenantId, cancellationToken: cancellationToken);
+        AuthTenant? tenant
+            = await _authTenantManager.GetTenantByIdAsync(tenantId, cancellationToken: cancellationToken);
         if (tenant == null)
         {
             return NotFoundProblem.Instance;

@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Reflection;
 using System.Text;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.ObjectPool;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Types;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.ObjectPool;
 
 // ReSharper disable UnusedMember.Global Reason: Core-Library Public API
 
@@ -15,8 +15,8 @@ public static class ETagHelper
 {
     private static string? _assemblyWriteTime;
 
-    private static readonly ObjectPool<StringBuilder> StringBuilderPool =
-        new DefaultObjectPoolProvider().CreateStringBuilderPool(
+    private static readonly ObjectPool<StringBuilder> StringBuilderPool
+        = new DefaultObjectPoolProvider().CreateStringBuilderPool(
             // initial capacity of StringBuilder
             // AssemblyWriteTime.length (max. 20) + delimiter (1) + concurrencyToken (max. 20) + delimiter (1) + language (max. 5) + delimiter (1) + suffix (approx. 20) = approx. 68
             80,
@@ -45,8 +45,8 @@ public static class ETagHelper
 
     /// <summary>Generates an ETag string based on the concurrency token, and an optional suffix.</summary>
     /// <param name="concurrencyToken">
-    ///     The maximum of the <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" />
-    ///     to detect changes.
+    ///     The maximum of the
+    ///     <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" /> to detect changes.
     /// </param>
     /// <param name="languageDependent">
     ///     When <see langword="true" />, then the language will be added to the tag, making it

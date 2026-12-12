@@ -1,13 +1,20 @@
-﻿using Microsoft.EntityFrameworkCore.Metadata.Builders;
+﻿using System.Diagnostics.CodeAnalysis;
 using Gachnang.Core.Contexts;
 using Gachnang.Core.Extensions;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Gachnang.Core.Data;
 
 /// <summary>Defines a test database context.</summary>
+[SuppressMessage(
+    "ReSharper",
+    "UnusedAutoPropertyAccessor.Global",
+    Justification
+        = "EF Core initializes the context's DbSet properties through reflection and requires public setters.")]
 public sealed class TestDbContext : GachnangDbContext
 {
-    /// <inheritdoc />
+    /// <summary>Initializes a new instance of the <see cref="TestDbContext" /> class.</summary>
+    /// <param name="options">The options used to configure the test database context.</param>
     public TestDbContext(DbContextOptions<TestDbContext> options) : base(options) { }
 
     /// <summary>Gets the test entities.</summary>

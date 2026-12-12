@@ -4,8 +4,13 @@ using Gachnang.Core.StronglyTypedIds;
 namespace Gachnang.Auth.AuthUsers;
 
 /// <summary>Defines the data transfer object for an authentication user.</summary>
-public class AuthUserDto : IAuthUser, IHasConcurrencyToken, IHasHistory<UserId>, IHasCreationTimeAndCreator,
-    IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter, IOwnedByTenant
+public class AuthUserDto : IAuthUser,
+    IHasConcurrencyToken,
+    IHasHistory<UserId>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter,
+    IOwnedByTenant
 {
     /// <inheritdoc />
     public string? UserName { get; set; }

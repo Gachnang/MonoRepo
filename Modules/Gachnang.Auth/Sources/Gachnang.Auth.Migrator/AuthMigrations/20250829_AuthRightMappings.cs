@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthMigrations;
 
@@ -28,8 +28,8 @@ internal sealed class AuthRightMappings : Auth.IAuthMigration
     {
         _logger.LogInformation("Starting validation & repair of AuthRoleRightMappings");
 
-        (List<AuthRoleRightMapping> added, List<AuthRoleRightMapping> removed) =
-            await _authRightManager.ValidateAndUpdateAuthRightMappingsAsync(cancellationToken);
+        (List<AuthRoleRightMapping> added, List<AuthRoleRightMapping> removed)
+            = await _authRightManager.ValidateAndUpdateAuthRightMappingsAsync(cancellationToken);
 
         foreach (AuthRoleRightMapping addedMapping in added)
         {

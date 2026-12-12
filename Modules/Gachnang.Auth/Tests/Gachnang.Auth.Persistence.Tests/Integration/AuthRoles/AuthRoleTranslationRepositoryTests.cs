@@ -1,10 +1,10 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Entities;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthRoles;
 

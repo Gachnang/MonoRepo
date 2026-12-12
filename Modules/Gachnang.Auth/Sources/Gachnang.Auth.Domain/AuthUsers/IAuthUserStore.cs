@@ -1,14 +1,22 @@
-using Microsoft.AspNetCore.Identity;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthTenants;
+using Microsoft.AspNetCore.Identity;
 
 namespace Gachnang.Auth.AuthUsers;
 
 /// <summary>Represents a store for managing user accounts in the authentication system.</summary>
-public interface IAuthUserStore : IProtectedUserStore<AuthUser>, IUserRoleStore<AuthUser>, IUserLoginStore<AuthUser>,
-    IUserClaimStore<AuthUser>, IUserPasswordStore<AuthUser>, IUserSecurityStampStore<AuthUser>,
-    IUserEmailStore<AuthUser>, IUserLockoutStore<AuthUser>, IUserPhoneNumberStore<AuthUser>,
-    IUserTwoFactorStore<AuthUser>, IUserAuthenticationTokenStore<AuthUser>, IUserAuthenticatorKeyStore<AuthUser>,
+public interface IAuthUserStore : IProtectedUserStore<AuthUser>,
+    IUserRoleStore<AuthUser>,
+    IUserLoginStore<AuthUser>,
+    IUserClaimStore<AuthUser>,
+    IUserPasswordStore<AuthUser>,
+    IUserSecurityStampStore<AuthUser>,
+    IUserEmailStore<AuthUser>,
+    IUserLockoutStore<AuthUser>,
+    IUserPhoneNumberStore<AuthUser>,
+    IUserTwoFactorStore<AuthUser>,
+    IUserAuthenticationTokenStore<AuthUser>,
+    IUserAuthenticatorKeyStore<AuthUser>,
     IUserTwoFactorRecoveryCodeStore<AuthUser>
 {
     /// <summary>Gets a list of user-tenant associations for the specified user.</summary>

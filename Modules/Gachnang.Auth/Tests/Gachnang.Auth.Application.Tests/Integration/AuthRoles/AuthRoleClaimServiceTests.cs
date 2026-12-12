@@ -1,15 +1,14 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
-using OpenIddict.Abstractions;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthUsers;
-using Gachnang.Auth.Contexts;
 using Gachnang.Core.Identity;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Testcontainers;
 using Gachnang.Core.Types;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using OpenIddict.Abstractions;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Gachnang.Auth.Integration.AuthRoles;
@@ -31,8 +30,8 @@ public class AuthRoleClaimServiceTests
     public async Task AddAuthRoleClaim_ShouldStoreThePair_AndGetShouldReturnBothValues_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthRoleServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthRoleServicePrivate>();
@@ -51,9 +50,15 @@ public class AuthRoleClaimServiceTests
         Assert.True(second.IsSuccess, Message(second));
         Result<IReadOnlyList<ClaimDto>, Problem> claims = await service.GetAuthRoleClaimsAsync(roleId);
         Assert.True(claims.IsSuccess, Message(claims));
-        Assert.Equal(2, claims.Value!.Count);
-        Assert.Contains(claims.Value!, claim => claim.Type == "scope" && claim.Value == "read");
-        Assert.Contains(claims.Value!, claim => claim.Type == "scope" && claim.Value == "write");
+        Assert.Equal(2, claims.Value.Count);
+        Assert.Contains(
+            claims.Value,
+            claim => string.Equals(claim.Type, "scope", StringComparison.Ordinal) &&
+                string.Equals(claim.Value, "read", StringComparison.Ordinal));
+        Assert.Contains(
+            claims.Value,
+            claim => string.Equals(claim.Type, "scope", StringComparison.Ordinal) &&
+                string.Equals(claim.Value, "write", StringComparison.Ordinal));
     }
 
     /// <summary>Tests that removing a claim removes only the exact pair and that an unknown pair is reported.</summary>
@@ -61,8 +66,8 @@ public class AuthRoleClaimServiceTests
     public async Task RemoveAuthRoleClaim_ShouldOnlyRemoveTheExactPair_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthRoleServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthRoleServicePrivate>();
@@ -82,7 +87,7 @@ public class AuthRoleClaimServiceTests
         Assert.True(removed.IsSuccess, Message(removed));
         Result<IReadOnlyList<ClaimDto>, Problem> claims = await service.GetAuthRoleClaimsAsync(roleId);
         Assert.True(claims.IsSuccess, Message(claims));
-        ClaimDto remaining = Assert.Single(claims.Value!);
+        ClaimDto remaining = Assert.Single(claims.Value);
         Assert.Equal("other", remaining.Type);
         Assert.Equal("keep", remaining.Value);
         Assert.Equal(404, unknown.Problem!.Status);
@@ -93,8 +98,8 @@ public class AuthRoleClaimServiceTests
     public async Task AddAuthRoleClaim_ShouldReturnValidationProblem_WhenTypeIsEmpty_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthRoleServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthRoleServicePrivate>();
@@ -109,16 +114,16 @@ public class AuthRoleClaimServiceTests
     }
 
     /// <summary>
-    ///     Tests that a role claim added through the service surface reaches the principal, and that it is routed to the access
-    ///     token only: an arbitrary claim type is no <see cref="Gachnang.Core.Identity.GachnangClaimTypes" /> claim, so it never gets the
-    ///     identity token destination.
+    ///     Tests that a role claim added through the service surface reaches the principal, and that it is routed to the
+    ///     access token only: an arbitrary claim type is no <see cref="Gachnang.Core.Identity.GachnangClaimTypes" /> claim, so
+    ///     it never gets the identity token destination.
     /// </summary>
     [Fact(DisplayName = "AddAuthRoleClaim_ShouldReachThePrincipal_AndOnlyTheAccessToken")]
     public async Task AddAuthRoleClaim_ShouldReachThePrincipal_AndOnlyTheAccessToken_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
@@ -148,8 +153,8 @@ public class AuthRoleClaimServiceTests
             (await service.AddAuthRoleClaimAsync(new(role.Id), new() { Type = "custom_claim", Value = "custom_value" }))
             .IsSuccess);
 
-        IAuthUserClaimsPrincipalFactory factory =
-            scope.ServiceProvider.GetRequiredService<IAuthUserClaimsPrincipalFactory>();
+        IAuthUserClaimsPrincipalFactory factory
+            = scope.ServiceProvider.GetRequiredService<IAuthUserClaimsPrincipalFactory>();
         ClaimsPrincipal principal = await factory.CreateAsync(user);
 
         // Assert: the role claim is on the principal and travels into the access token, not into the identity token.
@@ -187,7 +192,7 @@ public class AuthRoleClaimServiceTests
 
         // Assert
         Assert.Equal(403, added.Problem!.Status);
-        Assert.Equal(403, removed.Problem.Status);
+        Assert.Equal(403, removed.Problem!.Status);
         Assert.Equal(403, claims.Problem!.Status);
     }
 
@@ -207,10 +212,12 @@ public class AuthRoleClaimServiceTests
         return role;
     }
 
-    private static string Message<T>(Result<T, Problem> result) =>
-        result.IsFaulted
+    private static string Message<T>(Result<T, Problem> result)
+    {
+        return result.IsFaulted
             ? $"{result.Problem.GetType().Name}: {result.Problem.Title} | {result.Problem.Detail}"
             : string.Empty;
+    }
 
     /// <summary>Test double that denies every right check.</summary>
     private sealed class DenyAllAuthorisation : IAuthorisation

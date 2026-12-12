@@ -18,7 +18,7 @@
                     <input type="hidden" name="@parameter.Key" value="@parameter.Value"/>
                 }
 
-                @foreach (var (tenantId, (userTenant, tenant)) in Model.Tenants)
+                @foreach ((var tenantId, (_, var tenant)) in Model.Tenants)
                 {
                     <input class="btn btn-lg btn-success" name="@TenantModel.Tenant" type="submit" value="@tenantId" title="@tenant.TenantName"/>
                 }

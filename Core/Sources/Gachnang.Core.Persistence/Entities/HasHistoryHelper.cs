@@ -5,15 +5,15 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Gachnang.Core.Common;
 using Gachnang.Core.Contexts;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PropertyBuilder = System.Reflection.Emit.PropertyBuilder;
 
 // ReSharper disable MemberCanBePrivate.Global Reason: Core-Library
@@ -38,7 +38,8 @@ public static class HasHistoryHelper
     private static IQueryable<IHistoryEntry<TKey>> SetHistoryEntries<TEntity, TKey>(
         this DbContext dbContext,
         IDbContextMetadata dbContextMetadata)
-        where TEntity : class, IHasHistory<TKey> where TKey : struct, IEquatable<TKey>
+        where TEntity : class, IHasHistory<TKey>
+        where TKey : struct, IEquatable<TKey>
     {
         if (dbContextMetadata.HasHistoryMetadataEntries.TryGetValue(
                 typeof(TEntity),
@@ -65,7 +66,8 @@ public static class HasHistoryHelper
         this GachnangDbContext dbContext,
         PagedRequest? request = null,
         CancellationToken cancellationToken = default)
-        where TEntity : class, IHasHistory<TKey> where TKey : struct, IEquatable<TKey>
+        where TEntity : class, IHasHistory<TKey>
+        where TKey : struct, IEquatable<TKey>
     {
         return dbContext.GetHistoriesAsync<TEntity, TKey>(dbContext.DbContextMetadata, request, cancellationToken);
     }
@@ -85,7 +87,8 @@ public static class HasHistoryHelper
         IDbContextMetadata dbContextMetadata,
         PagedRequest? request = null,
         CancellationToken cancellationToken = default)
-        where TEntity : class, IHasHistory<TKey> where TKey : struct, IEquatable<TKey>
+        where TEntity : class, IHasHistory<TKey>
+        where TKey : struct, IEquatable<TKey>
     {
         cancellationToken.ThrowIfCancellationRequested();
         return dbContext
@@ -108,7 +111,8 @@ public static class HasHistoryHelper
         TKey entityId,
         PagedRequest? request = null,
         CancellationToken cancellationToken = default)
-        where TEntity : class, IHasHistory<TKey> where TKey : struct, IEquatable<TKey>
+        where TEntity : class, IHasHistory<TKey>
+        where TKey : struct, IEquatable<TKey>
     {
         return dbContext.GetHistoriesByIdAsync<TEntity, TKey>(
             dbContext.DbContextMetadata,
@@ -134,7 +138,8 @@ public static class HasHistoryHelper
         TKey entityId,
         PagedRequest? request = null,
         CancellationToken cancellationToken = default)
-        where TEntity : class, IHasHistory<TKey> where TKey : struct, IEquatable<TKey>
+        where TEntity : class, IHasHistory<TKey>
+        where TKey : struct, IEquatable<TKey>
     {
         cancellationToken.ThrowIfCancellationRequested();
         return dbContext
@@ -156,8 +161,8 @@ public static class HasHistoryHelper
         Type[] interfaces,
         ModelBuilder modelBuilder)
     {
-        Type? entityInterface =
-            interfaces.FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IHasHistory<>));
+        Type? entityInterface
+            = interfaces.FirstOrDefault(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IHasHistory<>));
 
         if (entityInterface == null)
         {
@@ -292,8 +297,8 @@ public static class HasHistoryHelper
             Type historyEntryType = CreateHistoryEntryType(hasHistoryMetadata, keyType, typeName);
 
             // create delegates
-            Func<object, string?, string?, string?, string?, object> constructorDelegate =
-                CreateConstructorDelegate(historyEntryType, keyType);
+            Func<object, string?, string?, string?, string?, object> constructorDelegate
+                = CreateConstructorDelegate(historyEntryType, keyType);
             Func<DbContext, IQueryable> dbSetDelegate = CreateDbSetDelegate(historyEntryType);
 
             // create metadata entry
@@ -474,10 +479,10 @@ public static class HasHistoryHelper
         Type keyType)
     {
         ConstructorInfo constructorInfo = historyEntryType.GetConstructor(
-                                          [
-                                              keyType, typeof(string), typeof(string), typeof(string), typeof(string),
-                                          ]) ??
-                                          throw new UnreachableException("Just created constructor not found");
+                [
+                    keyType, typeof(string), typeof(string), typeof(string), typeof(string),
+                ]) ??
+            throw new UnreachableException("Just created constructor not found");
 
         ParameterExpression paramEntityId = Expression.Parameter(typeof(object), "entityId");
         UnaryExpression entityIdCast = Expression.Convert(paramEntityId, keyType);
@@ -493,8 +498,8 @@ public static class HasHistoryHelper
             paramSpanId,
             paramParentId,
             paramPreviousValues);
-        Expression<Func<object, string?, string?, string?, string?, object>> constructorLambda =
-            Expression.Lambda<Func<object, string?, string?, string?, string?, object>>(
+        Expression<Func<object, string?, string?, string?, string?, object>> constructorLambda
+            = Expression.Lambda<Func<object, string?, string?, string?, string?, object>>(
                 newExp,
                 paramEntityId,
                 paramTraceId,
@@ -509,14 +514,14 @@ public static class HasHistoryHelper
     private static Func<DbContext, IQueryable> CreateDbSetDelegate(Type historyEntryType)
     {
         MethodInfo dbSetMethod = (typeof(DbContext).GetMethod(nameof(DbContext.Set), Type.EmptyTypes) ??
-                                  throw new UnreachableException("Method 'Set<T>' not found on 'DbContext'"))
-            .MakeGenericMethod(historyEntryType);
+            throw new UnreachableException("Method 'Set<T>' not found on 'DbContext'")).MakeGenericMethod(
+            historyEntryType);
 
         ParameterExpression paramDbContext = Expression.Parameter(typeof(DbContext), "dbContext");
         MethodCallExpression callExp = Expression.Call(paramDbContext, dbSetMethod);
         UnaryExpression castExp = Expression.Convert(callExp, typeof(IQueryable));
-        Expression<Func<DbContext, IQueryable>> dbSetLambda =
-            Expression.Lambda<Func<DbContext, IQueryable>>(castExp, paramDbContext);
+        Expression<Func<DbContext, IQueryable>> dbSetLambda
+            = Expression.Lambda<Func<DbContext, IQueryable>>(castExp, paramDbContext);
 
         return dbSetLambda.Compile();
     }
@@ -567,8 +572,9 @@ public static class HasHistoryHelper
         /// <summary>
         ///     Creates a history entry for a given entity based on its current state and activity information.
         ///     <para>
-        ///         The trigger <see cref="GachnangDbContext{TDatabaseFilters, TDatabaseTriggers}.ApplyDatabaseTriggersBeforeSave()" />
-        ///         must be called before saving changes to the database.
+        ///         The trigger
+        ///         <see cref="GachnangDbContext{TDatabaseFilters, TDatabaseTriggers}.ApplyDatabaseTriggersBeforeSave()" /> must be
+        ///         called before saving changes to the database.
         ///     </para>
         /// </summary>
         /// <param name="entityEntry">Represents the entity for which a history entry is being created.</param>
@@ -585,7 +591,7 @@ public static class HasHistoryHelper
                     .Properties
                     // Only add properties that are either marked with ValueGenerated.OnUpdate (Will be changed on Database) or are modified based on value
                     .Where(p => (p.Metadata.ValueGenerated & ValueGenerated.OnUpdate) == ValueGenerated.OnUpdate ||
-                                p.GetIsModifiedBasedOnValue())
+                        p.GetIsModifiedBasedOnValue())
                     .ToDictionary(p => p.Metadata.Name, p => p.OriginalValue, StringComparer.OrdinalIgnoreCase);
 
             return entityEntry.Context.Add(

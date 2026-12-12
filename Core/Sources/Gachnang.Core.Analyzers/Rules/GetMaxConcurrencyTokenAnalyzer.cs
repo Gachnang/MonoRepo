@@ -9,15 +9,15 @@ namespace Gachnang.Core.Analyzers.Rules;
 #pragma warning disable CS1574, CS1584, CS1581, CS1580, CS1547 // XML comment has cref attribute that could not be resolved: Because it is not referenced in this project
 /// <summary>
 ///     Analyzes C# syntax to detect and report the use of
-///     <see cref="Gachnang.Core.Extensions.QueryableExtensions.GetMaxConcurrencyTokenAsync" /> with entities of type ISoftDelete
-///     but without disable of DatabaseFilterForSoftDelete.
+///     <see cref="Gachnang.Core.Extensions.QueryableExtensions.GetMaxConcurrencyTokenAsync" /> with entities of type
+///     ISoftDelete but without disable of DatabaseFilterForSoftDelete.
 /// </summary>
 #pragma warning restore CS1574, CS1584, CS1581, CS1580, CS1547
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class GetMaxConcurrencyTokenAnalyzer : DiagnosticAnalyzer
 {
-    private const string RuleMessage =
-        "The use of GetMaxConcurrencyToken with entities of type ISoftDelete should disable the DatabaseFilterForSoftDelete";
+    private const string RuleMessage
+        = "The use of GetMaxConcurrencyToken with entities of type ISoftDelete should disable the DatabaseFilterForSoftDelete";
 
     private static readonly DiagnosticDescriptor Rule = new(
         RuleIdentifiers.Persistence.GetMaxConcurrencyToken,
@@ -92,8 +92,8 @@ public sealed class GetMaxConcurrencyTokenAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        INamedTypeSymbol? receiverType =
-            semanticModel.GetTypeInfo(receiver, context.CancellationToken).Type as INamedTypeSymbol;
+        INamedTypeSymbol? receiverType
+            = semanticModel.GetTypeInfo(receiver, context.CancellationToken).Type as INamedTypeSymbol;
         if (receiverType == null)
         {
             return;
@@ -156,7 +156,7 @@ public sealed class GetMaxConcurrencyTokenAnalyzer : DiagnosticAnalyzer
             if (index > 0)
             {
                 StatementSyntax prev = block.Statements[index - 1];
-                if (prev is LocalDeclarationStatementSyntax localDecl && localDecl.UsingKeyword != default)
+                if (prev is LocalDeclarationStatementSyntax localDecl && localDecl.UsingKeyword != default(SyntaxToken))
                 {
                     foreach (VariableDeclaratorSyntax variable in localDecl.Declaration.Variables)
                     {

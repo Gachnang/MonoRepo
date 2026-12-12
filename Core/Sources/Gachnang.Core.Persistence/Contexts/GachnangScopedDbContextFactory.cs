@@ -1,6 +1,6 @@
-using Microsoft.EntityFrameworkCore;
 using Gachnang.Core.Filters;
 using Gachnang.Core.Triggers;
+using Microsoft.EntityFrameworkCore;
 
 namespace Gachnang.Core.Contexts;
 
@@ -13,7 +13,9 @@ internal sealed class
     private readonly IDbContextFactory<TDbContext> _originalFactory;
     private readonly IServiceProvider _serviceProvider;
 
-    public GachnangScopedDbContextFactory(IDbContextFactory<TDbContext> originalFactory, IServiceProvider serviceProvider)
+    public GachnangScopedDbContextFactory(
+        IDbContextFactory<TDbContext> originalFactory,
+        IServiceProvider serviceProvider)
     {
         _originalFactory = originalFactory;
         _serviceProvider = serviceProvider;

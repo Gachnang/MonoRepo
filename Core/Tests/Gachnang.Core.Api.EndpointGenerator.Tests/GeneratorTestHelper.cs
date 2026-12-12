@@ -112,7 +112,9 @@ internal static class GeneratorTestHelper
             references.InsertRange(0, extraReferences);
         }
 
-        SyntaxTree[] trees = sources.Select(s => CSharpSyntaxTree.ParseText(s.Value, parseOptions)).ToArray();
+        SyntaxTree[] trees = sources
+            .Select(s => CSharpSyntaxTree.ParseText(s.Value, parseOptions, cancellationToken: cancellationToken))
+            .ToArray();
         CSharpCompilation compilation = CSharpCompilation.Create(
             "TestAssembly",
             trees,
@@ -145,11 +147,10 @@ internal static class GeneratorTestHelper
         }
 
         // Generator-reported diagnostics (e.g. GA007001/GA007002) surface on the driver run result, not the whole compilation.
-        ImmutableArray<Diagnostic> generatorDiagnostics =
-            driver
-                .GetRunResult()
-                .Diagnostics.Where(d => d.Severity is DiagnosticSeverity.Error or DiagnosticSeverity.Warning)
-                .ToImmutableArray();
+        ImmutableArray<Diagnostic> generatorDiagnostics = driver
+            .GetRunResult()
+            .Diagnostics.Where(d => d.Severity is DiagnosticSeverity.Error or DiagnosticSeverity.Warning)
+            .ToImmutableArray();
 
         return (generatedSources, generatorDiagnostics);
     }

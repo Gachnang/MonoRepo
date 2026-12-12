@@ -634,8 +634,8 @@ public class ClaimsPrincipalExtensionsTests
     ///     that it returns the impersonator tenant name when it is present.
     /// </summary>
     [Fact(
-        DisplayName =
-            "GetImpersonatorTenantName_ShouldReturnImpersonatorTenantName_WhenImpersonatorTenantNameIsPresent")]
+        DisplayName
+            = "GetImpersonatorTenantName_ShouldReturnImpersonatorTenantName_WhenImpersonatorTenantNameIsPresent")]
     public void GetImpersonatorTenantName_ShouldReturnImpersonatorTenantName_WhenImpersonatorTenantNameIsPresent()
     {
         // Act
@@ -687,7 +687,13 @@ public class ClaimsPrincipalExtensionsTests
         string[] result = _claimsPrincipal.GetRoles();
 
         // Assert
-        Assert.Equal(new[] { AdminRole, UserRole }, result);
+        Assert.Equal(
+            new[]
+            {
+                AdminRole,
+                UserRole,
+            },
+            result);
     }
 
     /// <summary>

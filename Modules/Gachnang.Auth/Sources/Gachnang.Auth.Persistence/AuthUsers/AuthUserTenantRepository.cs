@@ -1,12 +1,10 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using Gachnang.Auth.Contexts;
 using Gachnang.Auth.AuthTenants;
-using Gachnang.Core.Entities;
+using Gachnang.Auth.Contexts;
 using Gachnang.Core.Extensions;
-using Gachnang.Core.Pagination;
 using Gachnang.Core.Repositories;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthUsers;
 
@@ -19,9 +17,7 @@ internal sealed class AuthUserTenantRepository : HistoryRepository<AuthDbContext
     /// <param name="logger">The logger instance for logging operations.</param>
     public AuthUserTenantRepository(AuthDbContext dbContext, ILogger<AuthUserTenantRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     /// <inheritdoc />
     public async Task<long?> GetMaxConcurrencyTokenAsync(CancellationToken cancellationToken = default)

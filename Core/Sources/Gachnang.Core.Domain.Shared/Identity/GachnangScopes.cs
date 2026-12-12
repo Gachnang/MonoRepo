@@ -32,8 +32,8 @@ public static class GachnangScopes
     public const string UserImpersonation = "user_impersonation";
 
     /// <summary>The mapping between the claim and the scope.</summary>
-    private static readonly IReadOnlyDictionary<string, string> ClaimToScopeMap =
-        new Dictionary<string, string>(StringComparer.Ordinal)
+    private static readonly IReadOnlyDictionary<string, string> ClaimToScopeMap
+        = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             // Profile
             { GachnangClaimTypes.UserId, Profile },

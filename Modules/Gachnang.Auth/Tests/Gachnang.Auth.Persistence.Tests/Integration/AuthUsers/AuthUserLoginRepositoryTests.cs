@@ -1,7 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthUsers;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthUsers;
 
@@ -75,7 +75,7 @@ public class AuthUserLoginRepositoryTests : IAsyncLifetime
             Assert.Contains(
                 list,
                 l => l.LoginProvider.Equals("Local", StringComparison.Ordinal) &&
-                     l.ProviderKey.Equals("dave", StringComparison.Ordinal));
+                    l.ProviderKey.Equals("dave", StringComparison.Ordinal));
         }
     }
 }

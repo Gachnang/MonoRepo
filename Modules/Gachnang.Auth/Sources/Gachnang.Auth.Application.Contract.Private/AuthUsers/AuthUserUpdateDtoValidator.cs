@@ -8,7 +8,10 @@ using Gachnang.Core.Types;
 
 namespace Gachnang.Auth.AuthUsers;
 
-/// <summary>Validator for <see cref="AuthUserUpdateDto" />. The email is not part of the update surface and stays unvalidated.</summary>
+/// <summary>
+///     Validator for <see cref="AuthUserUpdateDto" />. The email is not part of the update surface and stays
+///     unvalidated.
+/// </summary>
 public sealed class AuthUserUpdateDtoValidator : AbstractValidator<AuthUserUpdateDto>
 {
     /// <summary>Initializes a new instance of the <see cref="AuthUserUpdateDtoValidator" /> class.</summary>
@@ -26,8 +29,8 @@ public sealed class AuthUserUpdateDtoValidator : AbstractValidator<AuthUserUpdat
             () => RuleFor(x => x.UserName)
                 .MustAsync(async (_, userName, context, cancellationToken) =>
                 {
-                    (IAuthUserServicePrivate authUserService, UserId? excludedUserId) =
-                        AuthUserValidationContext.Extract(context);
+                    (IAuthUserServicePrivate authUserService, UserId? excludedUserId)
+                        = AuthUserValidationContext.Extract(context);
 
                     Result<bool, Problem> exists = await authUserService.ExistsAuthUserWithNameAsync(
                         userName!,

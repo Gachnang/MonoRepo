@@ -8,8 +8,11 @@ namespace Gachnang.Auth.AuthRights;
 ///     authorization system.
 /// </summary>
 /// <remarks>Rights of a parent role are granted to all users within another child role.</remarks>
-public sealed class AuthRoleRoleRight : IAuthRoleRoleRight<Guid>, IHasHistory<AuthRoleRoleRightId>,
-    IHasCreationTimeAndCreator, IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter,
+public sealed class AuthRoleRoleRight : IAuthRoleRoleRight<Guid>,
+    IHasHistory<AuthRoleRoleRightId>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter,
     IHasConcurrencyToken
 {
     /// <inheritdoc />

@@ -15,7 +15,8 @@ public sealed class CacheMock : ICache
     public string? FailKey { get; set; }
 
     /// <summary>
-    ///     When set, every write waits this long before applying, so it finishes on a continuation like real cache traffic.
+    ///     When set, every write waits this long before applying, so it finishes on a continuation like real cache
+    ///     traffic.
     /// </summary>
     public TimeSpan? WriteDelay { get; set; }
 
@@ -31,7 +32,7 @@ public sealed class CacheMock : ICache
         CancellationToken cancellationToken = default)
     {
         bool exists = _entries.TryGetValue(key, out Entry entry);
-        return ValueTask.FromResult(new CacheTryGetResult<T>(exists, entry.Value is T value ? value : default));
+        return ValueTask.FromResult(new CacheTryGetResult<T>(exists, entry.Value is T value ? value : default(T?)));
     }
 
     /// <inheritdoc />
@@ -80,7 +81,7 @@ public sealed class CacheMock : ICache
             throw new InvalidOperationException($"The key '{key}' cannot be stored.");
         }
 
-        _entries[key] = new Entry(value, tags is null ? [] : ToArray(tags));
+        _entries[key] = new(value, tags is null ? [] : ToArray(tags));
     }
 
     /// <inheritdoc />
@@ -133,12 +134,15 @@ public sealed class CacheMock : ICache
         }
     }
 
-    private static string[] ToArray(IEnumerable<string>? values) => values switch
+    private static string[] ToArray(IEnumerable<string>? values)
     {
-        null => [],
-        string[] array => array,
-        _ => [.. values],
-    };
+        return values switch
+               {
+                   null           => [],
+                   string[] array => array,
+                   _              => [.. values],
+               };
+    }
 
     private readonly record struct Entry(object? Value, string[] Tags);
 }

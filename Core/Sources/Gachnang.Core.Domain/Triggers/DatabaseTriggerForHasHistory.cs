@@ -10,7 +10,5 @@ internal sealed class DatabaseTriggerForHasHistory : DatabaseTrigger<IDatabaseTr
     /// <summary>Initializes a new instance of the <see cref="DatabaseTriggerForHasHistory" /> class.</summary>
     /// <param name="contextSwitch">The context switch to determine if the trigger is enabled.</param>
     public DatabaseTriggerForHasHistory(IContextSwitch<IDatabaseTriggerForHasHistory> contextSwitch) : base(
-        contextSwitch)
-    {
-    }
+        contextSwitch) { }
 }

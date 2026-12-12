@@ -51,8 +51,8 @@ public static class ClaimsPrincipalExtensions
     {
         string? emailVerifiedString = claimsPrincipal?.FindFirst(GachnangClaimTypes.EmailVerified)?.Value;
         return emailVerifiedString != null &&
-               bool.TryParse(emailVerifiedString, out bool emailVerified) &&
-               emailVerified;
+            bool.TryParse(emailVerifiedString, out bool emailVerified) &&
+            emailVerified;
     }
 
     /// <summary>Gets the users tenant id.</summary>
@@ -90,9 +90,9 @@ public static class ClaimsPrincipalExtensions
     {
         string? impersonatorUserIdString = claimsPrincipal?.FindFirst(GachnangClaimTypes.ImpersonatorUserId)?.Value;
         return impersonatorUserIdString != null &&
-               Guid.TryParse(impersonatorUserIdString, out Guid impersonatorUserIdGuid)
-            ? new UserId(impersonatorUserIdGuid)
-            : null;
+            Guid.TryParse(impersonatorUserIdString, out Guid impersonatorUserIdGuid)
+                ? new UserId(impersonatorUserIdGuid)
+                : null;
     }
 
     /// <summary>Gets the users real name.
@@ -112,9 +112,9 @@ public static class ClaimsPrincipalExtensions
     {
         string? impersonatorTenantIdString = claimsPrincipal?.FindFirst(GachnangClaimTypes.ImpersonatorTenantId)?.Value;
         return impersonatorTenantIdString != null &&
-               Guid.TryParse(impersonatorTenantIdString, out Guid impersonatorTenantIdGuid)
-            ? new TenantId(impersonatorTenantIdGuid)
-            : null;
+            Guid.TryParse(impersonatorTenantIdString, out Guid impersonatorTenantIdGuid)
+                ? new TenantId(impersonatorTenantIdGuid)
+                : null;
     }
 
     /// <summary>Gets the users real tenant name.
@@ -131,10 +131,10 @@ public static class ClaimsPrincipalExtensions
     public static string[] GetRoles(this ClaimsPrincipal? claimsPrincipal)
     {
         return claimsPrincipal
-                   ?.FindAll(GachnangClaimTypes.Role)
-                   .Select(c => c.Value)
-                   .Distinct(StringComparer.OrdinalIgnoreCase)
-                   .ToArray() ??
-               [];
+                ?.FindAll(GachnangClaimTypes.Role)
+                .Select(c => c.Value)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray() ??
+            [];
     }
 }

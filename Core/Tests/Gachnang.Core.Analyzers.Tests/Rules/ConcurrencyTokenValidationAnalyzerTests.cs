@@ -1,7 +1,7 @@
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Testing;
 using Gachnang.Core.Analyzers;
 using Gachnang.Core.Analyzers.Rules;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Testing;
 
 namespace Gachnang.Core.Rules;
 
@@ -120,7 +120,10 @@ public sealed class ConcurrencyTokenValidationAnalyzerTests
         await VerifyAnalyzerAsync(testCode);
     }
 
-    private static string WithSave(string save) => ServiceSource.Replace("/*save*/", save);
+    private static string WithSave(string save)
+    {
+        return ServiceSource.Replace("/*save*/", save);
+    }
 
     private static DiagnosticResult Expected(string testCode)
     {

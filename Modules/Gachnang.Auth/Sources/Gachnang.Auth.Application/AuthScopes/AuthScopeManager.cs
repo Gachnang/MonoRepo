@@ -11,7 +11,5 @@ internal sealed class AuthScopeManager : OpenIddictScopeManager<AuthScope>, IAut
         IOpenIddictScopeCache<AuthScope> cache,
         ILogger<AuthScopeManager> logger,
         IOptionsMonitor<OpenIddictCoreOptions> options,
-        IOpenIddictScopeStore<AuthScope> store) : base(cache, logger, options, store)
-    {
-    }
+        IOpenIddictScopeStore<AuthScope> store) : base(cache, logger, options, store) { }
 }

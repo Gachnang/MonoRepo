@@ -1,9 +1,9 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthUsers;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Entities;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthUsers;
 
@@ -72,9 +72,9 @@ public class AuthUserRepositoryTests : IAsyncLifetime
 
             // Assert
             Assert.NotNull(byName);
-            Assert.Equal(userName, byName!.UserName);
+            Assert.Equal(userName, byName.UserName);
             Assert.NotNull(byId);
-            Assert.Equal(user.Id, byId!.Id);
+            Assert.Equal(user.Id, byId.Id);
         }
     }
 

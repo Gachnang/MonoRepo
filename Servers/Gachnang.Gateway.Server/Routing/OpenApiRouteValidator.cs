@@ -4,22 +4,27 @@ using static Gachnang.Gateway.OpenApi.OpenApiService;
 
 namespace Gachnang.Gateway.Routing;
 
-/// <summary>Validates that every path a destination documents is routed by a pattern the configuration names for its
+/// <summary>
+///     Validates that every path a destination documents is routed by a pattern the configuration names for its
 ///     cluster, and warns with the pattern to add where it is not. Routes come from the configuration, see
-///     <see cref="RouteTable" />: a document is read for nothing but this warning, once per destination, and the
-///     service stops when every destination has answered.</summary>
+///     <see cref="RouteTable" />: a document is read for nothing but this warning, once per destination, and the service
+///     stops when every destination has answered.
+/// </summary>
 internal sealed class OpenApiRouteValidator : BackgroundService
 {
     /// <summary>The wait before the first retry of a destination that has not answered yet.</summary>
     private static readonly TimeSpan FirstRetryDelay = TimeSpan.FromSeconds(2);
 
-    /// <summary>The longest wait between two reads of a destination that never answers: one that is down for good costs
-    ///     twelve requests an hour, one that arrives late is still caught.</summary>
+    /// <summary>
+    ///     The longest wait between two reads of a destination that never answers: one that is down for good costs twelve
+    ///     requests an hour, one that arrives late is still caught.
+    /// </summary>
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromMinutes(5);
 
-    private readonly IOptions<ReverseProxyDocumentConfig> _proxyConfig;
-    private readonly OpenApiService _openApiService;
     private readonly ILogger<OpenApiRouteValidator> _logger;
+    private readonly OpenApiService _openApiService;
+
+    private readonly IOptions<ReverseProxyDocumentConfig> _proxyConfig;
 
     public OpenApiRouteValidator(
         IOptions<ReverseProxyDocumentConfig> proxyConfig,
@@ -104,8 +109,10 @@ internal sealed class OpenApiRouteValidator : BackgroundService
 
 #pragma warning restore MA0051
 
-    /// <summary>Every destination with an <c>OpenApi</c> url to read: a destination without one documents nothing to
-    ///     validate against.</summary>
+    /// <summary>
+    ///     Every destination with an <c>OpenApi</c> url to read: a destination without one documents nothing to validate
+    ///     against.
+    /// </summary>
     private List<Entry> GetPendingDestinations()
     {
         List<Entry> pending = [];
@@ -124,7 +131,7 @@ internal sealed class OpenApiRouteValidator : BackgroundService
                     continue;
                 }
 
-                pending.Add(new Entry(clusterKey, destinationKey));
+                pending.Add(new(clusterKey, destinationKey));
             }
         }
 
@@ -148,7 +155,8 @@ internal sealed class OpenApiRouteValidator : BackgroundService
         List<string> uncovered =
         [
             .. paths.Where(path =>
-                !RouteTable.IsOwnPath(path) && !RouteCoverage.IsCovered(patternsByCluster[entry.Cluster], path)),
+                !RouteTable.IsOwnPath(path) &&
+                !RouteCoverage.IsCovered(patternsByCluster[entry.Cluster], path)),
         ];
 
         if (uncovered.Count == 0)
@@ -175,8 +183,10 @@ internal sealed class OpenApiRouteValidator : BackgroundService
         }
     }
 
-    /// <summary>The cluster that answers the path today, when it is not the one that documents it - the path is not
-    ///     lost, it is only on the wrong cluster.</summary>
+    /// <summary>
+    ///     The cluster that answers the path today, when it is not the one that documents it - the path is not lost, it
+    ///     is only on the wrong cluster.
+    /// </summary>
     private static string RoutedBy(
         string clusterKey,
         string path,
@@ -184,7 +194,7 @@ internal sealed class OpenApiRouteValidator : BackgroundService
     {
         string? other = patternsByCluster
             .Where(cluster => !cluster.Key.Equals(clusterKey, StringComparison.Ordinal) &&
-                              RouteCoverage.IsCovered(cluster.Value, path))
+                RouteCoverage.IsCovered(cluster.Value, path))
             .Select(static cluster => cluster.Key)
             .FirstOrDefault();
 
@@ -212,8 +222,10 @@ internal sealed class OpenApiRouteValidator : BackgroundService
         /// <summary>The wait the last failure earned.</summary>
         public TimeSpan Wait { get; private set; }
 
-        /// <summary>Doubles the wait up to the cap and jitters it, so destinations that boot together do not answer
-        ///     every read in the same moment.</summary>
+        /// <summary>
+        ///     Doubles the wait up to the cap and jitters it, so destinations that boot together do not answer every read in
+        ///     the same moment.
+        /// </summary>
         public void WaitLonger()
         {
             Wait = Wait == TimeSpan.Zero

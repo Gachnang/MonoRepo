@@ -76,7 +76,10 @@ internal static class AttributeDataExtensions
         }
         else if (arg.Value is string singleHost && !string.IsNullOrWhiteSpace(singleHost))
         {
-            return new[] { singleHost.Trim() };
+            return new[]
+            {
+                singleHost.Trim(),
+            };
         }
 
         return null;

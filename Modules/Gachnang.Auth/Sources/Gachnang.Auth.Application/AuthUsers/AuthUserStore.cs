@@ -1,17 +1,17 @@
 using System.Globalization;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthTenants;
 using Gachnang.Core.Extensions;
+using Microsoft.AspNetCore.Identity;
 
 namespace Gachnang.Auth.AuthUsers;
 
 /// <summary>
 ///     Wraps the stores around our own repositories.
 ///     <para>
-///         Every read merges what the current unit of work has not committed yet, so a user, role or claim added in
-///         the same transaction is found before it is saved; nothing crosses the commit boundary.
+///         Every read merges what the current unit of work has not committed yet, so a user, role or claim added in the
+///         same transaction is found before it is saved; nothing crosses the commit boundary.
 ///     </para>
 /// </summary>
 internal sealed class AuthUserStore : IAuthUserStore
@@ -41,8 +41,8 @@ internal sealed class AuthUserStore : IAuthUserStore
         // SoftDelete is possible for the AuthUserRole entity and we will keep history
         using (_unitOfWork.DatabaseFilters.SoftDelete.Disable())
         {
-            AuthUserRole? userRole =
-                await _unitOfWork.AuthUserRoles.GetByUserIdAndRoleIdWithLocalChangesAsync(
+            AuthUserRole? userRole
+                = await _unitOfWork.AuthUserRoles.GetByUserIdAndRoleIdWithLocalChangesAsync(
                     user.Id,
                     role.Id,
                     cancellationToken);
@@ -70,8 +70,8 @@ internal sealed class AuthUserStore : IAuthUserStore
             return;
         }
 
-        AuthUserRole? userRole =
-            await _unitOfWork.AuthUserRoles.GetByUserIdAndRoleIdWithLocalChangesAsync(
+        AuthUserRole? userRole
+            = await _unitOfWork.AuthUserRoles.GetByUserIdAndRoleIdWithLocalChangesAsync(
                 user.Id,
                 role.Id,
                 cancellationToken);
@@ -86,8 +86,8 @@ internal sealed class AuthUserStore : IAuthUserStore
     /// <inheritdoc />
     public async Task<IList<string>> GetRolesAsync(AuthUser user, CancellationToken cancellationToken)
     {
-        IReadOnlyList<AuthRole> roles =
-            await _unitOfWork.AuthUserRoles.GetRolesByUserIdWithLocalChangesAsync(user.Id, cancellationToken);
+        IReadOnlyList<AuthRole> roles
+            = await _unitOfWork.AuthUserRoles.GetRolesByUserIdWithLocalChangesAsync(user.Id, cancellationToken);
         return roles.Select(r => r.Name).ToList();
     }
 
@@ -100,8 +100,8 @@ internal sealed class AuthUserStore : IAuthUserStore
             return false;
         }
 
-        AuthUserRole? userRole =
-            await _unitOfWork.AuthUserRoles.GetByUserIdAndRoleIdWithLocalChangesAsync(
+        AuthUserRole? userRole
+            = await _unitOfWork.AuthUserRoles.GetByUserIdAndRoleIdWithLocalChangesAsync(
                 user.Id,
                 role.Id,
                 cancellationToken);
@@ -117,8 +117,8 @@ internal sealed class AuthUserStore : IAuthUserStore
             return new List<AuthUser>();
         }
 
-        IReadOnlyList<AuthUserRole> userRoles =
-            await _unitOfWork.AuthUserRoles.GetByRoleIdWithLocalChangesAsync(role.Id, cancellationToken);
+        IReadOnlyList<AuthUserRole> userRoles
+            = await _unitOfWork.AuthUserRoles.GetByRoleIdWithLocalChangesAsync(role.Id, cancellationToken);
         IReadOnlyList<AuthUser> users = await _unitOfWork.AuthUsers.GetByIdsAsync(
             userRoles.Select(ur => ur.UserId),
             cancellationToken: cancellationToken);
@@ -128,8 +128,8 @@ internal sealed class AuthUserStore : IAuthUserStore
     /// <inheritdoc />
     public async Task<IList<Claim>> GetClaimsAsync(AuthUser user, CancellationToken cancellationToken)
     {
-        IReadOnlyList<AuthUserClaim> userClaims =
-            await _unitOfWork.AuthUserClaims.GetByUserIdAsync(user.Id, cancellationToken: cancellationToken);
+        IReadOnlyList<AuthUserClaim> userClaims
+            = await _unitOfWork.AuthUserClaims.GetByUserIdAsync(user.Id, cancellationToken: cancellationToken);
         return userClaims.Select(c => c.ToClaim()).ToList();
     }
 
@@ -141,8 +141,8 @@ internal sealed class AuthUserStore : IAuthUserStore
         List<Claim> claimsToAdd = claims.ToList();
         using (_unitOfWork.DatabaseFilters.SoftDelete.Disable())
         {
-            List<AuthUserClaim> claimsFromDb =
-                (await _unitOfWork.AuthUserClaims.GetByUserIdWithLocalChangesAsync(user.Id, cancellationToken))
+            List<AuthUserClaim> claimsFromDb
+                = (await _unitOfWork.AuthUserClaims.GetByUserIdWithLocalChangesAsync(user.Id, cancellationToken))
                 .Where(x => claimsToAdd.Exists(c => c.Type.Equals(x.ClaimType, StringComparison.Ordinal)))
                 .ToList();
 
@@ -177,8 +177,8 @@ internal sealed class AuthUserStore : IAuthUserStore
     /// <inheritdoc />
     public async Task ReplaceClaimAsync(AuthUser user, Claim claim, Claim newClaim, CancellationToken cancellationToken)
     {
-        List<AuthUserClaim> matchedClaims =
-            (await _unitOfWork.AuthUserClaims.GetByUserIdAndClaimTypeWithLocalChangesAsync(
+        List<AuthUserClaim> matchedClaims
+            = (await _unitOfWork.AuthUserClaims.GetByUserIdAndClaimTypeWithLocalChangesAsync(
                 user.Id,
                 claim.Type,
                 cancellationToken))
@@ -200,8 +200,8 @@ internal sealed class AuthUserStore : IAuthUserStore
     {
         foreach (Claim claim in claims)
         {
-            List<AuthUserClaim> matchedClaims =
-                (await _unitOfWork.AuthUserClaims.GetByUserIdAndClaimTypeWithLocalChangesAsync(
+            List<AuthUserClaim> matchedClaims
+                = (await _unitOfWork.AuthUserClaims.GetByUserIdAndClaimTypeWithLocalChangesAsync(
                     user.Id,
                     claim.Type,
                     cancellationToken))
@@ -219,11 +219,11 @@ internal sealed class AuthUserStore : IAuthUserStore
     public async Task<IList<AuthUser>> GetUsersForClaimAsync(Claim claim, CancellationToken cancellationToken)
     {
         // Fallback to scanning all claims as repository does not expose a direct query by claim
-        IReadOnlyList<AuthUserClaim> allClaims =
-            await _unitOfWork.AuthUserClaims.GetAllAsync(cancellationToken: cancellationToken);
+        IReadOnlyList<AuthUserClaim> allClaims
+            = await _unitOfWork.AuthUserClaims.GetAllAsync(cancellationToken: cancellationToken);
         List<Guid> userIds = allClaims
             .Where(c => string.Equals(c.ClaimType, claim.Type, StringComparison.Ordinal) &&
-                        string.Equals(c.ClaimValue, claim.Value, StringComparison.Ordinal))
+                string.Equals(c.ClaimValue, claim.Value, StringComparison.Ordinal))
             .Select(c => c.UserId)
             .Distinct()
             .ToList();
@@ -270,8 +270,8 @@ internal sealed class AuthUserStore : IAuthUserStore
     {
         using (_unitOfWork.DatabaseFilters.SoftDelete.Disable())
         {
-            AuthUserTenant? existing =
-                await _unitOfWork.AuthUserTenants.GetByUserIdAndTenantIdWithLocalChangesAsync(
+            AuthUserTenant? existing
+                = await _unitOfWork.AuthUserTenants.GetByUserIdAndTenantIdWithLocalChangesAsync(
                     user.Id,
                     authTenant.Id,
                     cancellationToken);
@@ -302,8 +302,8 @@ internal sealed class AuthUserStore : IAuthUserStore
         AuthTenant authTenant,
         CancellationToken cancellationToken = default)
     {
-        AuthUserTenant? userTenant =
-            await _unitOfWork.AuthUserTenants.GetByUserIdAndTenantIdWithLocalChangesAsync(
+        AuthUserTenant? userTenant
+            = await _unitOfWork.AuthUserTenants.GetByUserIdAndTenantIdWithLocalChangesAsync(
                 user.Id,
                 authTenant.Id,
                 cancellationToken);
@@ -315,7 +315,7 @@ internal sealed class AuthUserStore : IAuthUserStore
 
         userTenant = await _unitOfWork.AuthUserTenants.RemoveAsync(userTenant, cancellationToken);
 
-        return userTenant!;
+        return userTenant;
     }
 
     /// <inheritdoc />
@@ -323,8 +323,8 @@ internal sealed class AuthUserStore : IAuthUserStore
         AuthUserTenant userTenant,
         CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<AuthUserTenantRole> userTenantRoles =
-            await _unitOfWork.AuthUserTenantRoles.GetByUserTenantIdWithLocalChangesAsync(
+        IReadOnlyList<AuthUserTenantRole> userTenantRoles
+            = await _unitOfWork.AuthUserTenantRoles.GetByUserTenantIdWithLocalChangesAsync(
                 userTenant.Id,
                 cancellationToken);
         return await _unitOfWork.AuthRoles.GetByIdsAsync(
@@ -340,8 +340,8 @@ internal sealed class AuthUserStore : IAuthUserStore
     {
         using (_unitOfWork.DatabaseFilters.SoftDelete.Disable())
         {
-            AuthUserTenantRole? existing =
-                await _unitOfWork.AuthUserTenantRoles.GetByUserTenantIdAndRoleIdWithLocalChangesAsync(
+            AuthUserTenantRole? existing
+                = await _unitOfWork.AuthUserTenantRoles.GetByUserTenantIdAndRoleIdWithLocalChangesAsync(
                     userTenant.Id,
                     role.Id,
                     cancellationToken);
@@ -370,8 +370,8 @@ internal sealed class AuthUserStore : IAuthUserStore
         AuthRole role,
         CancellationToken cancellationToken = default)
     {
-        AuthUserTenantRole? userTenantRole =
-            await _unitOfWork.AuthUserTenantRoles.GetByUserTenantIdAndRoleIdWithLocalChangesAsync(
+        AuthUserTenantRole? userTenantRole
+            = await _unitOfWork.AuthUserTenantRoles.GetByUserTenantIdAndRoleIdWithLocalChangesAsync(
                 userTenant.Id,
                 role.Id,
                 cancellationToken);
@@ -390,8 +390,8 @@ internal sealed class AuthUserStore : IAuthUserStore
         AuthRole role,
         CancellationToken cancellationToken = default)
     {
-        AuthUserTenantRole? userTenantRole =
-            await _unitOfWork.AuthUserTenantRoles.GetByUserTenantIdAndRoleIdWithLocalChangesAsync(
+        AuthUserTenantRole? userTenantRole
+            = await _unitOfWork.AuthUserTenantRoles.GetByUserTenantIdAndRoleIdWithLocalChangesAsync(
                 userTenant.Id,
                 role.Id,
                 cancellationToken);
@@ -404,8 +404,8 @@ internal sealed class AuthUserStore : IAuthUserStore
         AuthRole role,
         CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<AuthUserTenantRole> userTenantRoles =
-            await _unitOfWork.AuthUserTenantRoles.GetByRoleIdWithLocalChangesAsync(role.Id, cancellationToken);
+        IReadOnlyList<AuthUserTenantRole> userTenantRoles
+            = await _unitOfWork.AuthUserTenantRoles.GetByRoleIdWithLocalChangesAsync(role.Id, cancellationToken);
         return await _unitOfWork.AuthUserTenants.GetByIdsAsync(
             userTenantRoles.Select(userTenantRole => userTenantRole.AuthUserTenantId),
             cancellationToken: cancellationToken);
@@ -507,8 +507,8 @@ internal sealed class AuthUserStore : IAuthUserStore
         string providerKey,
         CancellationToken cancellationToken)
     {
-        IReadOnlyList<AuthUserLogin> logins =
-            await _unitOfWork.AuthUserLogins.GetByUserIdAsync(user.Id, cancellationToken: cancellationToken);
+        IReadOnlyList<AuthUserLogin> logins
+            = await _unitOfWork.AuthUserLogins.GetByUserIdAsync(user.Id, cancellationToken: cancellationToken);
         AuthUserLogin? entry = logins.SingleOrDefault(l =>
             l.UserId == user.Id &&
             l.LoginProvider.Equals(loginProvider, StringComparison.Ordinal) &&
@@ -523,8 +523,8 @@ internal sealed class AuthUserStore : IAuthUserStore
     /// <inheritdoc />
     public async Task<IList<UserLoginInfo>> GetLoginsAsync(AuthUser user, CancellationToken cancellationToken)
     {
-        IReadOnlyList<AuthUserLogin> logins =
-            await _unitOfWork.AuthUserLogins.GetByUserIdAsync(user.Id, cancellationToken: cancellationToken);
+        IReadOnlyList<AuthUserLogin> logins
+            = await _unitOfWork.AuthUserLogins.GetByUserIdAsync(user.Id, cancellationToken: cancellationToken);
         return logins.Select(l => new UserLoginInfo(l.LoginProvider, l.ProviderKey, l.ProviderDisplayName)).ToList();
     }
 
@@ -534,8 +534,8 @@ internal sealed class AuthUserStore : IAuthUserStore
         string providerKey,
         CancellationToken cancellationToken)
     {
-        IReadOnlyList<AuthUserLogin> logins =
-            await _unitOfWork.AuthUserLogins.GetAllAsync(cancellationToken: cancellationToken);
+        IReadOnlyList<AuthUserLogin> logins
+            = await _unitOfWork.AuthUserLogins.GetAllAsync(cancellationToken: cancellationToken);
         AuthUserLogin? userLogin = logins.SingleOrDefault(l =>
             l.LoginProvider.Equals(loginProvider, StringComparison.Ordinal) &&
             l.ProviderKey.Equals(providerKey, StringComparison.Ordinal));
@@ -778,8 +778,8 @@ internal sealed class AuthUserStore : IAuthUserStore
     /// <inheritdoc />
     public async Task<bool> RedeemCodeAsync(AuthUser user, string code, CancellationToken cancellationToken)
     {
-        string mergedCodes =
-            await GetTokenAsync(user, InternalLoginProvider, RecoveryCodeTokenName, cancellationToken) ?? "";
+        string mergedCodes
+            = await GetTokenAsync(user, InternalLoginProvider, RecoveryCodeTokenName, cancellationToken) ?? "";
         string[] splitCodes = mergedCodes.Split(';');
         if (splitCodes.Contains(code))
         {
@@ -795,8 +795,8 @@ internal sealed class AuthUserStore : IAuthUserStore
     public async Task<int> CountCodesAsync(AuthUser user, CancellationToken cancellationToken)
     {
         string mergedCodes = await GetTokenAsync(user, InternalLoginProvider, RecoveryCodeTokenName, cancellationToken)
-                                 .ConfigureAwait(false) ??
-                             "";
+                .ConfigureAwait(false) ??
+            "";
         if (mergedCodes.Length == 0)
         {
             return 0;

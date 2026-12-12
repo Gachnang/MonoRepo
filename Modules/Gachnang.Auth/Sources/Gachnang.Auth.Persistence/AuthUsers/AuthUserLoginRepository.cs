@@ -1,7 +1,7 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthUsers;
 
@@ -13,9 +13,7 @@ internal sealed class AuthUserLoginRepository : Repository<AuthDbContext, AuthUs
     /// <param name="logger">The logger instance for logging operations.</param>
     public AuthUserLoginRepository(AuthDbContext dbContext, ILogger<AuthUserLoginRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<AuthUserLogin>> GetByUserIdAsync(

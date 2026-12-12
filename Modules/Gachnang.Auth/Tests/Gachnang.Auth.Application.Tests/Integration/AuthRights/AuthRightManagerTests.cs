@@ -1,8 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
-using Gachnang.Auth.Contexts;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthRights;
 
@@ -24,8 +23,8 @@ public class AuthRightManagerTests
     public async Task CreateAuthRight_ShouldCreateNewRight_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
@@ -51,8 +50,8 @@ public class AuthRightManagerTests
     public async Task AddRightToRole_ShouldSaveAndCreatedMappings_SingleRole_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();

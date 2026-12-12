@@ -1,18 +1,15 @@
 using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using IPNetwork = System.Net.IPNetwork;
 
 namespace Gachnang.Core.Api.EndpointGeneration;
 
 /// <summary>
-///     Guards the forwarded-headers registration contract: outside Development the proxies must be declared,
-///     entries accept addresses and CIDR networks, anything else fails startup, and only loopback stays
-///     trusted implicitly.
+///     Guards the forwarded-headers registration contract: outside Development the proxies must be declared, entries
+///     accept addresses and CIDR networks, anything else fails startup, and only loopback stays trusted implicitly.
 /// </summary>
 public sealed class ForwardedHeadersRegistrationTests
 {
@@ -31,9 +28,10 @@ public sealed class ForwardedHeadersRegistrationTests
     public void Invalid_proxy_entry_fails_startup()
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-            ResolveForwardedHeaders(CorsRegistrationTests.CreateRegisteredBuilder(
-                Environments.Production,
-                new Dictionary<string, string?> { ["ProxyOption:KnownProxies:0"] = "not-a-proxy" })));
+            ResolveForwardedHeaders(
+                CorsRegistrationTests.CreateRegisteredBuilder(
+                    Environments.Production,
+                    new(StringComparer.Ordinal) { ["ProxyOption:KnownProxies:0"] = "not-a-proxy" })));
 
         Assert.Contains("not-a-proxy", exception.Message);
     }
@@ -48,10 +46,10 @@ public sealed class ForwardedHeadersRegistrationTests
     [InlineData("010.1.1.1")]
     public void Shorthand_proxy_entry_fails_startup(string shorthand)
     {
-        Assert.Throws<InvalidOperationException>(() =>
-            ResolveForwardedHeaders(CorsRegistrationTests.CreateRegisteredBuilder(
+        Assert.Throws<InvalidOperationException>(() => ResolveForwardedHeaders(
+            CorsRegistrationTests.CreateRegisteredBuilder(
                 Environments.Production,
-                new Dictionary<string, string?> { ["ProxyOption:KnownProxies:0"] = shorthand })));
+                new(StringComparer.Ordinal) { ["ProxyOption:KnownProxies:0"] = shorthand })));
     }
 
     /// <summary>Declared addresses and CIDR networks become the trusted set on top of loopback.</summary>
@@ -61,14 +59,14 @@ public sealed class ForwardedHeadersRegistrationTests
         ForwardedHeadersOptions options = ResolveForwardedHeaders(
             CreateBuilderWithProxies(
                 Environments.Production,
-                new Dictionary<string, string?>
+                new(StringComparer.Ordinal)
                 {
                     ["ProxyOption:KnownProxies:0"] = "10.20.30.40",
-                    ["ProxyOption:KnownProxies:1"] = "192.168.0.0/16"
+                    ["ProxyOption:KnownProxies:1"] = "192.168.0.0/16",
                 }));
 
-        Assert.Contains(new IPNetwork(IPAddress.Parse("10.20.30.40"), 32), options.KnownIPNetworks);
-        Assert.Contains(new IPNetwork(IPAddress.Parse("192.168.0.0"), 16), options.KnownIPNetworks);
+        Assert.Contains(new(IPAddress.Parse("10.20.30.40"), 32), options.KnownIPNetworks);
+        Assert.Contains(new(IPAddress.Parse("192.168.0.0"), 16), options.KnownIPNetworks);
         Assert.Contains(IPAddress.Loopback, options.KnownProxies);
         Assert.Equal(
             ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,

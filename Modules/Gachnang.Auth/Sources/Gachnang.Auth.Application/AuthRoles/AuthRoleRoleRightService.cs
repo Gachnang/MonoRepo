@@ -1,8 +1,9 @@
-using Microsoft.Extensions.Logging;
+using System.Diagnostics.CodeAnalysis;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Core.Identity;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthRoles;
 
@@ -29,6 +30,11 @@ internal sealed class AuthRoleRoleRightService : IAuthRoleRoleRightServicePrivat
     }
 
     /// <inheritdoc />
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "48 lines over the limit of 60; the standard service flow (right check, parent and child validation, role-hierarchy loop detection, inheritance plus materialized-right sync in one UoW) is linear; extracting the two similar validation blocks would hide the flow behind helper calls.")]
     public async Task<Result<AuthRoleRoleRightDto, Problem>> AddAuthRoleRoleRightAsync(
         AuthRoleId parentAuthRoleId,
         AuthRoleId childAuthRoleId,
@@ -91,9 +97,8 @@ internal sealed class AuthRoleRoleRightService : IAuthRoleRoleRightServicePrivat
         // validate that the new relation does not create a loop in the role hierarchy:
         // walking up from the parent must not reach the child (it would become its own ancestor)
         bool wouldCreateLoop = parentAuthRoleId == childAuthRoleId ||
-                               (await _authRoleManager.GetAuthRoleRoleRightsByChildRecursiveAsync(
-                                   parentAuthRoleId,
-                                   cancellationToken)).Any(r => r.ParentRoleId == childAuthRoleId.Value);
+            (await _authRoleManager.GetAuthRoleRoleRightsByChildRecursiveAsync(parentAuthRoleId, cancellationToken))
+            .Any(r => r.ParentRoleId == childAuthRoleId.Value);
 
         if (wouldCreateLoop)
         {
@@ -126,8 +131,8 @@ internal sealed class AuthRoleRoleRightService : IAuthRoleRoleRightServicePrivat
             authRoleRoleRight = addResult.Value;
 
             // sync the materialized right mappings of the child role with its new inheritance
-            Problem? mappingProblem =
-                await _authRightManager.UpdateChangedRightsOnRoleAsync(childAuthRoleId, cancellationToken);
+            Problem? mappingProblem
+                = await _authRightManager.UpdateChangedRightsOnRoleAsync(childAuthRoleId, cancellationToken);
             if (mappingProblem != null)
             {
                 return mappingProblem;
@@ -163,8 +168,10 @@ internal sealed class AuthRoleRoleRightService : IAuthRoleRoleRightServicePrivat
 
         await using (await _unitOfWork.BeginAsync(cancellationToken))
         {
-            Result<AuthRoleRoleRight?, Problem> removeResult =
-                await _authRoleManager.RemoveInheritanceAsync(parentAuthRoleId, childAuthRoleId, cancellationToken);
+            Result<AuthRoleRoleRight?, Problem> removeResult = await _authRoleManager.RemoveInheritanceAsync(
+                parentAuthRoleId,
+                childAuthRoleId,
+                cancellationToken);
 
             if (removeResult.IsFaulted)
             {
@@ -178,8 +185,8 @@ internal sealed class AuthRoleRoleRightService : IAuthRoleRoleRightServicePrivat
             }
 
             // sync the materialized right mappings of the child role with its reduced inheritance
-            Problem? mappingProblem =
-                await _authRightManager.UpdateChangedRightsOnRoleAsync(childAuthRoleId, cancellationToken);
+            Problem? mappingProblem
+                = await _authRightManager.UpdateChangedRightsOnRoleAsync(childAuthRoleId, cancellationToken);
             if (mappingProblem != null)
             {
                 return mappingProblem;
@@ -212,8 +219,8 @@ internal sealed class AuthRoleRoleRightService : IAuthRoleRoleRightServicePrivat
         }
 
         // act
-        Result<AuthRoleRoleRight?, Problem> result =
-            await _authRoleManager.GetInheritanceByParentAndChildAsync(
+        Result<AuthRoleRoleRight?, Problem> result
+            = await _authRoleManager.GetInheritanceByParentAndChildAsync(
                 parentAuthRoleId,
                 childAuthRoleId,
                 cancellationToken);
@@ -261,8 +268,8 @@ internal sealed class AuthRoleRoleRightService : IAuthRoleRoleRightServicePrivat
         }
 
         // act
-        Result<IReadOnlyList<AuthRoleRoleRight>, Problem> relationsResult =
-            await _authRoleManager.GetAuthRoleRoleRightByParentAsync(parentAuthRoleId, cancellationToken);
+        Result<IReadOnlyList<AuthRoleRoleRight>, Problem> relationsResult
+            = await _authRoleManager.GetAuthRoleRoleRightByParentAsync(parentAuthRoleId, cancellationToken);
 
         return relationsResult.IsFaulted
             ? relationsResult.Problem
@@ -307,8 +314,8 @@ internal sealed class AuthRoleRoleRightService : IAuthRoleRoleRightServicePrivat
         }
 
         // act
-        Result<IReadOnlyList<AuthRoleRoleRight>, Problem> relationsResult =
-            await _authRoleManager.GetAuthRoleRoleRightByChildAsync(childAuthRoleId, cancellationToken);
+        Result<IReadOnlyList<AuthRoleRoleRight>, Problem> relationsResult
+            = await _authRoleManager.GetAuthRoleRoleRightByChildAsync(childAuthRoleId, cancellationToken);
 
         return relationsResult.IsFaulted
             ? relationsResult.Problem

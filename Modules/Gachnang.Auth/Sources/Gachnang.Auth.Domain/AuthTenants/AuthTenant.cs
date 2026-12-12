@@ -1,6 +1,6 @@
-using Microsoft.AspNetCore.Identity;
 using Gachnang.Core.Entities;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.AspNetCore.Identity;
 
 namespace Gachnang.Auth.AuthTenants;
 
@@ -9,8 +9,12 @@ namespace Gachnang.Auth.AuthTenants;
 ///     A tenant represents a distinct and isolated environment, usually corresponding to a customer with multiple
 ///     users. It is a group of users who share the same data.
 /// </remarks>
-public sealed class AuthTenant : IAuthTenant, IHasHistory<TenantId>, IHasCreationTimeAndCreator,
-    IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter, IHasConcurrencyToken
+public sealed class AuthTenant : IAuthTenant,
+    IHasHistory<TenantId>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter,
+    IHasConcurrencyToken
 {
     /// <summary>
     ///     Gets or sets the normalized name for this tenant. Used for case-insensitive comparisons and searches. This is

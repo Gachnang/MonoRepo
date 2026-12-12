@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Caching.Hybrid;
 using Gachnang.Core.Caching;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace Gachnang.Core.Extensions;
 

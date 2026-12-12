@@ -1,8 +1,8 @@
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Core.Testcontainers;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthRights;
 
@@ -24,8 +24,8 @@ public class DeletedNameReuseTests
     public async Task CreateAuthRight_DeletedName_IsReusable_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
@@ -50,8 +50,8 @@ public class DeletedNameReuseTests
 
         await using (await uow.BeginAsync())
         {
-            AuthRight recreated =
-                (await rightManager.CreateAuthRightAsync(new() { RightName = "Reusable.Right" })).Value!;
+            AuthRight recreated = (await rightManager.CreateAuthRightAsync(new() { RightName = "Reusable.Right" }))
+                .Value!;
             await uow.CommitAsync();
 
             Assert.NotEqual(right.Id, recreated.Id);
@@ -63,8 +63,8 @@ public class DeletedNameReuseTests
     public async Task CreateAuthRole_DeletedName_IsReusable_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
@@ -102,8 +102,8 @@ public class DeletedNameReuseTests
     public async Task Exists_LivingName_IsStillTaken_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
@@ -127,6 +127,8 @@ public class DeletedNameReuseTests
 
         Assert.True((await rightManager.ExistsAuthRightWithNameAsync("Taken.Right")).Value);
         Assert.True((await roleManager.ExistsAuthRoleWithNameAsync("TakenRole")).Value);
-        Assert.Contains(duplicateRole.Errors, error => error.Code == "DuplicateRoleName");
+        Assert.Contains(
+            duplicateRole.Errors,
+            error => string.Equals(error.Code, "DuplicateRoleName", StringComparison.Ordinal));
     }
 }

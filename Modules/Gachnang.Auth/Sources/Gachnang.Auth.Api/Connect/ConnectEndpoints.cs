@@ -1,15 +1,6 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
-using Microsoft.AspNetCore;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Primitives;
-using OpenIddict.Abstractions;
-using OpenIddict.Server.AspNetCore;
 using Gachnang.Auth.AuthApplications;
 using Gachnang.Auth.AuthAuthorizations;
 using Gachnang.Auth.AuthRoles;
@@ -20,6 +11,16 @@ using Gachnang.Core.Extensions;
 using Gachnang.Core.Filters;
 using Gachnang.Core.Identity;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.AspNetCore;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Primitives;
+using OpenIddict.Abstractions;
+using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 using StatusCodes = Microsoft.AspNetCore.Http.StatusCodes;
 
@@ -104,16 +105,15 @@ internal static class ConnectEndpoints
         CancellationToken cancellationToken = default)
     {
         OpenIddictRequest request = httpContext.GetOpenIddictServerRequest() ??
-                                    throw new InvalidOperationException(
-                                        "The OpenID Connect request cannot be retrieved.");
+            throw new InvalidOperationException("The OpenID Connect request cannot be retrieved.");
 
         cancellationToken.ThrowIfCancellationRequested();
 
         if (request.IsAuthorizationCodeGrantType() || request.IsRefreshTokenGrantType())
         {
             // Retrieve the claims principal stored in the authorization code/refresh token.
-            AuthenticateResult result =
-                await httpContext.AuthenticateAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+            AuthenticateResult result
+                = await httpContext.AuthenticateAsync(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
 
             // Retrieve the user profile corresponding to the authorization code/refresh token.
             string? userId = result.Principal?.GetClaim(GachnangClaimTypes.UserId);
@@ -134,8 +134,8 @@ internal static class ConnectEndpoints
             }
 
             // Ensure the user is still allowed to sign in.
-            SignInManager<AuthUser> signInManager =
-                httpContext.RequestServices.GetRequiredService<SignInManager<AuthUser>>();
+            SignInManager<AuthUser> signInManager
+                = httpContext.RequestServices.GetRequiredService<SignInManager<AuthUser>>();
             if (!await signInManager.CanSignInAsync(user))
             {
                 return Forbid(Errors.AccessDenied, "The user is no longer allowed to sign in.");
@@ -183,21 +183,25 @@ internal static class ConnectEndpoints
             new()
             {
                 RedirectUri = httpContext.Request.PathBase +
-                              httpContext.Request.Path +
-                              QueryString.Create(parameters),
+                    httpContext.Request.Path +
+                    QueryString.Create(parameters),
             },
             [IdentityConstants.ApplicationScheme]);
     }
 
     [ProducesProblem(StatusCodes.Status302Found)]
     [ProducesProblem(StatusCodes.Status403Forbidden)]
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "46 lines over the limit of 60; the OpenIddict authorize endpoint follows the OIDC flow top to bottom (cookie authentication, login challenge on prompt or max_age, user, client application, authorizations, tenant, consent-type switch); splitting it would fragment one request pipeline that reads best as a single linear method.")]
     internal static async Task<IResult> AuthorizeAsync(
         HttpContext httpContext,
         CancellationToken cancellationToken = default)
     {
         OpenIddictRequest request = httpContext.GetOpenIddictServerRequest() ??
-                                    throw new InvalidOperationException(
-                                        "The OpenID Connect request cannot be retrieved.");
+            throw new InvalidOperationException("The OpenID Connect request cannot be retrieved.");
 
         // Try to retrieve the user principal stored in the authentication cookie and redirect
         // the user agent to the login page (or to an external provider) in the following cases:
@@ -215,8 +219,8 @@ internal static class ConnectEndpoints
         if (!result.Succeeded ||
             request.HasPromptValue(PromptValues.Login) ||
             (request.MaxAge != null &&
-             result.Properties?.IssuedUtc != null &&
-             timProvider.GetUtcNow() - result.Properties.IssuedUtc > TimeSpan.FromSeconds(request.MaxAge.Value)))
+                result.Properties?.IssuedUtc != null &&
+                timProvider.GetUtcNow() - result.Properties.IssuedUtc > TimeSpan.FromSeconds(request.MaxAge.Value)))
         {
             return Challenge(httpContext, request);
         }
@@ -227,22 +231,22 @@ internal static class ConnectEndpoints
         if (user == null)
         {
             // user could be null when it got deleted, logout and redirect to the login page
-            SignInManager<AuthUser> signInManager =
-                httpContext.RequestServices.GetRequiredService<SignInManager<AuthUser>>();
+            SignInManager<AuthUser> signInManager
+                = httpContext.RequestServices.GetRequiredService<SignInManager<AuthUser>>();
             await signInManager.SignOutAsync();
             return Challenge(httpContext, request);
         }
 
         // Retrieve the application details from the database.
-        IAuthApplicationManager applicationManager =
-            httpContext.RequestServices.GetRequiredService<IAuthApplicationManager>();
-        AuthApplication application =
-            await applicationManager.FindByClientIdAsync(request.ClientId!, cancellationToken) ??
+        IAuthApplicationManager applicationManager
+            = httpContext.RequestServices.GetRequiredService<IAuthApplicationManager>();
+        AuthApplication application
+            = await applicationManager.FindByClientIdAsync(request.ClientId!, cancellationToken) ??
             throw new UnreachableException("Details concerning the calling client application cannot be found.");
 
         // Retrieve the permanent authorizations associated with the user and the calling client application.
-        IAuthAuthorizationManager authorizationManager =
-            httpContext.RequestServices.GetRequiredService<IAuthAuthorizationManager>();
+        IAuthAuthorizationManager authorizationManager
+            = httpContext.RequestServices.GetRequiredService<IAuthAuthorizationManager>();
         List<AuthAuthorization> authorizations = await authorizationManager
             .FindAsync(
                 user.Id.ToString(),

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Identity;
 
 // ReSharper disable AutoPropertyCanBeMadeGetOnly.Global Reason: Configuration / IOptions
@@ -42,6 +43,11 @@ public sealed class AuthOptions
     }
 
     /// <summary>Defines options for tokens.</summary>
+    [SuppressMessage(
+        "ReSharper",
+        "UnusedAutoPropertyAccessor.Global",
+        Justification
+            = "Bound by Microsoft.Extensions.Configuration (Configure<AuthOptions> in ServiceRegistrationAuthApplication): the configuration binder writes the settable properties by reflection; the getters are consumed by the OpenIddict registration (issuer, lifetimes and certificate paths).")]
     public class TokenOptions
     {
         /// <inheritdoc cref="OpenIddict.Server.OpenIddictServerOptions.Issuer" />

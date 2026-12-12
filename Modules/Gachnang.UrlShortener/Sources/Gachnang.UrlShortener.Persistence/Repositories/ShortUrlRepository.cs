@@ -1,24 +1,23 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using Gachnang.Core.Entities;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Repositories;
 using Gachnang.Core.Types;
 using Gachnang.UrlShortener.Contexts;
 using Gachnang.UrlShortener.ShortUrls;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.UrlShortener.Repositories;
 
 internal sealed class ShortUrlRepository : HistoryRepository<UrlShortenerDbContext, ShortUrl, ShortUrlId>,
     IShortUrlRepository
 {
-    /// <inheritdoc />
+    /// <summary>Initializes a new instance of the <see cref="ShortUrlRepository" /> class.</summary>
+    /// <param name="dbContext">The database context used for data access.</param>
+    /// <param name="logger">The logger instance for logging operations.</param>
     public ShortUrlRepository(UrlShortenerDbContext dbContext, ILogger<ShortUrlRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     /// <inheritdoc />
     public async Task<PagedResult<ShortUrl>> GetPagedListAsync(
@@ -27,8 +26,8 @@ internal sealed class ShortUrlRepository : HistoryRepository<UrlShortenerDbConte
     {
         cancellationToken.ThrowIfCancellationRequested();
         long count = await ApplyFilter(GetQueryable(), request).LongCountAsync(cancellationToken);
-        List<ShortUrl> entries =
-            await ApplyOrder(
+        List<ShortUrl> entries
+            = await ApplyOrder(
                     ApplyFilter(GetQueryable(), request),
                     string.IsNullOrEmpty(request?.SortOrder) ? (OrderString?)null : new OrderString(request.SortOrder))
                 .PageBy(request?.Skip ?? PagedRequest.SkipDefault, request?.Take ?? PagedRequest.TakeDefault)

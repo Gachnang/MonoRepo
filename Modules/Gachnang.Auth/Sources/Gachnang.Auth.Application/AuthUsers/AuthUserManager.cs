@@ -1,11 +1,11 @@
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthTenants;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Gachnang.Auth.AuthUsers;
 
@@ -218,13 +218,15 @@ internal sealed class AuthUserManager : UserManager<AuthUser>, IAuthUserManager
     {
         // the name index is globally unique and not filtered, so any existing user keeps the name taken
         using (_unitOfWork.DatabaseFilters.OwnedByTenant.Disable())
-        using (_unitOfWork.DatabaseFilters.SoftDelete.Disable())
         {
-            AuthUser? user = await _unitOfWork.AuthUsers.GetByUserNameAsync(
-                _lookupNormalizer.NormalizeName(userName),
-                true,
-                cancellationToken);
-            return IsOtherUser(user, excludedUserId);
+            using (_unitOfWork.DatabaseFilters.SoftDelete.Disable())
+            {
+                AuthUser? user = await _unitOfWork.AuthUsers.GetByUserNameAsync(
+                    _lookupNormalizer.NormalizeName(userName),
+                    true,
+                    cancellationToken);
+                return IsOtherUser(user, excludedUserId);
+            }
         }
     }
 
@@ -236,13 +238,15 @@ internal sealed class AuthUserManager : UserManager<AuthUser>, IAuthUserManager
     {
         // the email index is globally unique and not filtered, so any existing user keeps the email taken
         using (_unitOfWork.DatabaseFilters.OwnedByTenant.Disable())
-        using (_unitOfWork.DatabaseFilters.SoftDelete.Disable())
         {
-            AuthUser? user = await _unitOfWork.AuthUsers.GetByEmailAsync(
-                _lookupNormalizer.NormalizeEmail(email),
-                true,
-                cancellationToken);
-            return IsOtherUser(user, excludedUserId);
+            using (_unitOfWork.DatabaseFilters.SoftDelete.Disable())
+            {
+                AuthUser? user = await _unitOfWork.AuthUsers.GetByEmailAsync(
+                    _lookupNormalizer.NormalizeEmail(email),
+                    true,
+                    cancellationToken);
+                return IsOtherUser(user, excludedUserId);
+            }
         }
     }
 
@@ -350,7 +354,7 @@ internal sealed class AuthUserManager : UserManager<AuthUser>, IAuthUserManager
         {
             Code = nameof(UserNotInTenant),
             // TODO: Localize this message
-            Description = "The user is not associated with the specified tenant."
+            Description = "The user is not associated with the specified tenant.",
         };
     }
 
@@ -360,7 +364,7 @@ internal sealed class AuthUserManager : UserManager<AuthUser>, IAuthUserManager
         {
             Code = nameof(UserAlreadyInTenant),
             // TODO: Localize this message
-            Description = "The user is already associated with the specified tenant."
+            Description = "The user is already associated with the specified tenant.",
         };
     }
 

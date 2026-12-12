@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Security.Claims;
+using Gachnang.Core.Identity;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Gachnang.Core.Identity;
 
 namespace Gachnang.Core.Middlewares;
 
@@ -46,8 +46,8 @@ internal sealed class AuthenticationStateMiddleware : IMiddleware
 
                         if (authenticationState.ImpersonatorTenantId.HasValue)
                         {
-                            const string tagImpersonatorTenantId =
-                                $"User.{nameof(authenticationState.ImpersonatorTenantId)}";
+                            const string tagImpersonatorTenantId
+                                = $"User.{nameof(authenticationState.ImpersonatorTenantId)}";
                             Activity.Current?.SetTag(tagImpersonatorTenantId, authenticationState.ImpersonatorTenantId);
                             loggerContext.Add(tagImpersonatorTenantId, authenticationState.ImpersonatorTenantId);
                         }

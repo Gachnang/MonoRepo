@@ -1,6 +1,6 @@
-using OpenIddict.EntityFrameworkCore.Models;
 using Gachnang.Core.Entities;
 using Gachnang.Core.StronglyTypedIds;
+using OpenIddict.EntityFrameworkCore.Models;
 
 namespace Gachnang.Auth.AuthScopes;
 
@@ -9,8 +9,11 @@ namespace Gachnang.Auth.AuthScopes;
 ///     Extends <see cref="OpenIddictEntityFrameworkCoreScope{TKey}" /> with additional properties and interfaces to
 ///     support history tracking, creation, modification, and deletion metadata.
 /// </remarks>
-public sealed class AuthScope : OpenIddictEntityFrameworkCoreScope<Guid>, IHasHistory<Guid>, IHasCreationTimeAndCreator,
-    IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter
+public sealed class AuthScope : OpenIddictEntityFrameworkCoreScope<Guid>,
+    IHasHistory<Guid>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter
 {
     /// <inheritdoc />
     public DateTimeOffset CreationTime { get; set; }

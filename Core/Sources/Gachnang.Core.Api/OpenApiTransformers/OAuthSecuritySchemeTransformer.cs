@@ -1,8 +1,8 @@
+using Gachnang.Core.Identity;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
-using Gachnang.Core.Identity;
 
 namespace Gachnang.Core.OpenApiTransformers;
 

@@ -8,7 +8,8 @@ using Microsoft.CodeAnalysis.Testing;
 namespace Gachnang.Core;
 
 internal sealed class CSharpAnalyzerTestLangVersion12<TAnalyzer, TVerifier> : CSharpAnalyzerTest<TAnalyzer, TVerifier>
-    where TAnalyzer : DiagnosticAnalyzer, new() where TVerifier : IVerifier, new()
+    where TAnalyzer : DiagnosticAnalyzer, new()
+    where TVerifier : IVerifier, new()
 {
     public CSharpAnalyzerTestLangVersion12()
     {

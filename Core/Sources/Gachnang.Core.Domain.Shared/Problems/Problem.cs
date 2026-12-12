@@ -51,8 +51,8 @@ public class Problem : IProblem
     ///     </para>
     /// </summary>
     [JsonExtensionData]
-    public IDictionary<string, object?> Extensions { get; set; } =
-        new Dictionary<string, object?>(StringComparer.Ordinal);
+    public IDictionary<string, object?> Extensions { get; set; }
+        = new Dictionary<string, object?>(StringComparer.Ordinal);
 
     /// <inheritdoc />
     public override string ToString()
@@ -62,6 +62,6 @@ public class Problem : IProblem
             return nameof(Problem);
         }
 
-        return Detail == null ? Title! : $"{Title}: {Detail}";
+        return Detail == null ? Title : $"{Title}: {Detail}";
     }
 }

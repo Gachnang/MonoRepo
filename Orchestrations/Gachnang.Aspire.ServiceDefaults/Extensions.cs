@@ -30,7 +30,9 @@ public static class Extensions
     ///     service configurations.
     /// </param>
     /// <param name="configureResilience">
-    ///     <see langword="true" /> to add the standard resilience handler to the default <see cref="HttpClient" /> configuration. A host that gives every named client its own handler sets it to <see langword="false" />, or the two stack.
+    ///     <see langword="true" /> to add the standard resilience handler to the default
+    ///     <see cref="HttpClient" /> configuration. A host that gives every named client its own handler sets it to
+    ///     <see langword="false" />, or the two stack.
     /// </param>
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder, bool configureResilience = true)
         where TBuilder : IHostApplicationBuilder

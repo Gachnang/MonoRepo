@@ -1,6 +1,4 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthTenants;
 using Gachnang.Auth.AuthUsers;
@@ -11,6 +9,8 @@ using Gachnang.Core.Problems;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Testcontainers;
 using Gachnang.Core.Types;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthUsers;
 
@@ -38,8 +38,8 @@ public class AuthUserServiceTests
     public async Task ResetPasswordAsync_ByEmail_ConsumesGeneratedToken_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -54,7 +54,7 @@ public class AuthUserServiceTests
 
         // Act
         Result<bool, Problem> reset = await service.ResetPasswordAsync(
-            new AuthUserPasswordResetDto { Email = user.Email!, Token = token, NewPassword = "OtherPassword!23" });
+            new() { Email = user.Email!, Token = token, NewPassword = "OtherPassword!23" });
 
         // Assert
         Assert.True(reset.IsSuccess);
@@ -64,14 +64,14 @@ public class AuthUserServiceTests
 
         // Act + Assert: an invalid token and an unknown email fail the same way, so the flow cannot enumerate users.
         Result<bool, Problem> invalid = await service.ResetPasswordAsync(
-            new AuthUserPasswordResetDto { Email = user.Email!, Token = "invalid", NewPassword = Password });
+            new() { Email = user.Email!, Token = "invalid", NewPassword = Password });
         Assert.True(invalid.IsFaulted);
 
         Result<bool, Problem> unknown = await service.ResetPasswordAsync(
-            new AuthUserPasswordResetDto { Email = "unknown@example.com", Token = "invalid", NewPassword = Password });
+            new() { Email = "unknown@example.com", Token = "invalid", NewPassword = Password });
         Assert.True(unknown.IsFaulted);
-        Assert.Equal(invalid.Problem!.Title, unknown.Problem!.Title);
-        Assert.Equal(invalid.Problem!.Detail, unknown.Problem!.Detail);
+        Assert.Equal(invalid.Problem.Title, unknown.Problem.Title);
+        Assert.Equal(invalid.Problem.Detail, unknown.Problem.Detail);
     }
 
     /// <summary>
@@ -82,8 +82,8 @@ public class AuthUserServiceTests
     public async Task ConfirmEmailAsync_WithValidToken_ConfirmsEmail_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -107,7 +107,7 @@ public class AuthUserServiceTests
 
         // Assert
         Assert.True(confirmed.IsSuccess, Message(confirmed));
-        Assert.True(confirmed.Value!.EmailConfirmed);
+        Assert.True(confirmed.Value.EmailConfirmed);
     }
 
     /// <summary>
@@ -118,8 +118,8 @@ public class AuthUserServiceTests
     public async Task Lockout_SetEnabledAndReset_ClearsLockoutAndFailedAccessCount_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -133,7 +133,7 @@ public class AuthUserServiceTests
         // Act + Assert: enabling the lockout.
         Result<AuthUserDto, Problem> enabled = await service.SetLockoutEnabledAsync(userId, true);
         Assert.True(enabled.IsSuccess, Message(enabled));
-        Assert.True(enabled.Value!.LockoutEnabled);
+        Assert.True(enabled.Value.LockoutEnabled);
 
         AuthUser tracked = (await userManager.GetAuthUserByIdAsync(userId))!;
         await using (await uow.BeginAsync())
@@ -154,7 +154,7 @@ public class AuthUserServiceTests
 
         // Assert
         Assert.True(reset.IsSuccess, Message(reset));
-        Assert.Null(reset.Value!.LockoutEnd);
+        Assert.Null(reset.Value.LockoutEnd);
         AuthUser reloaded = (await userManager.GetAuthUserByIdAsync(userId))!;
         Assert.False(await userManager.IsLockedOutAsync(reloaded));
         Assert.Equal(0, await userManager.GetAccessFailedCountAsync(reloaded));
@@ -168,8 +168,8 @@ public class AuthUserServiceTests
     public async Task ResetPassword_WhileLockedOut_ClearsLockoutAndCount_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -198,7 +198,7 @@ public class AuthUserServiceTests
 
         // Act
         Result<bool, Problem> reset = await service.ResetPasswordAsync(
-            new AuthUserPasswordResetDto { Email = user.Email!, Token = token, NewPassword = "OtherPassword!23" });
+            new() { Email = user.Email!, Token = token, NewPassword = "OtherPassword!23" });
 
         // Assert
         Assert.True(reset.IsSuccess, Message(reset));
@@ -216,8 +216,8 @@ public class AuthUserServiceTests
     public async Task CreateAuthUser_WithoutActiveTenantFails_WithTenantTheUserIsVisible_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -225,26 +225,26 @@ public class AuthUserServiceTests
         (AuthUser admin, AuthTenant tenant) = await SeedUserInTenantAsync(scope.ServiceProvider);
 
         // Act + Assert: without an authenticated subject there is no active tenant and the user would stay invisible.
-        Result<AuthUserDto, Problem> withoutTenant =
-            await service.CreateAuthUserAsync(new() { UserName = "created", Email = "created@example.com" });
+        Result<AuthUserDto, Problem> withoutTenant
+            = await service.CreateAuthUserAsync(new() { UserName = "created", Email = "created@example.com" });
         Assert.True(withoutTenant.IsFaulted);
 
         Authenticate(scope.ServiceProvider, admin, tenant);
 
         // Act
-        Result<AuthUserDto, Problem> created =
-            await service.CreateAuthUserAsync(new() { UserName = "created", Email = "created@example.com" });
+        Result<AuthUserDto, Problem> created
+            = await service.CreateAuthUserAsync(new() { UserName = "created", Email = "created@example.com" });
 
         // Assert: the new user is immediately visible through the tenant filtered read and lists the tenant.
         Assert.True(created.IsSuccess, Message(created));
-        UserId newUserId = created.Value!.Id;
+        UserId newUserId = created.Value.Id;
 
         Result<AuthUserDto, Problem> read = await service.GetAuthUserByIdAsync(newUserId);
         Assert.True(read.IsSuccess, Message(read));
 
         Result<IReadOnlyList<AuthTenantDto>, Problem> tenants = await service.GetAuthUserTenantsAsync(newUserId);
         Assert.True(tenants.IsSuccess, Message(tenants));
-        Assert.Single(tenants.Value!, t => string.Equals(t.TenantName, nameof(tenant), StringComparison.Ordinal));
+        Assert.Single(tenants.Value, t => string.Equals(t.TenantName, nameof(tenant), StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -255,8 +255,8 @@ public class AuthUserServiceTests
     public async Task AddAuthUserToRole_ReflectsRoleIds_RemoveEmpties_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -282,7 +282,7 @@ public class AuthUserServiceTests
 
         // Assert: the response already carries the fresh assignment.
         Assert.True(added.IsSuccess, Message(added));
-        AuthRoleId addedRoleId = Assert.Single(added.Value!.RoleIds);
+        AuthRoleId addedRoleId = Assert.Single(added.Value.RoleIds);
         Assert.Equal(role.Id, addedRoleId.Value);
 
         // Act
@@ -290,7 +290,7 @@ public class AuthUserServiceTests
 
         // Assert: the response no longer carries the removed assignment.
         Assert.True(removed.IsSuccess, Message(removed));
-        Assert.Empty(removed.Value!.RoleIds);
+        Assert.Empty(removed.Value.RoleIds);
     }
 
     /// <summary>
@@ -301,8 +301,8 @@ public class AuthUserServiceTests
     public async Task TwoFactor_VerifiesTokenForProviderAndEnables_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -315,7 +315,7 @@ public class AuthUserServiceTests
         // Act + Assert: without a confirmed email no provider is valid.
         Result<IReadOnlyList<string>, Problem> before = await service.GetValidTwoFactorProvidersAsync(userId);
         Assert.True(before.IsSuccess, Message(before));
-        Assert.Empty(before.Value!);
+        Assert.Empty(before.Value);
 
         string confirmToken = await userManager.GenerateEmailConfirmationTokenAsync(
             (await userManager.GetAuthUserByIdAsync(userId))!);
@@ -327,18 +327,18 @@ public class AuthUserServiceTests
 
         // Assert
         Assert.True(providers.IsSuccess, Message(providers));
-        Assert.Contains(provider, providers.Value!, StringComparer.Ordinal);
+        Assert.Contains(provider, providers.Value, StringComparer.Ordinal);
 
         AuthUser tracked = (await userManager.GetAuthUserByIdAsync(userId))!;
         string token = await userManager.GenerateTwoFactorTokenAsync(tracked, provider);
 
         Result<bool, Problem> valid = await service.VerifyOwnTwoFactorTokenAsync(
-            new AuthUserTwoFactorVerificationDto { Provider = provider, Token = token });
+            new() { Provider = provider, Token = token });
         Assert.True(valid.IsSuccess, Message(valid));
         Assert.True(valid.Value);
 
         Result<bool, Problem> invalid = await service.VerifyOwnTwoFactorTokenAsync(
-            new AuthUserTwoFactorVerificationDto { Provider = provider, Token = "invalid" });
+            new() { Provider = provider, Token = "invalid" });
         Assert.True(invalid.IsSuccess);
         Assert.False(invalid.Value);
 
@@ -357,8 +357,8 @@ public class AuthUserServiceTests
     public async Task Tenant_MembershipAndScopedRole_AreExposedForCurrentUser_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -387,21 +387,21 @@ public class AuthUserServiceTests
         // Act + Assert: the tenant of the user is listed.
         Result<IReadOnlyList<AuthTenantDto>, Problem> tenants = await service.GetAuthUserTenantsAsync(userId);
         Assert.True(tenants.IsSuccess, Message(tenants));
-        Assert.Single(tenants.Value!);
-        Assert.Equal(first.TenantName, tenants.Value![0].TenantName);
+        Assert.Single(tenants.Value);
+        Assert.Equal(first.TenantName, tenants.Value[0].TenantName);
 
         // Act + Assert: the tenant scoped role is only visible while it is assigned.
-        Result<AuthUserDto, Problem> roleAdded =
-            await service.AddAuthRoleToAuthUserInTenantAsync(userId, first.Id, new(role.Id));
+        Result<AuthUserDto, Problem> roleAdded
+            = await service.AddAuthRoleToAuthUserInTenantAsync(userId, first.Id, new(role.Id));
         Assert.True(roleAdded.IsSuccess, Message(roleAdded));
 
         Result<IReadOnlyList<AuthRoleDto>, Problem> roles = await service.GetCurrentUserRolesAsync();
         Assert.True(roles.IsSuccess, Message(roles));
-        Assert.Single(roles.Value!);
-        Assert.Equal(role.Name, roles.Value![0].Name);
+        Assert.Single(roles.Value);
+        Assert.Equal(role.Name, roles.Value[0].Name);
 
-        Result<AuthUserDto, Problem> roleRemoved =
-            await service.RemoveAuthRoleFromAuthUserInTenantAsync(userId, first.Id, new(role.Id));
+        Result<AuthUserDto, Problem> roleRemoved
+            = await service.RemoveAuthRoleFromAuthUserInTenantAsync(userId, first.Id, new(role.Id));
         Assert.True(roleRemoved.IsSuccess, Message(roleRemoved));
         Assert.Empty((await service.GetCurrentUserRolesAsync()).Value!);
 
@@ -412,8 +412,8 @@ public class AuthUserServiceTests
         authenticationState.Change(new(AbstractGlobalSetup.CreateClaimsPrincipal(userId, second.Id)));
         Result<IReadOnlyList<AuthTenantDto>, Problem> both = await service.GetAuthUserTenantsAsync(userId);
         Assert.True(both.IsSuccess, Message(both));
-        Assert.Equal(2, both.Value!.Count);
-        Assert.Contains(both.Value!, t => string.Equals(t.TenantName, nameof(second), StringComparison.Ordinal));
+        Assert.Equal(2, both.Value.Count);
+        Assert.Contains(both.Value, t => string.Equals(t.TenantName, nameof(second), StringComparison.Ordinal));
 
         // Act + Assert: removing the membership leaves the user without a visible tenant.
         Result<AuthUserDto, Problem> removed = await service.RemoveAuthUserFromTenantAsync(userId, second.Id);
@@ -430,8 +430,8 @@ public class AuthUserServiceTests
     public async Task SetUserClaim_AddsAndReplacesByType_RemoveUserClaimRemoves_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -475,8 +475,8 @@ public class AuthUserServiceTests
     public async Task GetCurrentUser_WithoutSubject_Unauthorized_AndChangeOwnPasswordRequiresCurrent_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePublic service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePublic>();
@@ -493,19 +493,19 @@ public class AuthUserServiceTests
         // Act + Assert: the current user is resolved from the subject.
         Result<AuthUserDto, Problem> current = await service.GetCurrentUserAsync();
         Assert.True(current.IsSuccess, Message(current));
-        Assert.Equal(userId, current.Value!.Id);
+        Assert.Equal(userId, current.Value.Id);
 
         Result<IReadOnlyList<AuthRoleDto>, Problem> roles = await service.GetCurrentUserRolesAsync();
         Assert.True(roles.IsSuccess, Message(roles));
-        Assert.Empty(roles.Value!);
+        Assert.Empty(roles.Value);
 
         // Act + Assert: the wrong current password is a problem, the right one changes it.
         Result<bool, Problem> wrong = await service.ChangeOwnPasswordAsync(
-            new AuthUserPasswordChangeDto { CurrentPassword = "WrongPassword!23", NewPassword = "OtherPassword!23" });
+            new() { CurrentPassword = "WrongPassword!23", NewPassword = "OtherPassword!23" });
         Assert.True(wrong.IsFaulted);
 
         Result<bool, Problem> changed = await service.ChangeOwnPasswordAsync(
-            new AuthUserPasswordChangeDto { CurrentPassword = Password, NewPassword = "OtherPassword!23" });
+            new() { CurrentPassword = Password, NewPassword = "OtherPassword!23" });
         Assert.True(changed.IsSuccess, Message(changed));
         AuthUser reloaded = (await userManager.GetAuthUserByIdAsync(userId))!;
         Assert.True(await userManager.CheckPasswordAsync(reloaded, "OtherPassword!23"));
@@ -541,14 +541,14 @@ public class AuthUserServiceTests
     public async Task TokenFlows_FindUserThatTheTenantFilterWouldHide_Async()
     {
         // Arrange: a user without any tenant membership and an anonymous caller.
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
 
-        (AuthUser user, string confirmToken, string resetToken) =
-            await SeedTenantlessUserWithTokensAsync(scope.ServiceProvider);
+        (AuthUser user, string confirmToken, string resetToken)
+            = await SeedTenantlessUserWithTokensAsync(scope.ServiceProvider);
         UserId userId = new(user.Id);
 
         // Act + Assert: the tenant filtered read does not see the user.
@@ -557,11 +557,11 @@ public class AuthUserServiceTests
         // Act + Assert: the email confirmation token still finds its owner and confirms it.
         Result<AuthUserDto, Problem> confirmed = await service.ConfirmEmailAsync(userId, confirmToken);
         Assert.True(confirmed.IsSuccess, Message(confirmed));
-        Assert.True(confirmed.Value!.EmailConfirmed);
+        Assert.True(confirmed.Value.EmailConfirmed);
 
         // Act + Assert: so does the password reset token.
         Result<bool, Problem> reset = await service.ResetPasswordAsync(
-            new AuthUserPasswordResetDto { Email = user.Email!, Token = resetToken, NewPassword = "OtherPassword!23" });
+            new() { Email = user.Email!, Token = resetToken, NewPassword = "OtherPassword!23" });
         Assert.True(reset.IsSuccess, Message(reset));
     }
 
@@ -586,13 +586,13 @@ public class AuthUserServiceTests
         // Act + Assert: no right shortens the flow, only the missing mail delivery does; the tenant filter must not hide the user.
         Result<bool, Problem> reset = await service.SendPasswordResetTokenAsync(userId);
         Assert.True(reset.IsFaulted);
-        Assert.Equal("Could not send the password reset token", reset.Problem!.Title);
+        Assert.Equal("Could not send the password reset token", reset.Problem.Title);
         Assert.Equal("The mail delivery is not implemented yet.", reset.Problem.Detail);
 
         // Act + Assert: the same for the email confirmation token.
         Result<bool, Problem> confirm = await service.SendEmailConfirmationTokenAsync(userId);
         Assert.True(confirm.IsFaulted);
-        Assert.Equal("Could not send the email confirmation token", confirm.Problem!.Title);
+        Assert.Equal("Could not send the email confirmation token", confirm.Problem.Title);
         Assert.Equal("The mail delivery is not implemented yet.", confirm.Problem.Detail);
     }
 
@@ -604,8 +604,8 @@ public class AuthUserServiceTests
     public async Task UpdateAuthUser_ChangesUserNameAndLockout_ButNeverEmail_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -625,7 +625,7 @@ public class AuthUserServiceTests
                 PhoneNumber = "+41 79 000 00 00",
                 PhoneNumberConfirmed = true,
                 LockoutEnabled = true,
-                ConcurrencyToken = tracked.ConcurrencyToken
+                ConcurrencyToken = tracked.ConcurrencyToken,
             });
 
         // Assert
@@ -646,8 +646,8 @@ public class AuthUserServiceTests
     public async Task ExistsAuthUser_InvisibleUser_StillReportsTaken_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -665,7 +665,7 @@ public class AuthUserServiceTests
             UserName = ghostName,
             NormalizedUserName = ghostName.ToUpperInvariant(),
             Email = ghostEmail,
-            NormalizedEmail = userManager.NormalizeEmail(ghostEmail)!
+            NormalizedEmail = userManager.NormalizeEmail(ghostEmail)!,
         };
 
         await using (await uow.BeginAsync())
@@ -734,8 +734,8 @@ public class AuthUserServiceTests
         Assert.True(added.IsFaulted, "Expected adding the user to a foreign tenant to be denied.");
         Result<IReadOnlyList<AuthTenantDto>, Problem> tenants = await service.GetAuthUserTenantsAsync(userId);
         Assert.True(tenants.IsSuccess, Message(tenants));
-        Assert.Single(tenants.Value!);
-        Assert.Equal(own.TenantName, tenants.Value![0].TenantName);
+        Assert.Single(tenants.Value);
+        Assert.Equal(own.TenantName, tenants.Value[0].TenantName);
     }
 
     /// <summary>Creates a tenant and a user that is member of it and authenticates as the user.</summary>
@@ -763,7 +763,7 @@ public class AuthUserServiceTests
                 UserName = nameof(user),
                 NormalizedUserName = nameof(user).ToUpperInvariant(),
                 Email = email,
-                NormalizedEmail = userManager.NormalizeEmail(email)!
+                NormalizedEmail = userManager.NormalizeEmail(email)!,
             };
 
             IdentityResult created = await userManager.CreateAsync(user, Password);
@@ -798,7 +798,7 @@ public class AuthUserServiceTests
                 Id = Guid.NewGuid(),
                 UserName = Guid.NewGuid().ToString("N"),
                 Email = email,
-                NormalizedEmail = userManager.NormalizeEmail(email)!
+                NormalizedEmail = userManager.NormalizeEmail(email)!,
             };
 
             IdentityResult created = await userManager.CreateAsync(user, Password);
@@ -808,7 +808,7 @@ public class AuthUserServiceTests
         }
 
         return (user, await userManager.GenerateEmailConfirmationTokenAsync(user),
-            await userManager.GeneratePasswordResetTokenAsync(user));
+                await userManager.GeneratePasswordResetTokenAsync(user));
     }
 
     /// <summary>Tests that the paged user read carries each users own roles, also when it loads them in one batch.</summary>
@@ -816,8 +816,8 @@ public class AuthUserServiceTests
     public async Task GetAuthUserWithRoles_Paged_ReturnsEachUsersOwnRoles_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -829,10 +829,10 @@ public class AuthUserServiceTests
         Authenticate(scope.ServiceProvider, user, tenant);
 
         // Act + Assert: a user without any role is read with an empty one.
-        Result<PagedResult<AuthUserWithRolesDto>, Problem> beforeAssignment =
-            await service.GetAuthUserWithRolesAsync(new());
+        Result<PagedResult<AuthUserWithRolesDto>, Problem> beforeAssignment
+            = await service.GetAuthUserWithRolesAsync(new());
         Assert.True(beforeAssignment.IsSuccess, Message(beforeAssignment));
-        Assert.Empty(Assert.Single(beforeAssignment.Value!.Data).RoleIds);
+        Assert.Empty(Assert.Single(beforeAssignment.Value.Data).RoleIds);
 
         AuthRole role;
         await using (await uow.BeginAsync())
@@ -855,7 +855,7 @@ public class AuthUserServiceTests
 
         // Assert
         Assert.True(page.IsSuccess, Message(page));
-        AuthUserWithRolesDto dto = Assert.Single(page.Value!.Data);
+        AuthUserWithRolesDto dto = Assert.Single(page.Value.Data);
         Assert.Equal(user.Id, dto.Id.Value);
         Assert.Equal(role.Id, Assert.Single(dto.RoleIds).Value);
 
@@ -866,12 +866,12 @@ public class AuthUserServiceTests
             await uow.CommitAsync();
         }
 
-        Result<PagedResult<AuthUserWithRolesDto>, Problem> afterRoleDeleted =
-            await service.GetAuthUserWithRolesAsync(new());
+        Result<PagedResult<AuthUserWithRolesDto>, Problem> afterRoleDeleted
+            = await service.GetAuthUserWithRolesAsync(new());
 
         // Assert
         Assert.True(afterRoleDeleted.IsSuccess, Message(afterRoleDeleted));
-        AuthUserWithRolesDto deletedRoleDto = Assert.Single(afterRoleDeleted.Value!.Data);
+        AuthUserWithRolesDto deletedRoleDto = Assert.Single(afterRoleDeleted.Value.Data);
         Assert.Equal(user.Id, deletedRoleDto.Id.Value);
         Assert.Empty(deletedRoleDto.RoleIds);
     }
@@ -911,8 +911,8 @@ public class AuthUserServiceTests
     public async Task SetOwnTwoFactorEnabled_DisableWithoutPassword_ReturnsValidationProblem_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -924,18 +924,18 @@ public class AuthUserServiceTests
         Assert.True(enabled.IsSuccess, Message(enabled));
 
         // Act + Assert: dropping it without the password, or with a wrong one, is refused.
-        Result<AuthUserDto, Problem> withoutPassword =
-            await service.SetOwnTwoFactorEnabledAsync(new() { Enabled = false, });
+        Result<AuthUserDto, Problem> withoutPassword
+            = await service.SetOwnTwoFactorEnabledAsync(new() { Enabled = false });
         Assert.Equal(400, withoutPassword.Problem!.Status);
 
-        Result<AuthUserDto, Problem> wrongPassword =
-            await service.SetOwnTwoFactorEnabledAsync(
-                new() { Enabled = false, CurrentPassword = "NotThePassword!23", });
+        Result<AuthUserDto, Problem> wrongPassword
+            = await service.SetOwnTwoFactorEnabledAsync(
+                new() { Enabled = false, CurrentPassword = "NotThePassword!23" });
         Assert.Equal(400, wrongPassword.Problem!.Status);
 
         // Act: the real password disarms it.
-        Result<AuthUserDto, Problem> disabled =
-            await service.SetOwnTwoFactorEnabledAsync(new() { Enabled = false, CurrentPassword = Password, });
+        Result<AuthUserDto, Problem> disabled
+            = await service.SetOwnTwoFactorEnabledAsync(new() { Enabled = false, CurrentPassword = Password });
 
         // Assert
         Assert.True(disabled.IsSuccess, Message(disabled));
@@ -968,8 +968,8 @@ public class AuthUserServiceTests
     public async Task AnonymousTokenFlows_UnknownUserId_IsIndistinguishableFromAKnownOne_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -988,7 +988,8 @@ public class AuthUserServiceTests
         Result<AuthUserDto, Problem> unknownId = await service.ConfirmEmailAsync(unknownUserId, "invalid");
 
         Assert.True(invalidToken.IsFaulted);
-        Assert.Equal(invalidToken.Problem!.Title, unknownId.Problem!.Title);
+        Assert.True(unknownId.IsFaulted);
+        Assert.Equal(invalidToken.Problem.Title, unknownId.Problem.Title);
         Assert.Equal(invalidToken.Problem.Detail, unknownId.Problem.Detail);
     }
 
@@ -1000,7 +1001,7 @@ public class AuthUserServiceTests
             string rightName,
             CancellationToken cancellationToken = default)
         {
-            return new(rightName != deniedRight);
+            return new(!string.Equals(rightName, deniedRight, StringComparison.Ordinal));
         }
 
         /// <inheritdoc />
@@ -1013,7 +1014,10 @@ public class AuthUserServiceTests
         /// <inheritdoc />
         public ValueTask<Problem?> ValidateRightAsync(string rightName, CancellationToken cancellationToken = default)
         {
-            return new(rightName == deniedRight ? new ForbiddenProblem(rightName) : null);
+            return new(
+                string.Equals(rightName, deniedRight, StringComparison.Ordinal)
+                    ? new ForbiddenProblem(rightName)
+                    : null);
         }
     }
 

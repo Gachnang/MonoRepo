@@ -1,7 +1,7 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Gachnang.Core.Common;
 using Gachnang.Core.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Gachnang.Core.Contexts;
 
@@ -30,8 +30,9 @@ public interface IHasHistoryMetadataEntry
     /// <summary>
     ///     Creates a history entry for a given entity based on its current state and activity information.
     ///     <para>
-    ///         The trigger <see cref="GachnangDbContext{TDatabaseFilters, TDatabaseTriggers}.ApplyDatabaseTriggersBeforeSave()" />
-    ///         must be called before saving changes to the database.
+    ///         The trigger
+    ///         <see cref="GachnangDbContext{TDatabaseFilters, TDatabaseTriggers}.ApplyDatabaseTriggersBeforeSave()" /> must be
+    ///         called before saving changes to the database.
     ///     </para>
     /// </summary>
     /// <param name="entityEntry">Represents the entity for which a history entry is being created.</param>

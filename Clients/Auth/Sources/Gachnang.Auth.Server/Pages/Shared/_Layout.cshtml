@@ -5,14 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>@ViewData["Title"] - Gachnang.Auth.Server</title>
     <script type="importmap"></script>
-    <link rel="stylesheet" href="~/dist/main.min.css" asp-append-version="true"/>
 </head>
 <body>
 <main role="main">
     @RenderBody()
 </main>
 
-<script src="~/dist/main.min.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", false)
 </body>
 </html>

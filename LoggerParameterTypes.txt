@@ -13,6 +13,32 @@
 # Common types
 CultureCode;System.String
 ValidationErrors;System.String
+ApiDescriptionRelativePath;System.String
+ApiAudience;System.String
+ApiVersion;System.String
+EndpointGroupName;System.String
+EndpointHttpMethod;System.String
+EndpointRelativePath;System.String
+ClaimType;System.String
+PendingMigrationCount;System.Int32
+PendingMigrations;System.String
+
+# Gachnang.Gateway.Server
+Cluster;System.String
+Destination;System.String
+Owner;System.String
+Pattern;System.String
+Path;System.String
+Paths;System.String
+PathCount;System.Int32
+RouteCount;System.Int32
+Wait;System.TimeSpan
+
+# Gachnang.Auth
+AuthTenantId;System.Guid
+AuthUserId;System.Guid
+ParentAuthRoleId;System.Guid
+ChildAuthRoleId;System.Guid
 
 # Gachnang.Core.Common
 ContextSwitchName;System.String

@@ -12,7 +12,7 @@ internal class Program
             .Run(
                 args
 #if DEBUG
-                ,
+               ,
                 new DebugInProcessConfig()
 #endif
             );

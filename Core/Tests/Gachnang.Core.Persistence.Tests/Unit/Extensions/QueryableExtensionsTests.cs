@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Gachnang.Core.Extensions;
 
 namespace Gachnang.Core.Unit.Extensions;
@@ -85,7 +86,7 @@ public class QueryableExtensionsTests
         List<TestEntity> result = _queryableTestEntity.OrderBy("Name").ToList();
 
         // Assert
-        Assert.Equal(["A", "B", "B", "C", "C"], result.Select(x => x.Name));
+        Assert.Equal(["A", "B", "B", "C", "C"], result.Select(x => x.Name), StringComparer.Ordinal);
     }
 
     /// <summary>Tests the OrderBy method with multiple properties.</summary>
@@ -107,7 +108,7 @@ public class QueryableExtensionsTests
         List<TestEntity> result = _queryableTestEntity.OrderBy("Name", true).ToList();
 
         // Assert
-        Assert.Equal(["C", "C", "B", "B", "A"], result.Select(x => x.Name));
+        Assert.Equal(["C", "C", "B", "B", "A"], result.Select(x => x.Name), StringComparer.Ordinal);
     }
 
     /// <summary>Tests the OrderBy method with an empty ordering string.</summary>
@@ -140,7 +141,7 @@ public class QueryableExtensionsTests
         List<TestEntity> result = _queryableTestEntity.OrderBy("NonExistentProperty, Name").ToList();
 
         // Assert
-        Assert.Equal(["A", "B", "B", "C", "C"], result.Select(x => x.Name));
+        Assert.Equal(["A", "B", "B", "C", "C"], result.Select(x => x.Name), StringComparer.Ordinal);
     }
 
     /// <summary>Tests the OrderBy method with multiple commas without property names.</summary>
@@ -151,18 +152,23 @@ public class QueryableExtensionsTests
         List<TestEntity> result = _queryableTestEntity.OrderBy(",,Name,,").ToList();
 
         // Assert
-        Assert.Equal(["A", "B", "B", "C", "C"], result.Select(x => x.Name));
+        Assert.Equal(["A", "B", "B", "C", "C"], result.Select(x => x.Name), StringComparer.Ordinal);
     }
 
     /// <summary>Tests the OrderBy method with an already ordered expression.</summary>
     [Fact(DisplayName = "OrderBy_ShouldHandleAlreadyOrderedExpression")]
+    [SuppressMessage(
+        "ReSharper",
+        "S3169",
+        Justification
+            = "The string-based OrderBy extension under test chains as ThenBy when the query is already ordered; that chaining is the behaviour under test, so the calls cannot be rewritten with ThenBy.")]
     public void OrderBy_ShouldHandleAlreadyOrderedExpression()
     {
         // Act
         List<TestEntity> result = _queryableTestEntity.OrderBy(x => x.Name).OrderBy("Id").ToList();
 
         // Assert
-        Assert.Equal(["A", "B", "B", "C", "C"], result.Select(x => x.Name));
+        Assert.Equal(["A", "B", "B", "C", "C"], result.Select(x => x.Name), StringComparer.Ordinal);
         Assert.Equal([1, 2, 4, 3, 5], result.Select(x => x.Id));
     }
 
@@ -174,7 +180,7 @@ public class QueryableExtensionsTests
         List<TestEntity> result = _queryableTestEntity.OrderBy("Name irrelevant, Id asc").ToList();
 
         // Assert
-        Assert.Equal(["A", "B", "B", "C", "C"], result.Select(x => x.Name));
+        Assert.Equal(["A", "B", "B", "C", "C"], result.Select(x => x.Name), StringComparer.Ordinal);
         Assert.Equal([1, 2, 4, 3, 5], result.Select(x => x.Id));
     }
 

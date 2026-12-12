@@ -17,7 +17,7 @@ public sealed class AuthRouteTableTests
         typeof(IAuthRoleRightServicePrivate),
         typeof(IAuthRoleRoleRightServicePrivate),
         typeof(IAuthUserServicePrivate),
-        typeof(IAuthTenantServicePrivate)
+        typeof(IAuthTenantServicePrivate),
     ];
 
     /// <summary>Every route template is declared by exactly one contract, so it is registered exactly once.</summary>
@@ -28,7 +28,7 @@ public sealed class AuthRouteTableTests
             .GroupBy(route => (route.Verb, route.Template))
             .Where(group => group.Count() > 1)
             .Select(group => $"{group.Key.Verb} {group.Key.Template} declared by " +
-                             string.Join(" and ", group.Select(route => route.Contract)))
+                string.Join(" and ", group.Select(route => route.Contract)))
             .ToArray();
 
         Assert.True(duplicates.Length is 0, string.Join(Environment.NewLine, duplicates));
@@ -69,18 +69,25 @@ public sealed class AuthRouteTableTests
         string[] foreign = AllRoutes()
             .Select(route => route.Template)
             .Where(template => !template.StartsWith("/api/{apiAudience:apiAudience}/auth/", StringComparison.Ordinal))
-            .Distinct()
+            .Distinct(StringComparer.Ordinal)
             .ToArray();
 
         Assert.True(foreign.Length is 0, string.Join(Environment.NewLine, foreign));
     }
 
-    private static IEnumerable<Route> AllRoutes() => Contracts.SelectMany(RoutesOf);
+    private static IEnumerable<Route> AllRoutes()
+    {
+        return Contracts.SelectMany(RoutesOf);
+    }
 
     private static IEnumerable<Route> RoutesOf(Type contract)
     {
         // the mapped surface is the contract plus the public half it inherits
-        foreach (MethodInfo method in new[] { contract }.Concat(contract.GetInterfaces())
+        foreach (MethodInfo method in new[]
+                     {
+                         contract,
+                     }
+                     .Concat(contract.GetInterfaces())
                      .SelectMany(iface => iface.GetMethods(BindingFlags.Public | BindingFlags.Instance)))
         {
             HttpMethodAttribute? attribute = method.GetCustomAttribute<HttpMethodAttribute>();
@@ -90,7 +97,7 @@ public sealed class AuthRouteTableTests
                 continue;
             }
 
-            yield return new Route(contract.Name, attribute.Method.ToString(), attribute.Path);
+            yield return new(contract.Name, attribute.Method.ToString(), attribute.Path);
         }
     }
 

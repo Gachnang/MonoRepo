@@ -1,9 +1,9 @@
 namespace Gachnang.Auth.AuthUsers;
 
 /// <summary>
-///     Represents the changeable properties of a user in the authentication system. The email address is deliberately not
-///     part of it: an email is set at creation and its confirmation is only ever done by the logged in user itself with a
-///     token, because it is the second factor channel.
+///     Represents the changeable properties of a user in the authentication system. The email address is deliberately
+///     not part of it: an email is set at creation and its confirmation is only ever done by the logged in user itself
+///     with a token, because it is the second factor channel.
 /// </summary>
 public interface IAuthUserUpdate
 {

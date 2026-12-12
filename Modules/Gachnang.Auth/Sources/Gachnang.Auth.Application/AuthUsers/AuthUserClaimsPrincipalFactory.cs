@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Options;
-using OpenIddict.Abstractions;
 using Gachnang.Auth.AuthAuthorizations;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthTenants;
 using Gachnang.Core.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+using OpenIddict.Abstractions;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Gachnang.Auth.AuthUsers;
@@ -139,7 +139,9 @@ internal sealed class AuthUserClaimsPrincipalFactory : IAuthUserClaimsPrincipalF
         identity.AddClaim(new(_options.Value.ClaimsIdentity.UserIdClaimType, userId));
 
         Debug.Assert(
-            GachnangClaimTypes.UserName.Equals(_options.Value.ClaimsIdentity.UserNameClaimType, StringComparison.Ordinal),
+            GachnangClaimTypes.UserName.Equals(
+                _options.Value.ClaimsIdentity.UserNameClaimType,
+                StringComparison.Ordinal),
             $"The {nameof(IdentityOptions)} is configured wrong: {nameof(_options.Value.ClaimsIdentity.UserNameClaimType)} should be \"{GachnangClaimTypes.UserName}\"");
         string? userName = await _userManager.GetUserNameAsync(user);
         identity.AddClaim(new(_options.Value.ClaimsIdentity.UserNameClaimType, userName!));
@@ -182,12 +184,16 @@ internal sealed class AuthUserClaimsPrincipalFactory : IAuthUserClaimsPrincipalF
             if (!string.IsNullOrEmpty(email))
             {
                 Debug.Assert(
-                    GachnangClaimTypes.Email.Equals(_options.Value.ClaimsIdentity.EmailClaimType, StringComparison.Ordinal),
+                    GachnangClaimTypes.Email.Equals(
+                        _options.Value.ClaimsIdentity.EmailClaimType,
+                        StringComparison.Ordinal),
                     $"The {nameof(IdentityOptions)} is configured wrong: {nameof(_options.Value.ClaimsIdentity.EmailClaimType)} should be \"{GachnangClaimTypes.Email}\"");
                 identity.AddClaim(new(_options.Value.ClaimsIdentity.EmailClaimType, email));
 
                 bool emailConfirmed = await _userManager.IsEmailConfirmedAsync(user);
-                identity.SetClaim(GachnangClaimTypes.EmailVerified, emailConfirmed.ToString(CultureInfo.InvariantCulture));
+                identity.SetClaim(
+                    GachnangClaimTypes.EmailVerified,
+                    emailConfirmed.ToString(CultureInfo.InvariantCulture));
             }
         }
     }

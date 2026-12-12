@@ -1,10 +1,10 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthRoles;
 
@@ -60,8 +60,8 @@ public interface IAuthRoleManager
     /// <summary>
     ///     Adds an inheritance (parent-child) relation between two roles.
     ///     <para>
-    ///         The cycle check and the re-computation of the inherited rights run on the state of the current unit of
-    ///         work, so an edge that is added there but not committed yet is taken into account.
+    ///         The cycle check and the re-computation of the inherited rights run on the state of the current unit of work,
+    ///         so an edge that is added there but not committed yet is taken into account.
     ///     </para>
     /// </summary>
     ValueTask<Result<AuthRoleRoleRight, Problem>> AddInheritanceAsync(
@@ -72,8 +72,8 @@ public interface IAuthRoleManager
     /// <summary>
     ///     Removes an inheritance (parent-child) relation between two roles.
     ///     <para>
-    ///         The re-computation of the inherited rights runs on the state of the current unit of work, so call it
-    ///         inside the transaction that also commits the removal.
+    ///         The re-computation of the inherited rights runs on the state of the current unit of work, so call it inside
+    ///         the transaction that also commits the removal.
     ///     </para>
     /// </summary>
     ValueTask<Result<AuthRoleRoleRight?, Problem>> RemoveInheritanceAsync(
@@ -100,8 +100,8 @@ public interface IAuthRoleManager
     /// <summary>
     ///     Gets all inheritance relations of the ancestors chain of the specified role (recursive).
     ///     <para>
-    ///         Reads the state of the current unit of work: edges that are added or removed there but not committed yet
-    ///         are part of the chain.
+    ///         Reads the state of the current unit of work: edges that are added or removed there but not committed yet are
+    ///         part of the chain.
     ///     </para>
     /// </summary>
     Task<IReadOnlyList<AuthRoleRoleRight>> GetAuthRoleRoleRightsByChildRecursiveAsync(
@@ -117,7 +117,7 @@ public interface IAuthRoleManager
 
     // RoleManager<AuthRole> does not have an interface, so we need to define the methods here...
 
-    #region RoleManager<AuthRole>
+#region RoleManager<AuthRole>
 
     /// <summary>The logger used to log messages, warnings and errors.</summary>
     ILogger Logger { get; set; }
@@ -182,5 +182,5 @@ public interface IAuthRoleManager
     /// <summary>Gets the claims of the specified role.</summary>
     Task<IList<Claim>> GetClaimsAsync(AuthRole role);
 
-    #endregion
+#endregion
 }

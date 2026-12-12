@@ -63,8 +63,8 @@ public static class DbSetExtensions
     }
 
     /// <summary>
-    ///     Finds an entity by its reference. If the entity is not being tracked by the context, then <see langword="null" />
-    ///     is returned.
+    ///     Finds an entity by its reference. If the entity is not being tracked by the context, then
+    ///     <see langword="null" /> is returned.
     ///     <para>Does not make a request to the database. For that, use <see cref="FindEntityAsync{TEntity}" />.</para>
     /// </summary>
     /// <remarks>

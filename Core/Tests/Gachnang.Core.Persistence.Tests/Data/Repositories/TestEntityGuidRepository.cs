@@ -1,17 +1,14 @@
-﻿using Microsoft.Extensions.Logging;
-using Gachnang.Core.Repositories;
+﻿using Gachnang.Core.Repositories;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Core.Data.Repositories;
 
 internal sealed class TestEntityGuidRepository : Repository<TestDbContext, TestEntityGuid, Guid>,
     ITestEntityGuidRepository
 {
-    /// <inheritdoc />
     public TestEntityGuidRepository(TestDbContext dbContext, ILogger<TestEntityGuidRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     /// <inheritdoc />
     protected override DbSet<TestEntityGuid> GetDbSet()

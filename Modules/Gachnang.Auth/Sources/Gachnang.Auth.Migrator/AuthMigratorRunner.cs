@@ -2,16 +2,16 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Gachnang.Auth.AuthMigrations;
 using Gachnang.Auth.AuthUsers;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Filters;
 using Gachnang.Core.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Gachnang.Auth;
 
@@ -20,24 +20,20 @@ internal sealed class AuthMigratorRunner : IAuthMigratorRunner, IDisposable
 {
     private readonly ActivitySource _activitySource;
     private readonly ILogger<AuthMigratorRunner> _logger;
-    private readonly IOptions<AuthMigratorOptions> _options;
     private readonly IServiceProvider _serviceProvider;
     private readonly IAuthUnitOfWork _unitOfWork;
 
     /// <summary>Initializes a new instance of the <see cref="AuthMigratorRunner" /> class.</summary>
     /// <param name="serviceProvider">The service provider used to resolve dependencies required during migration.</param>
     /// <param name="unitOfWork">The unit of work instance that provides access to authentication-related data operations.</param>
-    /// <param name="options">The configuration options for the migration runner.</param>
     /// <param name="logger">The logger instance used to log migration-related events and errors.</param>
     public AuthMigratorRunner(
         IServiceProvider serviceProvider,
         IAuthUnitOfWork unitOfWork,
-        IOptions<AuthMigratorOptions> options,
         ILogger<AuthMigratorRunner> logger)
     {
         _serviceProvider = serviceProvider;
         _unitOfWork = unitOfWork;
-        _options = options;
         _logger = logger;
         _activitySource = new(nameof(Gachnang));
     }
@@ -46,8 +42,8 @@ internal sealed class AuthMigratorRunner : IAuthMigratorRunner, IDisposable
     [SuppressMessage(
         "MA0051",
         "MA0051",
-        Justification =
-            "Standard migration orchestrator; each section is a necessary phase (get applied, list types, execute pending). Well-structured for its purpose.")]
+        Justification
+            = "Standard migration orchestrator; each section is a necessary phase (get applied, list types, execute pending). Well-structured for its purpose.")]
     public async Task<bool> MigrateAsync(CancellationToken cancellationToken = default)
     {
         using Activity? activity = _activitySource.StartActivity("AuthMigratorRunner", ActivityKind.Internal, null);
@@ -64,8 +60,8 @@ internal sealed class AuthMigratorRunner : IAuthMigratorRunner, IDisposable
             await using (AsyncServiceScope schemaScope = _serviceProvider.CreateAsyncScope())
             {
                 AuthDbContext authDbContext = schemaScope.ServiceProvider.GetRequiredService<AuthDbContext>();
-                List<string> pendingSchemaMigrations =
-                    (await authDbContext.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
+                List<string> pendingSchemaMigrations
+                    = (await authDbContext.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
                 if (pendingSchemaMigrations.Count > 0)
                 {
                     _logger.LogError(
@@ -87,15 +83,15 @@ internal sealed class AuthMigratorRunner : IAuthMigratorRunner, IDisposable
             }
 
             // get all migrations already applied
-            Task<IReadOnlyList<AuthMigration>> appliedMigrationsTask =
-                _unitOfWork.AuthMigrations.GetAllAsync(null, true, cancellationToken);
+            Task<IReadOnlyList<AuthMigration>> appliedMigrationsTask
+                = _unitOfWork.AuthMigrations.GetAllAsync(null, true, cancellationToken);
 
             // get all migrations in assembly and db
             List<(Type Type, AuthMigrationAttribute? MigrationNameAttribute)> migrations = typeof(IAuthMigration)
                 .Assembly.GetTypes()
                 .Where(static type => typeof(IAuthMigration).IsAssignableFrom(type) && !type.IsAbstract)
                 .Select(static type => (Type: type,
-                    MigrationNameAttribute: type.GetCustomAttribute<AuthMigrationAttribute>()))
+                                        MigrationNameAttribute: type.GetCustomAttribute<AuthMigrationAttribute>()))
                 .OrderBy(static x => x.MigrationNameAttribute?.MigrationName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
@@ -195,8 +191,8 @@ internal sealed class AuthMigratorRunner : IAuthMigratorRunner, IDisposable
         }
 
         bool isPasswordSet = await authUserManager.HasPasswordAsync(serviceAccount);
-        AuthMigratorOptions.AuthMigratorOptionServiceAccount? migrationServiceAccountOption =
-            options.ServiceAccounts.FirstOrDefault(x => x.ServiceAccountName.Equals(
+        AuthMigratorOptions.AuthMigratorOptionServiceAccount? migrationServiceAccountOption
+            = options.ServiceAccounts.FirstOrDefault(x => x.ServiceAccountName.Equals(
                 options.ServiceAccountAuthMigratorName,
                 StringComparison.OrdinalIgnoreCase));
 
@@ -222,8 +218,8 @@ internal sealed class AuthMigratorRunner : IAuthMigratorRunner, IDisposable
     [SuppressMessage(
         "MA0051",
         "MA0051",
-        Justification =
-            "Only 4 lines over; try/catch/finally for error handling must stay together with the execution logic.")]
+        Justification
+            = "Only 4 lines over; try/catch/finally for error handling must stay together with the execution logic.")]
     private async Task<bool> MigrateAsync(
         Type type,
         AuthMigrationAttribute authMigrationNameAttribute,
@@ -243,8 +239,8 @@ internal sealed class AuthMigratorRunner : IAuthMigratorRunner, IDisposable
                     AuthServiceAccount.MigrationName,
                     StringComparison.Ordinal))
             {
-                ClaimsPrincipal claimsPrincipal =
-                    await GetServiceAccountClaimsPrincipalAsync(migrationScope.ServiceProvider);
+                ClaimsPrincipal claimsPrincipal
+                    = await GetServiceAccountClaimsPrincipalAsync(migrationScope.ServiceProvider);
                 serviceAccountLogin = migrationScope
                     .ServiceProvider.GetRequiredService<IAuthenticationState>()
                     .Change(new(claimsPrincipal));
@@ -252,14 +248,14 @@ internal sealed class AuthMigratorRunner : IAuthMigratorRunner, IDisposable
 
             try
             {
-                IAuthUnitOfWork migrationUnitOfWork =
-                    migrationScope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
+                IAuthUnitOfWork migrationUnitOfWork
+                    = migrationScope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
 
                 await using (await migrationUnitOfWork.BeginAsync(cancellationToken))
                 {
                     // run migration
-                    IAuthMigration authMigration =
-                        (IAuthMigration)ActivatorUtilities.CreateInstance(migrationScope.ServiceProvider, type);
+                    IAuthMigration authMigration
+                        = (IAuthMigration)ActivatorUtilities.CreateInstance(migrationScope.ServiceProvider, type);
 
                     await authMigration.MigrateAsync(cancellationToken);
 

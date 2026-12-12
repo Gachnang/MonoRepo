@@ -51,22 +51,26 @@ internal static class StringBuilderExtensions
         ///     Appends the current indentation to the <see cref="StringBuilder" />.
         ///     <para>
         ///         Appends the current <see cref="StringBuilderData.IndentationCharacter" /> times
-        ///         <see cref="StringBuilderData.IndentationDepth" /> to the
-        ///         <see cref="StringBuilder" />.
+        ///         <see cref="StringBuilderData.IndentationDepth" /> to the <see cref="StringBuilder" />.
         ///     </para>
         /// </summary>
         /// <returns>A reference to this instance after the append operation has completed.</returns>
         public StringBuilder AppendIndented()
         {
-            return stringBuilder.Append(new string(stringBuilder.IndentationCharacter, stringBuilder.IndentationDepth));
+            for (int i = 0; i < stringBuilder.IndentationDepth; i++)
+            {
+                stringBuilder.Append(stringBuilder.IndentationCharacter);
+            }
+
+            return stringBuilder;
         }
 
         /// <summary>
         ///     Appends a copy of the specified string to this instance with the current indentation.
         ///     <para>
         ///         Appends the current <see cref="StringBuilderData.IndentationCharacter" /> times
-        ///         <see cref="StringBuilderData.IndentationDepth" /> to the
-        ///         <see cref="StringBuilder" /> before appending the specified string.
+        ///         <see cref="StringBuilderData.IndentationDepth" /> to the <see cref="StringBuilder" /> before appending the
+        ///         specified string.
         ///     </para>
         /// </summary>
         /// <param name="value">The string to append.</param>
@@ -81,8 +85,8 @@ internal static class StringBuilderExtensions
         ///     indentation.
         ///     <para>
         ///         Appends the current <see cref="StringBuilderData.IndentationCharacter" /> times
-        ///         <see cref="StringBuilderData.IndentationDepth" /> to the
-        ///         <see cref="StringBuilder" /> before appending the specified string.
+        ///         <see cref="StringBuilderData.IndentationDepth" /> to the <see cref="StringBuilder" /> before appending the
+        ///         specified string.
         ///     </para>
         /// </summary>
         /// <param name="value">The string to append.</param>

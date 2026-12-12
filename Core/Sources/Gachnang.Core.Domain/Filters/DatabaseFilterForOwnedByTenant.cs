@@ -10,7 +10,5 @@ internal sealed class DatabaseFilterForOwnedByTenant : DatabaseFilter<IDatabaseF
     /// <summary>Initializes a new instance of <see cref="DatabaseFilterForOwnedByTenant" />.</summary>
     /// <param name="contextSwitch">The context switch to determine if the filter is enabled.</param>
     public DatabaseFilterForOwnedByTenant(IContextSwitch<IDatabaseFilterForOwnedByTenant> contextSwitch) : base(
-        contextSwitch)
-    {
-    }
+        contextSwitch) { }
 }

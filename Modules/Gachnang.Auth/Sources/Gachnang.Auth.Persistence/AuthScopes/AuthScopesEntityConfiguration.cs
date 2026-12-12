@@ -1,6 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Gachnang.Core.Contexts;
+﻿using Gachnang.Core.Contexts;
 using Gachnang.Core.Extensions;
+using Microsoft.EntityFrameworkCore;
 
 namespace Gachnang.Auth.AuthScopes;
 

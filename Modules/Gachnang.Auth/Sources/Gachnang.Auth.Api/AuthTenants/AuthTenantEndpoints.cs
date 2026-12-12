@@ -1,8 +1,8 @@
 using System.Text.Json;
-using Microsoft.AspNetCore.Http;
 using Gachnang.Core.Api;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.AspNetCore.Http;
 
 namespace Gachnang.Auth.AuthTenants;
 
@@ -35,17 +35,20 @@ public sealed class AuthTenantEndpoints : IAuthTenantServicePrivateEndpoints
     }
 
     /// <inheritdoc />
-    public async Task<IResult> CreateTenantAsync(HttpContext httpContext, AuthTenantCreateDto dto)
+    public async Task<IResult> CreateTenantAsync(HttpContext httpContext, AuthTenantCreateDto authTenantUpdateDto)
     {
-        return (await _authTenantService.CreateTenantAsync(dto, httpContext.RequestAborted)).ToCreatedResult(
-            _jsonSerializerOptions);
+        return (await _authTenantService.CreateTenantAsync(authTenantUpdateDto, httpContext.RequestAborted))
+            .ToCreatedResult(_jsonSerializerOptions);
     }
 
     /// <inheritdoc />
-    public async Task<IResult> UpdateTenantAsync(HttpContext httpContext, TenantId tenantId, AuthTenantUpdateDto dto)
+    public async Task<IResult> UpdateTenantAsync(
+        HttpContext httpContext,
+        TenantId tenantId,
+        AuthTenantUpdateDto authTenantUpdateDto)
     {
-        return (await _authTenantService.UpdateTenantAsync(tenantId, dto, httpContext.RequestAborted)).ToOkResult(
-            _jsonSerializerOptions);
+        return (await _authTenantService.UpdateTenantAsync(tenantId, authTenantUpdateDto, httpContext.RequestAborted))
+            .ToOkResult(_jsonSerializerOptions);
     }
 
     /// <inheritdoc />

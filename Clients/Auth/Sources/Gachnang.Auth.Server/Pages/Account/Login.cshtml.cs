@@ -1,11 +1,11 @@
 using System.ComponentModel.DataAnnotations;
+using Gachnang.Auth.AuthUsers;
+using Gachnang.Auth.Extensions;
+using Gachnang.Core.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Gachnang.Auth.AuthUsers;
-using Gachnang.Auth.Extensions;
-using Gachnang.Core.Identity;
 using SignInResult = Microsoft.AspNetCore.Identity.SignInResult;
 
 namespace Gachnang.Auth.Pages.Account;

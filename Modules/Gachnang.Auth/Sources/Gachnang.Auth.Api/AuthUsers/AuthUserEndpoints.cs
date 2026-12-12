@@ -1,10 +1,10 @@
 using System.Text.Json;
-using Microsoft.AspNetCore.Http;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Core.Api;
 using Gachnang.Core.Caches;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.AspNetCore.Http;
 
 namespace Gachnang.Auth.AuthUsers;
 
@@ -66,10 +66,10 @@ public sealed class AuthUserEndpoints : IAuthUserServicePrivateEndpoints
     }
 
     /// <inheritdoc />
-    public async Task<IResult> CreateAuthUserAsync(HttpContext httpContext, AuthUserCreateDto dto)
+    public async Task<IResult> CreateAuthUserAsync(HttpContext httpContext, AuthUserCreateDto authUserCreateDto)
     {
-        return (await _authUserService.CreateAuthUserAsync(dto, httpContext.RequestAborted)).ToCreatedResult(
-            _jsonSerializerOptions);
+        return (await _authUserService.CreateAuthUserAsync(authUserCreateDto, httpContext.RequestAborted))
+            .ToCreatedResult(_jsonSerializerOptions);
     }
 
     /// <inheritdoc />
@@ -100,10 +100,13 @@ public sealed class AuthUserEndpoints : IAuthUserServicePrivateEndpoints
     }
 
     /// <inheritdoc />
-    public async Task<IResult> UpdateAuthUserAsync(HttpContext httpContext, UserId userId, AuthUserUpdateDto dto)
+    public async Task<IResult> UpdateAuthUserAsync(
+        HttpContext httpContext,
+        UserId userId,
+        AuthUserUpdateDto authUserUpdateDto)
     {
-        return (await _authUserService.UpdateAuthUserAsync(userId, dto, httpContext.RequestAborted)).ToOkResult(
-            _jsonSerializerOptions);
+        return (await _authUserService.UpdateAuthUserAsync(userId, authUserUpdateDto, httpContext.RequestAborted))
+            .ToOkResult(_jsonSerializerOptions);
     }
 
     /// <inheritdoc />

@@ -7,12 +7,11 @@ namespace Gachnang.Gateway.Extensions;
 
 internal static class ServiceCollectionExtensions
 {
-    /// <summary>The time a single upstream request for a document list or an OpenAPI document may take, retries
-    ///     included.</summary>
-    private static readonly TimeSpan OpenApiRequestTimeout = TimeSpan.FromSeconds(10);
-
     /// <summary>The log category of the route table, which is built here rather than in a type of its own.</summary>
     private const string RouteLoggerCategory = "Gachnang.Gateway.Routing";
+
+    /// <summary>The time a single upstream request for a document list or an OpenAPI document may take, retries included.</summary>
+    private static readonly TimeSpan OpenApiRequestTimeout = TimeSpan.FromSeconds(10);
 
     public static IReverseProxyBuilder AddOpenApi(
         this IReverseProxyBuilder builder,
@@ -26,9 +25,11 @@ internal static class ServiceCollectionExtensions
         return builder;
     }
 
-    /// <summary>Adds the routes of the reverse proxy, built from the <c>Routes</c> the destinations name before the
-    ///     proxy ever reads its configuration, so no request meets a gateway without routes. The OpenAPI documents of a
-    ///     destination are read once, by <see cref="OpenApiRouteValidator" />, to warn about a path no route covers.</summary>
+    /// <summary>
+    ///     Adds the routes of the reverse proxy, built from the <c>Routes</c> the destinations name before the proxy ever
+    ///     reads its configuration, so no request meets a gateway without routes. The OpenAPI documents of a destination are
+    ///     read once, by <see cref="OpenApiRouteValidator" />, to warn about a path no route covers.
+    /// </summary>
     public static IReverseProxyBuilder AddOpenApiRoutes(this IReverseProxyBuilder builder)
     {
         builder.Services.AddSingleton(sp =>
@@ -45,11 +46,14 @@ internal static class ServiceCollectionExtensions
         return builder;
     }
 
-    /// <summary>The clusters as YARP sees them, built from <c>Address</c> and <c>Health</c> of every destination and
-    ///     nothing else: a cluster setting the configuration holds besides those - a load balancing policy, an active
-    ///     health probe - is ignored here, not failed on.</summary>
-    private static List<ClusterConfig> GetClusters(ReverseProxyDocumentConfig config) =>
-        config
+    /// <summary>
+    ///     The clusters as YARP sees them, built from <c>Address</c> and <c>Health</c> of every destination and nothing
+    ///     else: a cluster setting the configuration holds besides those - a load balancing policy, an active health probe -
+    ///     is ignored here, not failed on.
+    /// </summary>
+    private static List<ClusterConfig> GetClusters(ReverseProxyDocumentConfig config)
+    {
+        return config
             .Clusters.Select(cluster => new ClusterConfig
             {
                 ClusterId = cluster.Key,
@@ -62,6 +66,7 @@ internal static class ServiceCollectionExtensions
                     StringComparer.Ordinal),
             })
             .ToList();
+    }
 
     private static void ConfigureHttpClient(IReverseProxyBuilder builder, ReverseProxyDocumentConfig? config)
     {
@@ -75,8 +80,8 @@ internal static class ServiceCollectionExtensions
             foreach (KeyValuePair<string, ReverseProxyDocumentConfig.Cluster.Destination> destination in cluster.Value
                          .Destinations)
             {
-                IHttpClientBuilder httpClientBuilder =
-                    builder.Services.AddHttpClient($"{cluster.Key}_{destination.Key}");
+                IHttpClientBuilder httpClientBuilder
+                    = builder.Services.AddHttpClient($"{cluster.Key}_{destination.Key}");
 
                 // an unreachable upstream must not stall the document aggregation or the route validation
                 httpClientBuilder

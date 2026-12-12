@@ -1,9 +1,9 @@
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Testing;
 using Gachnang.Core.Analyzers;
 using Gachnang.Core.Analyzers.Rules;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Testing;
 
 namespace Gachnang.Core.Rules;
 
@@ -198,10 +198,9 @@ class TestClass {
     }
 }
 ";
-        DiagnosticResult expected =
-            new DiagnosticResult(RuleIdentifiers.Common.ResultPatternCheck, DiagnosticSeverity.Warning).WithLocation(
-                9,
-                15);
+        DiagnosticResult expected = new DiagnosticResult(
+            RuleIdentifiers.Common.ResultPatternCheck,
+            DiagnosticSeverity.Warning).WithLocation(9, 15);
 
         await VerifyAnalyzerAsync(testCode, expected);
     }
@@ -274,23 +273,22 @@ public class Service : IService {
     }
 }
 ";
-        DiagnosticResult expected1 =
-            new DiagnosticResult(RuleIdentifiers.Common.ResultPatternCheck, DiagnosticSeverity.Warning).WithLocation(
-                9,
-                15);
+        DiagnosticResult expected1 = new DiagnosticResult(
+            RuleIdentifiers.Common.ResultPatternCheck,
+            DiagnosticSeverity.Warning).WithLocation(9, 15);
 
-        DiagnosticResult expected2 =
-            new DiagnosticResult(RuleIdentifiers.Common.ResultPatternCheck, DiagnosticSeverity.Warning).WithLocation(
+        DiagnosticResult expected2
+            = new DiagnosticResult(RuleIdentifiers.Common.ResultPatternCheck, DiagnosticSeverity.Warning).WithLocation(
                 10,
                 15);
 
-        DiagnosticResult expected3 =
-            new DiagnosticResult(RuleIdentifiers.Common.ResultPatternCheck, DiagnosticSeverity.Warning).WithLocation(
+        DiagnosticResult expected3
+            = new DiagnosticResult(RuleIdentifiers.Common.ResultPatternCheck, DiagnosticSeverity.Warning).WithLocation(
                 13,
                 15);
 
-        DiagnosticResult expected4 =
-            new DiagnosticResult(RuleIdentifiers.Common.ResultPatternCheck, DiagnosticSeverity.Warning).WithLocation(
+        DiagnosticResult expected4
+            = new DiagnosticResult(RuleIdentifiers.Common.ResultPatternCheck, DiagnosticSeverity.Warning).WithLocation(
                 16,
                 15);
 
@@ -342,20 +340,17 @@ public class Service : IService {
             RuleIdentifiers.Common.ResultPatternCheck,
             DiagnosticSeverity.Warning).WithLocation(9, 9);
 
-        DiagnosticResult expected2 =
-            new DiagnosticResult(RuleIdentifiers.Common.ResultPatternCheck, DiagnosticSeverity.Warning).WithLocation(
-                10,
-                9);
+        DiagnosticResult expected2 = new DiagnosticResult(
+            RuleIdentifiers.Common.ResultPatternCheck,
+            DiagnosticSeverity.Warning).WithLocation(10, 9);
 
-        DiagnosticResult expected3 =
-            new DiagnosticResult(RuleIdentifiers.Common.ResultPatternCheck, DiagnosticSeverity.Warning).WithLocation(
-                13,
-                9);
+        DiagnosticResult expected3 = new DiagnosticResult(
+            RuleIdentifiers.Common.ResultPatternCheck,
+            DiagnosticSeverity.Warning).WithLocation(13, 9);
 
-        DiagnosticResult expected4 =
-            new DiagnosticResult(RuleIdentifiers.Common.ResultPatternCheck, DiagnosticSeverity.Warning).WithLocation(
-                16,
-                9);
+        DiagnosticResult expected4 = new DiagnosticResult(
+            RuleIdentifiers.Common.ResultPatternCheck,
+            DiagnosticSeverity.Warning).WithLocation(16, 9);
 
         await VerifyAnalyzerAsync(testCode, expected1, expected2, expected3, expected4);
     }

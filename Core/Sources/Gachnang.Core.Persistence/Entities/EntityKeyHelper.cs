@@ -1,9 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Gachnang.Core.Common;
 using Gachnang.Core.Contexts;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Gachnang.Core.Entities;
 
@@ -35,8 +35,8 @@ public static class EntityKeyHelper
         MemberExpression memberValue = Expression.Property(Expression.Convert(paramId, idType), stronglyTypedIdValue);
         Expression<Func<object, Guid>> idLambda = Expression.Lambda<Func<object, Guid>>(memberValue, paramId);
 
-        ConstructorInfo? constructor =
-            stronglyTypedIdValue.DeclaringType!.GetConstructor([stronglyTypedIdValue.PropertyType]);
+        ConstructorInfo? constructor
+            = stronglyTypedIdValue.DeclaringType!.GetConstructor([stronglyTypedIdValue.PropertyType]);
 
         if (constructor == null)
         {
@@ -46,8 +46,9 @@ public static class EntityKeyHelper
 
         ParameterExpression paramValue = Expression.Parameter(typeof(Guid), "value");
         NewExpression newExp = Expression.New(constructor, paramValue);
-        Expression<Func<Guid, object>> constructorLambda =
-            Expression.Lambda<Func<Guid, object>>(Expression.Convert(newExp, typeof(object)), paramValue);
+        Expression<Func<Guid, object>> constructorLambda = Expression.Lambda<Func<Guid, object>>(
+            Expression.Convert(newExp, typeof(object)),
+            paramValue);
 
         // a strongly typed id with Guid value
         return new(idType, idLambda.Compile(), constructorLambda.Compile());

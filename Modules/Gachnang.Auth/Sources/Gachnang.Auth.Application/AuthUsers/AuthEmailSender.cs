@@ -25,10 +25,13 @@ internal sealed class AuthEmailSender : IAuthEmailSender
         return Task.FromResult(IdentityResult.Failed(MailDeliveryNotImplemented()));
     }
 
-    private static IdentityError MailDeliveryNotImplemented() => new()
+    private static IdentityError MailDeliveryNotImplemented()
     {
-        Code = nameof(MailDeliveryNotImplemented),
-        // TODO: Localize this message
-        Description = "The mail delivery is not implemented yet.",
-    };
+        return new()
+        {
+            Code = nameof(MailDeliveryNotImplemented),
+            // TODO: Localize this message
+            Description = "The mail delivery is not implemented yet.",
+        };
+    }
 }

@@ -59,8 +59,8 @@ public static class CollectionExtensions
     /// </summary>
     /// <remarks>
     ///     The search is performed over the range of elements starting at <paramref name="startIndex" /> and spanning
-    ///     <paramref name="count" /> elements. If no element matches the predicate, <paramref name="index" /> is set to -1
-    ///     and the method returns false.
+    ///     <paramref name="count" /> elements. If no element matches the predicate, <paramref name="index" /> is set to -1 and
+    ///     the method returns false.
     /// </remarks>
     /// <typeparam name="T">The type of elements in the collection.</typeparam>
     /// <param name="source">The collection to search for a matching element.</param>

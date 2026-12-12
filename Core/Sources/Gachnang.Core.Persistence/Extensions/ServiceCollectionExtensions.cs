@@ -1,10 +1,10 @@
+using Gachnang.Core.Contexts;
+using Gachnang.Core.Filters;
+using Gachnang.Core.Triggers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
-using Gachnang.Core.Contexts;
-using Gachnang.Core.Filters;
-using Gachnang.Core.Triggers;
 
 // ReSharper disable MemberCanBePrivate.Global Reason: Core-Library
 
@@ -23,7 +23,8 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    ///     Registers the <see cref="GachnangDbContext" /> of type <typeparamref name="TDbContext" /> with the specified options.
+    ///     Registers the <see cref="GachnangDbContext" /> of type <typeparamref name="TDbContext" /> with the specified
+    ///     options.
     ///     <para>
     ///         Also calls <see cref="AddDbContextMigrator{TDbContext}(IServiceCollection)" /> and
     ///         <see cref="AddDbContextHealthCheck{TDbContext}(IServiceCollection)" />.
@@ -44,14 +45,16 @@ public static class ServiceCollectionExtensions
             .AddScoped<GachnangScopedDbContextFactory<TDbContext, TDatabaseFilters, TDatabaseTriggers>>()
             .AddScoped<TDbContext>(sp =>
                 sp
-                    .GetRequiredService<GachnangScopedDbContextFactory<TDbContext, TDatabaseFilters, TDatabaseTriggers>>()
+                    .GetRequiredService<
+                        GachnangScopedDbContextFactory<TDbContext, TDatabaseFilters, TDatabaseTriggers>>()
                     .CreateDbContext())
             .AddDbContextMigrator<TDbContext>()
             .AddDbContextHealthCheck<TDbContext>();
     }
 
     /// <summary>
-    ///     Registers the <see cref="GachnangDbContext" /> of type <typeparamref name="TDbContext" /> with the specified options.
+    ///     Registers the <see cref="GachnangDbContext" /> of type <typeparamref name="TDbContext" /> with the specified
+    ///     options.
     ///     <para>
     ///         Also calls <see cref="AddDbContextMigrator{TDbContext}(IServiceCollection)" /> and
     ///         <see cref="AddDbContextHealthCheck{TDbContext}(IServiceCollection)" />.
@@ -71,8 +74,8 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    ///     Registers the <see cref="GachnangDbContext" /> of type <typeparamref name="TDbContext" /> with the specified options and
-    ///     enables DbContext pooling for this registration.
+    ///     Registers the <see cref="GachnangDbContext" /> of type <typeparamref name="TDbContext" /> with the specified
+    ///     options and enables DbContext pooling for this registration.
     ///     <para>
     ///         Also calls <see cref="AddDbContextMigrator{TDbContext}(IServiceCollection)" /> and
     ///         <see cref="AddDbContextHealthCheck{TDbContext}(IServiceCollection)" />.
@@ -93,15 +96,16 @@ public static class ServiceCollectionExtensions
             .AddScoped<GachnangScopedDbContextFactory<TDbContext, TDatabaseFilters, TDatabaseTriggers>>()
             .AddScoped<TDbContext>(sp =>
                 sp
-                    .GetRequiredService<GachnangScopedDbContextFactory<TDbContext, TDatabaseFilters, TDatabaseTriggers>>()
+                    .GetRequiredService<
+                        GachnangScopedDbContextFactory<TDbContext, TDatabaseFilters, TDatabaseTriggers>>()
                     .CreateDbContext())
             .AddDbContextMigrator<TDbContext>()
             .AddDbContextHealthCheck<TDbContext>();
     }
 
     /// <summary>
-    ///     Registers the <see cref="GachnangDbContext" /> of type <typeparamref name="TDbContext" /> with the specified options and
-    ///     enables DbContext pooling for this registration.
+    ///     Registers the <see cref="GachnangDbContext" /> of type <typeparamref name="TDbContext" /> with the specified
+    ///     options and enables DbContext pooling for this registration.
     ///     <para>
     ///         Also calls <see cref="AddDbContextMigrator{TDbContext}(IServiceCollection)" /> and
     ///         <see cref="AddDbContextHealthCheck{TDbContext}(IServiceCollection)" />.

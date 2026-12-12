@@ -1,7 +1,14 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gachnang.Core.XmlComments;
 
 // https://github.com/dotnet/dotnet/blob/main/src/aspnetcore/src/OpenApi/gen/XmlComments/XmlComment.cs
 /// <summary>Structured representation of an XML documentation comment applied to a generated endpoint.</summary>
+[SuppressMessage(
+    "ReSharper",
+    "UnusedAutoPropertyAccessor.Global",
+    Justification
+        = "Public comment-model type: generated endpoint code constructs it through HasXmlComment(new XmlComment(...)) with every parsed documentation field; XmlCommentTransformer consumes Summary, Description, Remarks and Parameters, the remaining properties keep the full comment shape of the public metadata model.")]
 public class XmlComment
 {
     /// <summary>Initializes a new instance of the <see cref="XmlComment" /> class.</summary>
@@ -10,9 +17,7 @@ public class XmlComment
     /// <param name="value">The value text.</param>
     /// <param name="remarks">The remarks text.</param>
     /// <param name="returns">The returns text.</param>
-    /// <param name="deprecated">
-    ///     <see langword="true" /> when the member is deprecated; otherwise <see langword="false" />.
-    /// </param>
+    /// <param name="deprecated"><see langword="true" /> when the member is deprecated; otherwise <see langword="false" />.</param>
     /// <param name="examples">The example texts.</param>
     /// <param name="parameters">The parameter comments.</param>
     /// <param name="responses">The response comments.</param>

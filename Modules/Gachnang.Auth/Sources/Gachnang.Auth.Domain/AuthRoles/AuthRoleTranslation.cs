@@ -5,8 +5,11 @@ namespace Gachnang.Auth.AuthRoles;
 
 /// <summary>Defines a translation for an authorization role in the authentication and authorization system.</summary>
 /// <remarks>Represents a localized name for a role.</remarks>
-public sealed class AuthRoleTranslation : IAuthRoleTranslation, IHasHistory<AuthRoleTranslationId>,
-    IHasCreationTimeAndCreator, IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter,
+public sealed class AuthRoleTranslation : IAuthRoleTranslation,
+    IHasHistory<AuthRoleTranslationId>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter,
     IHasConcurrencyToken
 {
     /// <summary>Gets or sets the identifier for the authentication role associated with the translation.</summary>

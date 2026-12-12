@@ -65,21 +65,12 @@ public readonly struct OrderString
         /// <summary>The name of the column to order by.</summary>
         public string ColumnName { get; init; }
 
-        /// <summary>
-        ///     Indicates whether the ordering is descending. If <see langword="false" />, the ordering is
-        ///     ascending.
-        /// </summary>
+        /// <summary>Indicates whether the ordering is descending. If <see langword="false" />, the ordering is ascending.</summary>
         public bool Descending { get; init; }
 
-        /// <summary>
-        ///    Deconstructs the <see cref="ParsedOrderString" /> into its components.
-        /// </summary>
-        /// <param name="columnName">
-        ///     The name of the column to order by.
-        /// </param>
-        /// <param name="descending">
-        ///     Indicates whether the ordering is descending.
-        /// </param>
+        /// <summary>Deconstructs the <see cref="ParsedOrderString" /> into its components.</summary>
+        /// <param name="columnName">The name of the column to order by.</param>
+        /// <param name="descending">Indicates whether the ordering is descending.</param>
         public void Deconstruct(out string columnName, out bool descending)
         {
             columnName = ColumnName;

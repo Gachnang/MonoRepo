@@ -1,5 +1,5 @@
-using Microsoft.CodeAnalysis;
 using Gachnang.Core.Api.EndpointGeneration.XmlComments;
+using Microsoft.CodeAnalysis;
 
 namespace Gachnang.Core.Api.EndpointGeneration.Data;
 

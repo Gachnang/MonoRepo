@@ -1,11 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using Gachnang.Auth.AuthApplications;
+using Gachnang.Core.Identity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
-using Gachnang.Auth.AuthApplications;
-using Gachnang.Core.Identity;
 
 namespace Gachnang.Auth.AuthMigrations;
 
@@ -38,6 +38,11 @@ internal sealed class AuthClient : Auth.IAuthMigration
         _logger = logger;
     }
 
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "42 lines over the limit of 60; the loop creates or updates each configured client (secret, display name, redirect URIs, permissions) and validates it in one place; splitting the create and update paths into helpers would duplicate the validation step and scatter the per-client flow.")]
     public async Task MigrateAsync(CancellationToken cancellationToken = default)
     {
         using IDisposable softDeleteFilter = _authUnitOfWork.DatabaseFilters.SoftDelete.Disable();
@@ -48,8 +53,8 @@ internal sealed class AuthClient : Auth.IAuthMigration
         {
             _logger.LogDebug("Migrating application for client {AuthApplicationClientId}", clientOption.ClientId);
 
-            AuthApplication? application =
-                await _applicationManager.FindByClientIdAsync(clientOption.ClientId, cancellationToken);
+            AuthApplication? application
+                = await _applicationManager.FindByClientIdAsync(clientOption.ClientId, cancellationToken);
             if (application == null)
             {
                 application = new()

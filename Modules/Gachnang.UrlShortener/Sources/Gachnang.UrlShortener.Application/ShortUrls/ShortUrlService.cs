@@ -1,15 +1,15 @@
 using FluentValidation;
 using FluentValidation.Results;
-using Microsoft.Extensions.Logging;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
 using Gachnang.UrlShortener.Helpers;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.UrlShortener.ShortUrls;
 
-internal sealed class ShortUrlService : IShortUrlServicePublic, IShortUrlServicePrivate
+internal sealed class ShortUrlService : IShortUrlServicePrivate
 {
     private readonly ILogger<ShortUrlService> _logger;
     private readonly ShortUrlMeter _shortUrlMeter;
@@ -200,5 +200,8 @@ internal sealed class ShortUrlService : IShortUrlServicePublic, IShortUrlService
     // base62(id) code on the unique index IX_ShortUrls_ShortenedUrl - overlapping creates no longer collide.
     // shortcut: the row shows the placeholder between the two commits; move to a persisted computed column
     // (base62 of the id in sql) when that window matters.
-    internal static string CreateReservedPlaceholder() => $"_{Guid.NewGuid():N}"[..12];
+    internal static string CreateReservedPlaceholder()
+    {
+        return $"_{Guid.NewGuid():N}"[..12];
+    }
 }

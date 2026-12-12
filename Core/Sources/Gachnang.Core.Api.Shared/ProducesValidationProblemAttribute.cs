@@ -1,7 +1,14 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gachnang.Core.Api;
 
 /// <summary>Specifies that the endpoint produces a validation problem details payload.</summary>
 [AttributeUsage(AttributeTargets.Method, Inherited = false, AllowMultiple = true)]
+[SuppressMessage(
+    "ReSharper",
+    "UnusedAutoPropertyAccessor.Global",
+    Justification
+        = "The EndpointGenerator source generator reads this attribute through AttributeData constructor arguments (CollectProduces); the properties expose the constructor values in the standard attribute pattern and are never invoked from code.")]
 public sealed class ProducesValidationProblemAttribute : Attribute
 {
     /// <summary>Initializes a new instance of the <see cref="ProducesValidationProblemAttribute" /> class.</summary>

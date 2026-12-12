@@ -8,8 +8,8 @@ namespace Gachnang.Core.Analyzers.Rules;
 
 #pragma warning disable CS1574, CS1584, CS1581, CS1580, CS1547 // XML comment has cref attribute that could not be resolved: Because it is not referenced in this project
 /// <summary>
-///     Analyzes C# syntax to detect and report the use of <see cref="Gachnang.Core.Types.Result" />. All results should be
-///     checked for success or failure, for that the result should be at least saved to a variable or returned.
+///     Analyzes C# syntax to detect and report the use of <see cref="Gachnang.Core.Types.Result" />. All results
+///     should be checked for success or failure, for that the result should be at least saved to a variable or returned.
 /// </summary>
 #pragma warning restore CS1574, CS1584, CS1581, CS1580, CS1547
 [DiagnosticAnalyzer(LanguageNames.CSharp)]

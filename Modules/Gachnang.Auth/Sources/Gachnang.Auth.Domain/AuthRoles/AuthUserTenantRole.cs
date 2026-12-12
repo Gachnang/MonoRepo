@@ -9,8 +9,11 @@ namespace Gachnang.Auth.AuthRoles;
 ///     authorization system.
 /// </summary>
 /// <remarks>Represents the link between a user-tenant association and a role.</remarks>
-public sealed class AuthUserTenantRole : IAuthUserTenantRole<Guid>, IHasHistory<AuthUserTenantRoleId>,
-    IHasCreationTimeAndCreator, IHasDeletionTimeAndDeleter, IHasConcurrencyToken
+public sealed class AuthUserTenantRole : IAuthUserTenantRole<Guid>,
+    IHasHistory<AuthUserTenantRoleId>,
+    IHasCreationTimeAndCreator,
+    IHasDeletionTimeAndDeleter,
+    IHasConcurrencyToken
 {
     /// <inheritdoc />
     public Guid AuthRoleId { get; set; }

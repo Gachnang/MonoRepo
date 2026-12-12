@@ -1,22 +1,20 @@
+using Gachnang.Auth.Contexts;
+using Gachnang.Core.Extensions;
+using Gachnang.Core.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Gachnang.Auth.Contexts;
-using Gachnang.Core.Entities;
-using Gachnang.Core.Extensions;
-using Gachnang.Core.Pagination;
-using Gachnang.Core.Repositories;
 
 namespace Gachnang.Auth.AuthUsers;
 
 internal sealed class AuthUserClaimRepository : HistoryRepository<AuthDbContext, AuthUserClaim, int>,
     IAuthUserClaimRepository
 {
-    /// <inheritdoc />
+    /// <summary>Initializes a new instance of the <see cref="AuthUserClaimRepository" /> class.</summary>
+    /// <param name="dbContext">The database context used for data access.</param>
+    /// <param name="logger">The logger instance for logging operations.</param>
     public AuthUserClaimRepository(AuthDbContext dbContext, ILogger<AuthUserClaimRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     /// <inheritdoc />
     public async Task<long?> GetMaxConcurrencyTokenAsync(CancellationToken cancellationToken = default)

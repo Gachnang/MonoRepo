@@ -1,6 +1,6 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
 using Gachnang.Auth.AuthAuthorizations;
+using Microsoft.AspNetCore.Identity;
 
 namespace Gachnang.Auth.AuthUsers;
 

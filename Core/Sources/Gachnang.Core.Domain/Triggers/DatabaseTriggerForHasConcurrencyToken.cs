@@ -10,7 +10,5 @@ internal sealed class DatabaseTriggerForHasConcurrencyToken : DatabaseTrigger<ID
     /// <summary>Initializes a new instance of the <see cref="DatabaseTriggerForHasConcurrencyToken" /> class.</summary>
     /// <param name="contextSwitch">The context switch to determine if the trigger is enabled.</param>
     public DatabaseTriggerForHasConcurrencyToken(IContextSwitch<IDatabaseTriggerForHasConcurrencyToken> contextSwitch) :
-        base(contextSwitch)
-    {
-    }
+        base(contextSwitch) { }
 }

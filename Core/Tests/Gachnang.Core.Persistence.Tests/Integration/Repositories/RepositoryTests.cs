@@ -1,11 +1,11 @@
 using System.Globalization;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Gachnang.Core.Data;
 using Gachnang.Core.Data.Repositories;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Logger;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Core.Integration.Repositories;
 
@@ -89,8 +89,8 @@ public class RepositoryTests : IAsyncLifetime
         }
 
         // Assert
-        IReadOnlyList<TestEntity> result =
-            await unitOfWork.TestEntityRepository.GetByIdsAsync(entities.Select(e => e.Id));
+        IReadOnlyList<TestEntity> result
+            = await unitOfWork.TestEntityRepository.GetByIdsAsync(entities.Select(e => e.Id));
         Assert.Equal(5, entities.Count);
         Assert.Equal(5, result.Count);
 
@@ -152,8 +152,8 @@ public class RepositoryTests : IAsyncLifetime
             await unitOfWork.CommitAsync();
         }
 
-        TestEntity entity =
-            (await unitOfWork.TestEntityRepository.GetAllAsync(asNoTracking: true)).First(e =>
+        TestEntity entity
+            = (await unitOfWork.TestEntityRepository.GetAllAsync(asNoTracking: true)).First(e =>
                 string.Equals(e.Value, value, StringComparison.Ordinal));
 
         // Act & Assert
@@ -181,8 +181,8 @@ public class RepositoryTests : IAsyncLifetime
             await unitOfWork.CommitAsync();
         }
 
-        TestEntity entity =
-            (await unitOfWork.TestEntityRepository.GetAllAsync(asNoTracking: true)).First(e =>
+        TestEntity entity
+            = (await unitOfWork.TestEntityRepository.GetAllAsync(asNoTracking: true)).First(e =>
                 string.Equals(e.Value, value, StringComparison.Ordinal));
 
         scope.ServiceProvider.GetRequiredService<TestDbContext>().ChangeTracker.Clear();
@@ -213,8 +213,8 @@ public class RepositoryTests : IAsyncLifetime
             await unitOfWork.CommitAsync();
         }
 
-        TestEntity entity =
-            (await unitOfWork.TestEntityRepository.GetAllAsync(asNoTracking: true)).First(e =>
+        TestEntity entity
+            = (await unitOfWork.TestEntityRepository.GetAllAsync(asNoTracking: true)).First(e =>
                 string.Equals(e.Value, value, StringComparison.Ordinal));
 
         // Act
@@ -251,8 +251,8 @@ public class RepositoryTests : IAsyncLifetime
             await unitOfWork.CommitAsync();
         }
 
-        TestEntity entity =
-            (await unitOfWork.TestEntityRepository.GetAllAsync(asNoTracking: true)).First(e =>
+        TestEntity entity
+            = (await unitOfWork.TestEntityRepository.GetAllAsync(asNoTracking: true)).First(e =>
                 string.Equals(e.Value, value, StringComparison.Ordinal));
 
         // Act
@@ -301,8 +301,8 @@ public class RepositoryTests : IAsyncLifetime
             await unitOfWork.CommitAsync();
         }
 
-        TestEntity entity =
-            (await unitOfWork.TestEntityRepository.GetAllAsync(asNoTracking: true)).First(e =>
+        TestEntity entity
+            = (await unitOfWork.TestEntityRepository.GetAllAsync(asNoTracking: true)).First(e =>
                 string.Equals(e.Value, value, StringComparison.Ordinal));
 
         scope.ServiceProvider.GetRequiredService<TestDbContext>().ChangeTracker.Clear();

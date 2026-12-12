@@ -11,9 +11,7 @@ internal sealed class AuthApplicationManager : OpenIddictApplicationManager<Auth
         IOpenIddictApplicationCache<AuthApplication> cache,
         ILogger<AuthApplicationManager> logger,
         IOptionsMonitor<OpenIddictCoreOptions> options,
-        IOpenIddictApplicationStore<AuthApplication> store) : base(cache, logger, options, store)
-    {
-    }
+        IOpenIddictApplicationStore<AuthApplication> store) : base(cache, logger, options, store) { }
 
     /// <inheritdoc />
     public async ValueTask SetClientSecretAsync(

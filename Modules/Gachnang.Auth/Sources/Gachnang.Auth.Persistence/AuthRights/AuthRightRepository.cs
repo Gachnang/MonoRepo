@@ -1,10 +1,9 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.Contexts;
-using Gachnang.Core.Entities;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthRights;
 
@@ -13,9 +12,7 @@ internal sealed class AuthRightRepository : HistoryRepository<AuthDbContext, Aut
 {
     public AuthRightRepository(AuthDbContext dbContext, ILogger<AuthRightRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     /// <inheritdoc />
     public async Task<PagedResult<AuthRight>> GetPagedListAsync(
@@ -46,7 +43,7 @@ internal sealed class AuthRightRepository : HistoryRepository<AuthDbContext, Aut
     {
         return await GetQueryable(asNoTracking)
             .Where(role => role.NormalizedRightName == normalizedRightName &&
-                           (!excludedRightId.HasValue || role.Id != excludedRightId))
+                (!excludedRightId.HasValue || role.Id != excludedRightId))
             .FirstOrDefaultAsync(cancellationToken);
     }
 

@@ -1,14 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography.X509Certificates;
-using Hangfire;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using OpenIddict.Abstractions;
-using OpenIddict.Core;
 using Gachnang.Auth.AuthApplications;
 using Gachnang.Auth.AuthAuthorizations;
 using Gachnang.Auth.AuthRights;
@@ -23,6 +14,15 @@ using Gachnang.Auth.Shedulers;
 using Gachnang.Core;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Identity;
+using Hangfire;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using OpenIddict.Abstractions;
+using OpenIddict.Core;
 
 namespace Gachnang.Auth;
 
@@ -33,7 +33,9 @@ public static class ServiceRegistrationAuthApplication
     /// <param name="serviceCollection">The <see cref="IServiceCollection" /> to add services to.</param>
     /// <param name="withSheduler">A value indicating whether to include sheduler services.</param>
     /// <returns>The same service collection so that multiple calls can be chained.</returns>
-    public static IServiceCollection AddGachnangAuthApplication(this IServiceCollection serviceCollection, bool withSheduler)
+    public static IServiceCollection AddGachnangAuthApplication(
+        this IServiceCollection serviceCollection,
+        bool withSheduler)
     {
         IConfiguration configuration = serviceCollection.GetConfiguration();
         return withSheduler
@@ -59,8 +61,8 @@ public static class ServiceRegistrationAuthApplication
     [SuppressMessage(
         "MA0051",
         "MA0051",
-        Justification =
-            "Conventional service registration pattern; splitting would scatter related registrations across multiple methods, making it harder to see what's registered for this module.")]
+        Justification
+            = "Conventional service registration pattern; splitting would scatter related registrations across multiple methods, making it harder to see what's registered for this module.")]
     private static IServiceCollection AddGachnangAuthApplicationServices(
         this IServiceCollection serviceCollection,
         IConfiguration configuration)
@@ -289,15 +291,15 @@ public static class ServiceRegistrationAuthApplication
 
         // ReSharper disable once SwitchExpressionHandlesSomeKnownEnumValuesWithExceptionInDefault
         return certType switch
-        {
-            X509ContentType.Pfx => X509CertificateLoader.LoadPkcs12(
-                encryptionKeyBytes,
-                key,
-                X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.EphemeralKeySet),
-            X509ContentType.Cert => X509CertificateLoader.LoadCertificate(encryptionKeyBytes),
-            _ => throw new InvalidOperationException(
-                "Invalid encryption certificate: Only a Pkcs12, Pfx or unencrypted X.509 certificate is supported"),
-        };
+               {
+                   X509ContentType.Pfx => X509CertificateLoader.LoadPkcs12(
+                       encryptionKeyBytes,
+                       key,
+                       X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.EphemeralKeySet),
+                   X509ContentType.Cert => X509CertificateLoader.LoadCertificate(encryptionKeyBytes),
+                   _ => throw new InvalidOperationException(
+                       "Invalid encryption certificate: Only a Pkcs12, Pfx or unencrypted X.509 certificate is supported"),
+               };
     }
 
     /// <summary>Configures the application to use Gachnang.Auth.Application.</summary>
@@ -310,8 +312,8 @@ public static class ServiceRegistrationAuthApplication
         // shedulers
         app.UseGachnangCoreShedulers();
 
-        OpenIddictCleanupJobOptions cleanupJobOptions =
-            app.ApplicationServices.GetRequiredService<IOptions<OpenIddictCleanupJobOptions>>().Value;
+        OpenIddictCleanupJobOptions cleanupJobOptions
+            = app.ApplicationServices.GetRequiredService<IOptions<OpenIddictCleanupJobOptions>>().Value;
         IRecurringJobManager recurringJobManager = app.ApplicationServices.GetRequiredService<IRecurringJobManager>();
 
         recurringJobManager.AddOrUpdate<OpenIddictCleanupJob>(

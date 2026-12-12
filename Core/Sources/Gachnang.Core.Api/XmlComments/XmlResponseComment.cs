@@ -1,6 +1,13 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gachnang.Core.XmlComments;
 
 /// <summary>Structured representation of a &lt;response&gt; element from an XML documentation comment.</summary>
+[SuppressMessage(
+    "ReSharper",
+    "UnusedAutoPropertyAccessor.Global",
+    Justification
+        = "Public comment-model type: generated endpoint code constructs it through XmlComment.Responses (new XmlResponseComment(...)) with the parsed response documentation; the properties keep the response shape of the public metadata model.")]
 public class XmlResponseComment
 {
     /// <summary>Initializes a new instance of the <see cref="XmlResponseComment" /> class.</summary>

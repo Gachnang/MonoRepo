@@ -1,6 +1,3 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthApplications;
 using Gachnang.Auth.AuthAuthorizations;
 using Gachnang.Auth.AuthScopes;
@@ -8,6 +5,9 @@ using Gachnang.Auth.AuthTokens;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core;
 using Gachnang.Core.Extensions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth;
 

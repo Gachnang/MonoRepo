@@ -1,10 +1,10 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Time.Testing;
 using Gachnang.Core.Data;
 using Gachnang.Core.Data.Repositories;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Gachnang.Core.Integration.Triggers;
 
@@ -56,7 +56,14 @@ public class DatabaseTriggerForHasLastModificationTimeTests : IAsyncLifetime
         // Arrange
         await using AsyncServiceScope scope = _serviceProvider.CreateAsyncScope();
         TestUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<TestUnitOfWork>();
-        DateTimeOffset fakedTime = new(2022, 1, 1, 0, 0, 0, TimeSpan.FromHours(1));
+        DateTimeOffset fakedTime = new(
+            2022,
+            1,
+            1,
+            0,
+            0,
+            0,
+            TimeSpan.FromHours(1));
         _fakeTimeProvider.SetUtcNow(fakedTime);
 
         // Value is to scope the data
@@ -109,7 +116,14 @@ public class DatabaseTriggerForHasLastModificationTimeTests : IAsyncLifetime
         // Arrange
         await using AsyncServiceScope scope = _serviceProvider.CreateAsyncScope();
         TestUnitOfWork unitOfWork = scope.ServiceProvider.GetRequiredService<TestUnitOfWork>();
-        DateTimeOffset fakedTime = new(2022, 1, 1, 0, 0, 0, TimeSpan.FromHours(1));
+        DateTimeOffset fakedTime = new(
+            2022,
+            1,
+            1,
+            0,
+            0,
+            0,
+            TimeSpan.FromHours(1));
         _fakeTimeProvider.SetUtcNow(fakedTime);
 
         // Value is to scope the data

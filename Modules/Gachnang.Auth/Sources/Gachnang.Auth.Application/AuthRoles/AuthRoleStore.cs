@@ -1,15 +1,15 @@
 using System.Globalization;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
 using Gachnang.Core.Extensions;
+using Microsoft.AspNetCore.Identity;
 
 namespace Gachnang.Auth.AuthRoles;
 
 /// <summary>
 ///     Wraps the stores around our own repositories.
 ///     <para>
-///         Every read merges what the current unit of work has not committed yet, so a role or claim added in the
-///         same transaction is found before it is saved; nothing crosses the commit boundary.
+///         Every read merges what the current unit of work has not committed yet, so a role or claim added in the same
+///         transaction is found before it is saved; nothing crosses the commit boundary.
 ///     </para>
 /// </summary>
 internal sealed class AuthRoleStore : IAuthRoleStore
@@ -37,8 +37,8 @@ internal sealed class AuthRoleStore : IAuthRoleStore
         using (_unitOfWork.DatabaseFilters.SoftDelete.Disable())
         {
             // there could be multiple claims of the same type with different values
-            IReadOnlyList<AuthRoleClaim> existingClaims =
-                await _unitOfWork.AuthRoleClaims.GetByRoleIdAndClaimTypeWithLocalChangesAsync(
+            IReadOnlyList<AuthRoleClaim> existingClaims
+                = await _unitOfWork.AuthRoleClaims.GetByRoleIdAndClaimTypeWithLocalChangesAsync(
                     role.Id,
                     claim.Type,
                     cancellationToken);
@@ -85,8 +85,8 @@ internal sealed class AuthRoleStore : IAuthRoleStore
     public async Task RemoveClaimAsync(AuthRole role, Claim claim, CancellationToken cancellationToken = new())
     {
         // there could be multiple claims of the same type with different values
-        IReadOnlyList<AuthRoleClaim> existingClaims =
-            await _unitOfWork.AuthRoleClaims.GetByRoleIdAndClaimTypeWithLocalChangesAsync(
+        IReadOnlyList<AuthRoleClaim> existingClaims
+            = await _unitOfWork.AuthRoleClaims.GetByRoleIdAndClaimTypeWithLocalChangesAsync(
                 role.Id,
                 claim.Type,
                 cancellationToken);

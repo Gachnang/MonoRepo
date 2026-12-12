@@ -1,11 +1,9 @@
-using Aspire.Hosting.Docker.Resources.ComposeNodes;
 using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.Publishing;
 
 namespace Gachnang.Aspire.Extensions;
 
-/// <summary>Provides the Docker Compose shape of the deployed stack: everything the development model does not
-///     need.</summary>
+/// <summary>Provides the Docker Compose shape of the deployed stack: everything the development model does not need.</summary>
 internal static class DockerComposeDeploymentExtensions
 {
     /// <summary>Host port of the public gateway, the address the probes and the docs use.</summary>
@@ -17,22 +15,29 @@ internal static class DockerComposeDeploymentExtensions
     /// <summary>Host port of the dashboard, bound to the loopback address.</summary>
     private const int DashboardHostPort = 8888;
 
-    /// <summary>Image the database one-shot runs the <c>sqlcmd</c> out of; it has to stay the image SQL Server runs
-    ///     on, or the one-shot pays for a second multi-gigabyte image.</summary>
-    /// <remarks>shortcut: pinned while the SQL Server container follows the Aspire default image, on an Aspire upgrade
-    ///     check that both are the same image.</remarks>
+    /// <summary>
+    ///     Image the database one-shot runs the <c>sqlcmd</c> out of; it has to stay the image SQL Server runs on, or the
+    ///     one-shot pays for a second multi-gigabyte image.
+    /// </summary>
+    /// <remarks>
+    ///     shortcut: pinned while the SQL Server container follows the Aspire default image, on an Aspire upgrade check
+    ///     that both are the same image.
+    /// </remarks>
     private const string SqlCmdImage = "mcr.microsoft.com/mssql/server:2022-latest";
 
-    /// <summary>Adds the Docker Compose environment and shapes every resource for deployment: entry points, images,
-    ///     restart policies and databases.</summary>
+    /// <summary>
+    ///     Adds the Docker Compose environment and shapes every resource for deployment: entry points, images, restart
+    ///     policies and databases.
+    /// </summary>
     /// <param name="builder">The builder the app model is built on.</param>
     /// <param name="targets">The resources the stack ships.</param>
     /// <returns>The builder, for chaining.</returns>
-    /// <remarks>Call it outside run mode only: the fixed host ports and restart policies belong to the artifact
-    ///     <c>aspire publish</c> and <c>aspire deploy</c> write and would collide with the development stack. The
-    ///     compose environment is also what makes a resource ship at all - one unreachable from it gets no build step
-    ///     and no entry in the compose file, which is why this lives in the deployment path and not in the dev
-    ///     model.</remarks>
+    /// <remarks>
+    ///     Call it outside run mode only: the fixed host ports and restart policies belong to the artifact
+    ///     <c>aspire publish</c> and <c>aspire deploy</c> write and would collide with the development stack. The compose
+    ///     environment is also what makes a resource ship at all - one unreachable from it gets no build step and no entry in
+    ///     the compose file, which is why this lives in the deployment path and not in the dev model.
+    /// </remarks>
     public static IDistributedApplicationBuilder WithDockerComposeDeployment(
         this IDistributedApplicationBuilder builder,
         DockerComposeDeploymentTargets targets)
@@ -49,8 +54,10 @@ internal static class DockerComposeDeploymentExtensions
         return builder;
     }
 
-    /// <summary>Adds the compose environment with its dashboard and publishes the two gateways, the only services the
-    ///     machine reaches.</summary>
+    /// <summary>
+    ///     Adds the compose environment with its dashboard and publishes the two gateways, the only services the machine
+    ///     reaches.
+    /// </summary>
     private static void AddEntryPoints(IDistributedApplicationBuilder builder, DockerComposeDeploymentTargets targets)
     {
         // The dashboard is the only way to watch a hand deployed stack, so it gets a fixed host port too - on the
@@ -65,16 +72,23 @@ internal static class DockerComposeDeploymentExtensions
         targets.GatewayPrivate.WithExternalHttpEndpoints().WithComposeHostPort(PrivateGatewayHostPort);
     }
 
-    /// <summary>The projects whose image this build produces. Redis and SQL Server are pulled, so their image names
-    ///     stay untouched.</summary>
-    private static IResourceBuilder<DotnetProjectResource>[] BuiltProjects(DockerComposeDeploymentTargets targets) =>
-    [
-        targets.GatewayPublic, targets.GatewayPrivate, targets.AuthService, targets.UrlShortenerService,
-        targets.AuthMigratorRunner,
-    ];
+    /// <summary>
+    ///     The projects whose image this build produces. Redis and SQL Server are pulled, so their image names stay
+    ///     untouched.
+    /// </summary>
+    private static IResourceBuilder<DotnetProjectResource>[] BuiltProjects(DockerComposeDeploymentTargets targets)
+    {
+        return
+        [
+            targets.GatewayPublic, targets.GatewayPrivate, targets.AuthService, targets.UrlShortenerService,
+            targets.AuthMigratorRunner,
+        ];
+    }
 
-    /// <summary>Gives every project of the stack an image with a release identity and a timezone, and turns the gateway
-    ///     targets plain http.</summary>
+    /// <summary>
+    ///     Gives every project of the stack an image with a release identity and a timezone, and turns the gateway
+    ///     targets plain http.
+    /// </summary>
     private static void ConfigureImages(DockerComposeDeploymentTargets targets, string imageTag)
     {
         // The image of a project comes from the SDK container publish and carries no timezone, the apps would run UTC.
@@ -93,14 +107,18 @@ internal static class DockerComposeDeploymentExtensions
         targets.GatewayPrivate.WithPlainHttpProxyTargets();
     }
 
-    /// <summary>Points the OAuth login of the Swagger UIs at the origins a browser can reach instead of at the auth
-    ///     server endpoint of the development model.</summary>
-    /// <remarks>Only the two gateways face the machine and the private one routes <c>/connect</c>, so the auth server
-    ///     address the development model wrote is unreachable from outside the compose network. Both origins are
-    ///     parameters - <c>GatewayPublicBaseUrl</c>, <c>GatewayPrivateBaseUrl</c> and <c>KnownProxyNetwork</c>, see
+    /// <summary>
+    ///     Points the OAuth login of the Swagger UIs at the origins a browser can reach instead of at the auth server
+    ///     endpoint of the development model.
+    /// </summary>
+    /// <remarks>
+    ///     Only the two gateways face the machine and the private one routes <c>/connect</c>, so the auth server address
+    ///     the development model wrote is unreachable from outside the compose network. Both origins are parameters -
+    ///     <c>GatewayPublicBaseUrl</c>, <c>GatewayPrivateBaseUrl</c> and <c>KnownProxyNetwork</c>, see
     ///     [Parameters](../README.md#parameters) - so a stack behind a name and a TLS terminator sets its own values in
-    ///     <c>.env.Production</c>. The redirect uris name both gateway origins and nothing else: the Swagger UIs of the
-    ///     auth server and of the shortener are not published, nothing could redirect to them.</remarks>
+    ///     <c>.env.Production</c>. The redirect uris name both gateway origins and nothing else: the Swagger UIs of the auth
+    ///     server and of the shortener are not published, nothing could redirect to them.
+    /// </remarks>
     private static void ConfigureBrowserOrigins(
         IDistributedApplicationBuilder builder,
         DockerComposeDeploymentTargets targets)
@@ -117,7 +135,10 @@ internal static class DockerComposeDeploymentExtensions
         // every service WithSwaggerUiOAuth configured, the migrator runner is not one of them
         IResourceBuilder<DotnetProjectResource>[] swaggerLoginServices =
         [
-            targets.GatewayPublic, targets.GatewayPrivate, targets.AuthService, targets.UrlShortenerService,
+            targets.GatewayPublic,
+            targets.GatewayPrivate,
+            targets.AuthService,
+            targets.UrlShortenerService,
         ];
 
         foreach (IResourceBuilder<DotnetProjectResource> service in swaggerLoginServices)
@@ -150,8 +171,7 @@ internal static class DockerComposeDeploymentExtensions
                 $"[\"{publicBaseUrl}{swaggerRedirect}\",\"{privateBaseUrl}{swaggerRedirect}\"]"));
     }
 
-    /// <summary>Chooses where the built images ship: archives next to the compose file, or a registry they get pushed
-    ///     to.</summary>
+    /// <summary>Chooses where the built images ship: archives next to the compose file, or a registry they get pushed to.</summary>
     private static void ConfigureImageDestination(
         IDistributedApplicationBuilder builder,
         DockerComposeDeploymentTargets targets,
@@ -165,7 +185,7 @@ internal static class DockerComposeDeploymentExtensions
             // Archives instead of a push keeps the artifact folder self contained: copy it to a server, load the tars,
             // compose up. The publishing script passes deployment:imageOutputPath to put them into its own folder.
             string imageOutputPath = builder.Configuration["deployment:imageOutputPath"] ??
-                                     Path.Combine(builder.AppHostDirectory, "aspire-output", "images");
+                Path.Combine(builder.AppHostDirectory, "aspire-output", "images");
 
 #pragma warning disable ASPIREPIPELINES003 // Remote image naming and container build options are experimental in 17.0
             foreach (IResourceBuilder<DotnetProjectResource> project in BuiltProjects(targets))
@@ -197,8 +217,10 @@ internal static class DockerComposeDeploymentExtensions
         }
     }
 
-    /// <summary>Gives every service of the stack the restart policy of its lifetime and drops the fixed container names
-    ///     of the development model.</summary>
+    /// <summary>
+    ///     Gives every service of the stack the restart policy of its lifetime and drops the fixed container names of the
+    ///     development model.
+    /// </summary>
     private static void ConfigureRestartPolicies(DockerComposeDeploymentTargets targets)
     {
         // Compose has no job type: the runner migrates once - schema and data - and stays down. Failed
@@ -214,13 +236,14 @@ internal static class DockerComposeDeploymentExtensions
         // against an unmigrated schema and an empty right catalogue.
         targets.AuthService.PublishAsDockerComposeService((_, composeService) =>
         {
-            composeService.DependsOn[targets.AuthMigratorRunner.Resource.Name] =
-                new ServiceDependency { Condition = "service_completed_successfully" };
+            composeService.DependsOn[targets.AuthMigratorRunner.Resource.Name]
+                = new() { Condition = "service_completed_successfully" };
         });
 
         IResourceBuilder<IComputeResource>[] longRunning =
         [
-            targets.GatewayPublic, targets.GatewayPrivate, targets.AuthService, targets.UrlShortenerService,
+            targets.GatewayPublic, targets.GatewayPrivate,
+            targets.AuthService, targets.UrlShortenerService,
             targets.Redis, targets.SqlServer,
         ];
 
@@ -237,19 +260,21 @@ internal static class DockerComposeDeploymentExtensions
         }
     }
 
-    /// <summary>Adds the one-shot that creates every declared database and orders every service that reads one behind
-    ///     it.</summary>
-    /// <remarks><c>AddDatabase</c> tells Aspire about a database in development, the compose publisher ships only the
-    ///     SQL Server container. Compose starts the one-shot the moment the server container is up, not the moment it
-    ///     answers, so the step is idempotent and retried: the doubling delay of on-failure reaches its one minute cap
-    ///     after ten attempts, and 30 of them outlast the first-boot setup of SQL Server by far. Nothing downstream
-    ///     starts before it exits 0.</remarks>
+    /// <summary>Adds the one-shot that creates every declared database and orders every service that reads one behind it.</summary>
+    /// <remarks>
+    ///     <c>AddDatabase</c> tells Aspire about a database in development, the compose publisher ships only the SQL
+    ///     Server container. Compose starts the one-shot the moment the server container is up, not the moment it answers, so
+    ///     the step is idempotent and retried: the doubling delay of on-failure reaches its one minute cap after ten attempts,
+    ///     and 30 of them outlast the first-boot setup of SQL Server by far. Nothing downstream starts before it exits 0.
+    /// </remarks>
     private static void AddDatabases(IDistributedApplicationBuilder builder, DockerComposeDeploymentTargets targets)
     {
         string[] createDatabaseStatements =
         [
-            .. from database in builder.Resources.OfType<SqlServerDatabaseResource>()
-            select $"IF DB_ID(N'{database.DatabaseName}') IS NULL CREATE DATABASE [{database.DatabaseName}];",
+            .. from database in
+                   builder.Resources.OfType<SqlServerDatabaseResource>()
+               select
+                   $"IF DB_ID(N'{database.DatabaseName}') IS NULL CREATE DATABASE [{database.DatabaseName}];",
         ];
 
         builder
@@ -279,8 +304,7 @@ internal static class DockerComposeDeploymentExtensions
         foreach (IResourceBuilder<DotnetProjectResource> consumer in databaseConsumers)
         {
             consumer.PublishAsDockerComposeService((_, composeService) =>
-                composeService.DependsOn["create-databases"] =
-                    new ServiceDependency { Condition = "service_completed_successfully" });
+                composeService.DependsOn["create-databases"] = new() { Condition = "service_completed_successfully" });
         }
     }
 }

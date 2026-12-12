@@ -1,17 +1,14 @@
-using Microsoft.Extensions.Logging;
 using Gachnang.Core.Contexts;
 using Gachnang.Core.Entities;
-using Gachnang.Core.Extensions;
 using Gachnang.Core.Pagination;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Core.Repositories;
 
 /// <summary>
 ///     Implements the history reads of <see cref="IHistoryRepository{TEntity,TKey}" /> for an entity with
 ///     <see cref="IHasHistory{TKey}" />, so a module repository does not have to delegate them itself.
-///     <para>
-///         Like <see cref="Repository{TDbContext,TEntity,TKey}" /> this repository is not thread safe.
-///     </para>
+///     <para>Like <see cref="Repository{TDbContext,TEntity,TKey}" /> this repository is not thread safe.</para>
 /// </summary>
 /// <typeparam name="TDbContext">The type of the database context.</typeparam>
 /// <typeparam name="TEntity">The type of the entity with <see cref="IHasHistory{TKey}" />.</typeparam>
@@ -26,9 +23,7 @@ public abstract class HistoryRepository<TDbContext, TEntity, TKey> : Repository<
     /// <param name="dbContext">The database context.</param>
     /// <param name="logger">The logger.</param>
     protected HistoryRepository(TDbContext dbContext, ILogger<Repository<TDbContext, TEntity, TKey>>? logger = null)
-        : base(dbContext, logger)
-    {
-    }
+        : base(dbContext, logger) { }
 
     /// <inheritdoc />
     public virtual Task<PagedResult<IHistoryEntry<TKey>>> GetHistoriesByIdAsync(

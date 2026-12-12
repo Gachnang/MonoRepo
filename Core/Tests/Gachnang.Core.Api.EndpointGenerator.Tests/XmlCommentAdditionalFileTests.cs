@@ -19,14 +19,17 @@ public class XmlCommentAdditionalFileTests
         CancellationToken cancellationToken = default)
     {
         string contractSource = Header +
-                                "namespace TestNs.Contract\n{\n" +
-                                "public interface IContractService\n{" +
-                                "[Get(\"/items/{id}\")] Task<int> GetItem(int id);\n" +
-                                "[Post(\"/items\")] Task<System.Guid> Create();\n" +
-                                "}\n}";
+            "namespace TestNs.Contract\n{\n" +
+            "public interface IContractService\n{" +
+            "[Get(\"/items/{id}\")] Task<int> GetItem(int id);\n" +
+            "[Post(\"/items\")] Task<System.Guid> Create();\n" +
+            "}\n}";
 
         CSharpParseOptions parseOptions = new(LanguageVersion.Preview);
-        SyntaxTree tree = CSharpSyntaxTree.ParseText(contractSource, parseOptions);
+        SyntaxTree tree = CSharpSyntaxTree.ParseText(
+            contractSource,
+            parseOptions,
+            cancellationToken: cancellationToken);
 
         // Build a managed-only reference set: BuildReferences() includes native/unmanaged DLLs from the shared
         // frameworks which Roslyn cannot read when compiling AND emitting an assembly, so filter to valid metadata.
@@ -39,7 +42,7 @@ public class XmlCommentAdditionalFileTests
 
         cancellationToken.ThrowIfCancellationRequested();
         await using MemoryStream stream = new();
-        EmitResult result = contract.Emit(stream);
+        EmitResult result = contract.Emit(stream, cancellationToken: cancellationToken);
         Assert.True(result.Success, string.Join("\n", result.Diagnostics.Select(d => d.ToString())));
 
         return MetadataReference.CreateFromImage(stream.ToArray());
@@ -54,8 +57,8 @@ public class XmlCommentAdditionalFileTests
 
         Dictionary<string, string> sources = new(StringComparer.Ordinal)
         {
-            ["FeatureEndpoints.cs"] =
-                "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<TestNs.Contract.IContractService>] public sealed class FeatureEndpoints : IContractServiceEndpoints {} }",
+            ["FeatureEndpoints.cs"]
+                = "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<TestNs.Contract.IContractService>] public sealed class FeatureEndpoints : IContractServiceEndpoints {} }",
         };
 
         (Dictionary<string, string> generated, _) = await GeneratorTestHelper.RunGeneratorAsync(
@@ -76,12 +79,12 @@ public class XmlCommentAdditionalFileTests
         Dictionary<string, string> additionalFiles = new(StringComparer.Ordinal)
         {
             ["Gachnang.Contract.xml"] = "<doc>\n" +
-                                  "  <members>\n" +
-                                  "    <member name=\"M:TestNs.Contract.IContractService.GetItem(System.Int32)~System.Threading.Tasks.Task{System.Int32}\">\n" +
-                                  "      <summary>Fetches an item by its identifier.</summary>\n" +
-                                  "    </member>\n" +
-                                  "  </members>\n" +
-                                  "</doc>",
+                "  <members>\n" +
+                "    <member name=\"M:TestNs.Contract.IContractService.GetItem(System.Int32)~System.Threading.Tasks.Task{System.Int32}\">\n" +
+                "      <summary>Fetches an item by its identifier.</summary>\n" +
+                "    </member>\n" +
+                "  </members>\n" +
+                "</doc>",
         };
 
         Dictionary<string, string> generated = await GenerateForMetadataInterfaceAsync(additionalFiles);
@@ -131,14 +134,14 @@ public class XmlCommentAdditionalFileTests
         Dictionary<string, string> additionalFiles = new(StringComparer.Ordinal)
         {
             ["Gachnang.Contract.xml"] = "<doc>\n" +
-                                  "  <members>\n" +
-                                  "    <member name=\"M:TestNs.Contract.IContractService.Create\">\n" +
-                                  "      <summary>Creates a new resource.</summary>\n" +
-                                  "      <remarks><code>var id = await service.Create();</code></remarks>\n" +
-                                  "      <returns>The created identifier.</returns>\n" +
-                                  "    </member>\n" +
-                                  "  </members>\n" +
-                                  "</doc>",
+                "  <members>\n" +
+                "    <member name=\"M:TestNs.Contract.IContractService.Create\">\n" +
+                "      <summary>Creates a new resource.</summary>\n" +
+                "      <remarks><code>var id = await service.Create();</code></remarks>\n" +
+                "      <returns>The created identifier.</returns>\n" +
+                "    </member>\n" +
+                "  </members>\n" +
+                "</doc>",
         };
 
         Dictionary<string, string> generated = await GenerateForMetadataInterfaceAsync(additionalFiles);
@@ -159,13 +162,13 @@ public class XmlCommentAdditionalFileTests
     {
         Dictionary<string, string> sources = new(StringComparer.Ordinal)
         {
-            ["ISourceService.cs"] =
-                Header +
+            ["ISourceService.cs"]
+                = Header +
                 "namespace TestNs { public interface ISourceService {\n" +
                 "/// <summary>In-source docs.</summary>\n" +
                 "[Get(\"/items\")] Task<int> GetItem(); } }",
-            ["FeatureEndpoints.cs"] =
-                "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<ISourceService>] public sealed class FeatureEndpoints : ISourceServiceEndpoints {} }",
+            ["FeatureEndpoints.cs"]
+                = "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<ISourceService>] public sealed class FeatureEndpoints : ISourceServiceEndpoints {} }",
         };
 
         (Dictionary<string, string> generated, _) = await GeneratorTestHelper.RunGeneratorAsync(sources);

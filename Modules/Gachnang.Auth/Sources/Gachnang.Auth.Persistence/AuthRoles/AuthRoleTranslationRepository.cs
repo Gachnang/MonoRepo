@@ -1,21 +1,20 @@
+using Gachnang.Auth.Contexts;
+using Gachnang.Core.Extensions;
+using Gachnang.Core.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Gachnang.Auth.Contexts;
-using Gachnang.Core.Entities;
-using Gachnang.Core.Extensions;
-using Gachnang.Core.Pagination;
-using Gachnang.Core.Repositories;
 
 namespace Gachnang.Auth.AuthRoles;
 
 internal sealed class AuthRoleTranslationRepository :
-    HistoryRepository<AuthDbContext, AuthRoleTranslation, AuthRoleTranslationId>, IAuthRoleTranslationRepository
+    HistoryRepository<AuthDbContext, AuthRoleTranslation, AuthRoleTranslationId>,
+    IAuthRoleTranslationRepository
 {
-    /// <inheritdoc />
+    /// <summary>Initializes a new instance of the <see cref="AuthRoleTranslationRepository" /> class.</summary>
+    /// <param name="dbContext">The database context used for data access.</param>
+    /// <param name="logger">The logger instance for logging operations.</param>
     public AuthRoleTranslationRepository(AuthDbContext dbContext, ILogger<AuthRoleTranslationRepository>? logger = null)
-        : base(dbContext, logger)
-    {
-    }
+        : base(dbContext, logger) { }
 
     /// <inheritdoc />
     public async Task<long?> GetMaxConcurrencyTokenAsync(CancellationToken cancellationToken = default)

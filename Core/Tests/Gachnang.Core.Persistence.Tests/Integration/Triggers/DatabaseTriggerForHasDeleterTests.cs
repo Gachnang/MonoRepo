@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Gachnang.Core.Data;
 using Gachnang.Core.Data.Repositories;
 using Gachnang.Core.Extensions;
@@ -7,6 +5,8 @@ using Gachnang.Core.Identity;
 using Gachnang.Core.Logger;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Core.Integration.Triggers;
 
@@ -73,7 +73,7 @@ public class DatabaseTriggerForHasDeleterTests : IAsyncLifetime
             {
                 await using (await unitOfWork.BeginAsync())
                 {
-                    userIdToEntity[userId] = (await unitOfWork.TestEntityRepository.RemoveAsync(entity))!;
+                    userIdToEntity[userId] = (await unitOfWork.TestEntityRepository.RemoveAsync(entity));
                     await unitOfWork.CommitAsync();
                 }
             }
@@ -129,7 +129,7 @@ public class DatabaseTriggerForHasDeleterTests : IAsyncLifetime
             {
                 await using (await unitOfWork.BeginAsync())
                 {
-                    userIdToEntity[userId] = (await unitOfWork.TestEntityRepository.RemoveAsync(entity))!;
+                    userIdToEntity[userId] = (await unitOfWork.TestEntityRepository.RemoveAsync(entity));
                     await unitOfWork.CommitAsync();
                 }
             }
@@ -183,7 +183,7 @@ public class DatabaseTriggerForHasDeleterTests : IAsyncLifetime
                 {
                     using (unitOfWork.DatabaseTriggers.HasDeleter.Disable())
                     {
-                        userIdToEntity[userId] = (await unitOfWork.TestEntityRepository.RemoveAsync(entity))!;
+                        userIdToEntity[userId] = (await unitOfWork.TestEntityRepository.RemoveAsync(entity));
                         await unitOfWork.CommitAsync();
                     }
                 }

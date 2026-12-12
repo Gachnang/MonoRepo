@@ -15,11 +15,11 @@ public static class ApiAudienceExtensions
     public static string ToStringFast(this ApiAudience audience)
     {
         return audience switch
-        {
-            ApiAudience.Public => nameof(ApiAudience.Public),
-            ApiAudience.Private => nameof(ApiAudience.Private),
-            _ => throw new ArgumentOutOfRangeException(nameof(audience), audience, null),
-        };
+               {
+                   ApiAudience.Public  => nameof(ApiAudience.Public),
+                   ApiAudience.Private => nameof(ApiAudience.Private),
+                   _                   => throw new ArgumentOutOfRangeException(nameof(audience), audience, null),
+               };
     }
 
     /// <summary>Tries to parse the specified string to an <see cref="ApiAudience" /> value in a fast, case-insensitive way.</summary>
@@ -45,7 +45,7 @@ public static class ApiAudienceExtensions
             return true;
         }
 
-        audience = default;
+        audience = default(ApiAudience);
         return false;
     }
 }

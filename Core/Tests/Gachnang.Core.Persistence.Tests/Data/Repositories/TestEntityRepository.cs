@@ -1,8 +1,7 @@
-using Microsoft.Extensions.Logging;
-using Gachnang.Core.Entities;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Repositories;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Core.Data.Repositories;
 
@@ -10,22 +9,20 @@ internal sealed class TestEntityRepository : HistoryRepository<TestDbContext, Te
     ITestEntityRepository
 {
     /// <summary>Compiled query for filtering and counting <see cref="TestEntity" />s.</summary>
-    private static readonly Func<TestDbContext, TestEntityRequest?, Task<int>> FilteredQueryCount =
-        EF.CompileAsyncQuery((TestDbContext context, TestEntityRequest? request) =>
+    private static readonly Func<TestDbContext, TestEntityRequest?, Task<int>> FilteredQueryCount
+        = EF.CompileAsyncQuery((TestDbContext context, TestEntityRequest? request) =>
             ApplyFilter(GetQueryable(context, true), request).Count());
 
     /// <summary>Compiled query for filtering and paging <see cref="TestEntity" />s.</summary>
     private static readonly Func<TestDbContext, TestEntityRequest?, int, int, bool, IAsyncEnumerable<TestEntity>>
-        FilteredQueryValues =
-            EF.CompileAsyncQuery((TestDbContext context, TestEntityRequest? request, int skip, int take,
-                bool asNoTracking) => ApplyFilter(GetQueryable(context, asNoTracking), request).PageBy(skip, take));
+        FilteredQueryValues
+            = EF.CompileAsyncQuery((TestDbContext context, TestEntityRequest? request, int skip, int take,
+                                    bool asNoTracking) => ApplyFilter(GetQueryable(context, asNoTracking), request)
+                .PageBy(skip, take));
 
-    /// <inheritdoc />
     public TestEntityRepository(TestDbContext dbContext, ILogger<TestEntityRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     /// <inheritdoc />
     public async Task<PagedResult<TestEntity>> GetPagedListAsync(

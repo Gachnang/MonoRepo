@@ -1,8 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Gachnang.Core.Data;
 using Gachnang.Core.Data.Repositories;
 using Gachnang.Core.Entities;
@@ -10,6 +8,8 @@ using Gachnang.Core.Extensions;
 using Gachnang.Core.Logger;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Core.Integration.Triggers;
 
@@ -64,8 +64,8 @@ public class DatabaseTriggerForHasHistoryTests : IAsyncLifetime
         }
 
         // Assert
-        PagedResult<IHistoryEntry<TestEntityId>> history =
-            await unitOfWork.TestEntityRepository.GetHistoriesByIdAsync(newEntity.Id);
+        PagedResult<IHistoryEntry<TestEntityId>> history
+            = await unitOfWork.TestEntityRepository.GetHistoriesByIdAsync(newEntity.Id);
         FakeLoggerFactory logger = scope.ServiceProvider.GetRequiredService<FakeLoggerFactory>();
         List<FakeLoggerLog> logs = logger.Logs.ToList();
 
@@ -100,8 +100,8 @@ public class DatabaseTriggerForHasHistoryTests : IAsyncLifetime
         FakeLoggerFactory logger = scope.ServiceProvider.GetRequiredService<FakeLoggerFactory>();
         List<FakeLoggerLog> logs = logger.Logs.ToList();
 
-        List<IHistoryEntry<TestEntityId>> data =
-            histories.Data.Where(e => newEntities.Select(x => x.Id).Contains(e.EntityId)).ToList();
+        List<IHistoryEntry<TestEntityId>> data
+            = histories.Data.Where(e => newEntities.Select(x => x.Id).Contains(e.EntityId)).ToList();
         Assert.Equal(10, data.Count);
         foreach (IHistoryEntry<TestEntityId> history in data)
         {
@@ -137,8 +137,8 @@ public class DatabaseTriggerForHasHistoryTests : IAsyncLifetime
         }
 
         // Assert
-        PagedResult<IHistoryEntry<TestEntityId>> history =
-            await unitOfWork.TestEntityRepository.GetHistoriesByIdAsync(newEntity.Id);
+        PagedResult<IHistoryEntry<TestEntityId>> history
+            = await unitOfWork.TestEntityRepository.GetHistoriesByIdAsync(newEntity.Id);
         FakeLoggerFactory logger = scope.ServiceProvider.GetRequiredService<FakeLoggerFactory>();
         List<FakeLoggerLog> logs = logger.Logs.ToList();
 
@@ -216,8 +216,8 @@ public class DatabaseTriggerForHasHistoryTests : IAsyncLifetime
         }
 
         // Assert
-        PagedResult<IHistoryEntry<TestEntityId>> history =
-            await unitOfWork.TestEntityRepository.GetHistoriesByIdAsync(newEntity.Id);
+        PagedResult<IHistoryEntry<TestEntityId>> history
+            = await unitOfWork.TestEntityRepository.GetHistoriesByIdAsync(newEntity.Id);
         FakeLoggerFactory logger = scope.ServiceProvider.GetRequiredService<FakeLoggerFactory>();
         List<FakeLoggerLog> logs = logger.Logs.ToList();
 
@@ -251,8 +251,8 @@ public class DatabaseTriggerForHasHistoryTests : IAsyncLifetime
         }
 
         // Assert
-        PagedResult<IHistoryEntry<TestEntityId>> history =
-            await unitOfWork.TestEntityRepository.GetHistoriesByIdAsync(newEntity.Id);
+        PagedResult<IHistoryEntry<TestEntityId>> history
+            = await unitOfWork.TestEntityRepository.GetHistoriesByIdAsync(newEntity.Id);
         FakeLoggerFactory logger = scope.ServiceProvider.GetRequiredService<FakeLoggerFactory>();
         List<FakeLoggerLog> logs = logger.Logs.ToList();
 
@@ -289,8 +289,8 @@ public class DatabaseTriggerForHasHistoryTests : IAsyncLifetime
         }
 
         // Assert
-        PagedResult<IHistoryEntry<TestEntityId>> history =
-            await unitOfWork.TestEntityRepository.GetHistoriesByIdAsync(newEntity.Id);
+        PagedResult<IHistoryEntry<TestEntityId>> history
+            = await unitOfWork.TestEntityRepository.GetHistoriesByIdAsync(newEntity.Id);
         FakeLoggerFactory logger = scope.ServiceProvider.GetRequiredService<FakeLoggerFactory>();
         List<FakeLoggerLog> logs = logger.Logs.ToList();
 

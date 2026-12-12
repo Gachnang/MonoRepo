@@ -44,30 +44,26 @@ public abstract class LoginWith2FaModel : PageModel
 }
 
 public class LoginWith2FaModel<TUser, TKey> : LoginWith2FaModel
-    where TUser : IdentityUser<TKey>, new() where TKey : IEquatable<TKey>
+    where TUser : IdentityUser<TKey>, new()
+    where TKey : IEquatable<TKey>
 {
     private readonly ILogger<LoginWith2FaModel> _logger;
     private readonly SignInManager<TUser> _signInManager;
-    private readonly UserManager<TUser> _userManager;
 
-    /// <summary>constructor</summary>
-    /// <param name="signInManager"></param>
-    /// <param name="userManager"></param>
-    public LoginWith2FaModel(
-        SignInManager<TUser> signInManager,
-        UserManager<TUser> userManager,
-        ILogger<LoginWith2FaModel> logger)
+    /// <summary>Initializes a new instance of the <see cref="LoginWith2FaModel{TUser, TKey}" /> class.</summary>
+    /// <param name="signInManager">The sign-in manager used to load the two-factor authentication user and sign the user in.</param>
+    /// <param name="logger">The logger instance used to log two-factor authentication sign-in events.</param>
+    public LoginWith2FaModel(SignInManager<TUser> signInManager, ILogger<LoginWith2FaModel> logger)
     {
         _signInManager = signInManager;
-        _userManager = userManager;
         _logger = logger;
     }
 
     public override async Task<IActionResult> OnGetAsync(bool rememberMe, string? returnUrl = null)
     {
         // Ensure the user has gone through the username & password screen first
-        TUser user = await _signInManager.GetTwoFactorAuthenticationUserAsync() ??
-                     throw new InvalidOperationException("Unable to load two-factor authentication user.");
+        _ = await _signInManager.GetTwoFactorAuthenticationUserAsync() ??
+            throw new InvalidOperationException("Unable to load two-factor authentication user.");
 
         ReturnUrl = returnUrl;
         RememberMe = rememberMe;
@@ -84,8 +80,8 @@ public class LoginWith2FaModel<TUser, TKey> : LoginWith2FaModel
 
         returnUrl ??= Url.Content("~/");
 
-        TUser user = await _signInManager.GetTwoFactorAuthenticationUserAsync() ??
-                     throw new InvalidOperationException("Unable to load two-factor authentication user.");
+        _ = await _signInManager.GetTwoFactorAuthenticationUserAsync() ??
+            throw new InvalidOperationException("Unable to load two-factor authentication user.");
 
         string authenticatorCode = Input.TwoFactorCode.Replace(" ", string.Empty).Replace("-", string.Empty);
 
@@ -93,8 +89,6 @@ public class LoginWith2FaModel<TUser, TKey> : LoginWith2FaModel
             authenticatorCode,
             rememberMe,
             Input.RememberMachine);
-
-        string userId = await _userManager.GetUserIdAsync(user);
 
         if (result.Succeeded)
         {

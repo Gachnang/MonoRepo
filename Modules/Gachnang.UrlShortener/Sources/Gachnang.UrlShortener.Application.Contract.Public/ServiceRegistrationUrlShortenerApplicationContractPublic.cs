@@ -1,6 +1,6 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core;
 using Gachnang.Core.Extensions;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.UrlShortener;
 

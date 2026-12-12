@@ -1,21 +1,22 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthRights;
 
 internal sealed class AuthRoleRightMappingRepository :
-    Repository<AuthDbContext, AuthRoleRightMapping, AuthRoleRightMappingId>, IAuthRoleRightMappingRepository
+    Repository<AuthDbContext, AuthRoleRightMapping, AuthRoleRightMappingId>,
+    IAuthRoleRightMappingRepository
 {
-    /// <inheritdoc />
+    /// <summary>Initializes a new instance of the <see cref="AuthRoleRightMappingRepository" /> class.</summary>
+    /// <param name="dbContext">The database context used for data access.</param>
+    /// <param name="logger">The logger instance for logging operations.</param>
     public AuthRoleRightMappingRepository(
         AuthDbContext dbContext,
-        ILogger<AuthRoleRightMappingRepository>? logger = null) : base(dbContext, logger)
-    {
-    }
+        ILogger<AuthRoleRightMappingRepository>? logger = null) : base(dbContext, logger) { }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<AuthRoleRightMapping>> GetByRoleIdAsync(

@@ -62,26 +62,27 @@ public class AuthMigratorRunnerHostedServiceTests
         bool closeApplicationAfterCompletion,
         IHostApplicationLifetime lifetime)
     {
-        return new AuthMigratorRunnerHostedService(
+        return new(
             lifetime,
             new TestAuthMigratorRunner(migrationSucceeded),
-            Options.Create(new AuthMigratorOptions { CloseApplicationAfterCompletion = closeApplicationAfterCompletion }),
+            Options.Create(
+                new AuthMigratorOptions { CloseApplicationAfterCompletion = closeApplicationAfterCompletion }),
             NullLogger<AuthMigratorRunnerHostedService>.Instance);
     }
 
     /// <summary>An <see cref="IAuthMigratorRunner" /> returning a fixed migration result.</summary>
     private sealed class TestAuthMigratorRunner : IAuthMigratorRunner
     {
-        private readonly bool succeeded;
+        private readonly bool _succeeded;
 
         public TestAuthMigratorRunner(bool migrationSucceeded)
         {
-            succeeded = migrationSucceeded;
+            _succeeded = migrationSucceeded;
         }
 
         public Task<bool> MigrateAsync(CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(succeeded);
+            return Task.FromResult(_succeeded);
         }
     }
 

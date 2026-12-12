@@ -44,11 +44,10 @@ public static class DatabaseFacadeExtensions
     {
         // Try to get the DebuggerDisplay attribute from the type
         Type type = migrationOperation.GetType();
-        DebuggerDisplayAttribute? debuggerDisplay =
-            type
-                .GetCustomAttributes(typeof(DebuggerDisplayAttribute), true)
-                .OfType<DebuggerDisplayAttribute>()
-                .FirstOrDefault();
+        DebuggerDisplayAttribute? debuggerDisplay = type
+            .GetCustomAttributes(typeof(DebuggerDisplayAttribute), true)
+            .OfType<DebuggerDisplayAttribute>()
+            .FirstOrDefault();
         if (debuggerDisplay != null && !string.IsNullOrWhiteSpace(debuggerDisplay.Value))
         {
             // Replace property placeholders with actual property values
@@ -71,7 +70,7 @@ public static class DatabaseFacadeExtensions
         IEnumerable<string> keyProps = type
             .GetProperties(BindingFlags.Instance | BindingFlags.Public)
             .Where(p => p.Name.Equals("Table", StringComparison.OrdinalIgnoreCase) ||
-                        p.Name.Equals("Name", StringComparison.OrdinalIgnoreCase))
+                p.Name.Equals("Name", StringComparison.OrdinalIgnoreCase))
             .Select(p => $"{p.Name}={p.GetValue(migrationOperation)}");
         string keys = string.Join(", ", keyProps);
         return string.IsNullOrWhiteSpace(keys) ? type.Name : $"{type.Name}({keys})";

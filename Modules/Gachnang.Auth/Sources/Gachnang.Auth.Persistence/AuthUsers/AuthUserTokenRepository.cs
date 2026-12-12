@@ -1,18 +1,18 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthUsers;
 
 internal sealed class AuthUserTokenRepository : Repository<AuthDbContext, AuthUserToken, Guid>, IAuthUserTokenRepository
 {
-    /// <inheritdoc />
+    /// <summary>Initializes a new instance of the <see cref="AuthUserTokenRepository" /> class.</summary>
+    /// <param name="dbContext">The database context used for data access.</param>
+    /// <param name="logger">The logger instance for logging operations.</param>
     public AuthUserTokenRepository(AuthDbContext dbContext, ILogger<AuthUserTokenRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     /// <inheritdoc />
     public async Task<AuthUserToken?> GetAsync(
@@ -25,8 +25,8 @@ internal sealed class AuthUserTokenRepository : Repository<AuthDbContext, AuthUs
         return await GetQueryable(asNoTracking)
             .FirstOrDefaultAsync(
                 userToken => userToken.UserId == userId &&
-                             userToken.LoginProvider == loginProvider &&
-                             userToken.Name == name,
+                    userToken.LoginProvider == loginProvider &&
+                    userToken.Name == name,
                 cancellationToken);
     }
 

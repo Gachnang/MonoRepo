@@ -50,6 +50,18 @@ public interface IAuthenticationState : IContextValue<AuthenticationStateValue?>
     /// <inheritdoc cref="Extensions.ClaimsPrincipalExtensions.GetRoles" />
     string[] Roles { get; }
 
+    /// <inheritdoc cref="Extensions.ClaimsPrincipalExtensions.GetExpirationTime" />
+    DateTimeOffset? ExpirationTime { get; }
+
+    /// <inheritdoc cref="Extensions.ClaimsPrincipalExtensions.GetIssuedAt" />
+    DateTimeOffset? IssuedAt { get; }
+
+    /// <inheritdoc cref="Extensions.ClaimsPrincipalExtensions.GetNotBefore" />
+    DateTimeOffset? NotBefore { get; }
+
+    /// <inheritdoc cref="Extensions.ClaimsPrincipalExtensions.GetJwtId" />
+    string? JwtId { get; }
+
     /// <summary>Returns a value that indicates whether the user is in the specified role.</summary>
     /// <param name="roleName">The role for which to check.</param>
     /// <returns><see langword="true" /> if claims principal is in the specified role; otherwise, <see langword="false" />.</returns>

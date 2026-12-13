@@ -1,6 +1,6 @@
-using Microsoft.AspNetCore.Identity;
 using Gachnang.Core.Entities;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.AspNetCore.Identity;
 
 namespace Gachnang.Auth.AuthUsers;
 
@@ -9,8 +9,12 @@ namespace Gachnang.Auth.AuthUsers;
 ///     The <see cref="IdentityUserClaim{TKey}.Id" /> is predefined as an <see langword="int" />. This entity is
 ///     primarily used to store user information as required by the Identity framework.
 /// </remarks>
-public sealed class AuthUserClaim : IdentityUserClaim<Guid>, IHasHistory<int>, IHasCreationTimeAndCreator,
-    IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter, IHasConcurrencyToken
+public sealed class AuthUserClaim : IdentityUserClaim<Guid>,
+    IHasHistory<int>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter,
+    IHasConcurrencyToken
 {
     /// <inheritdoc />
     public long ConcurrencyToken { get; set; }

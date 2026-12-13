@@ -33,8 +33,8 @@ public interface ICache
     ValueTask<CacheTryGetResult<T>> TryGetValueAsync<T>(string key, CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Gets the value associated with the key if it exists, or generates a new entry using the
-    ///     provided key and a value from the given factory if the key is not found.
+    ///     Gets the value associated with the key if it exists, or generates a new entry using the provided key and a
+    ///     value from the given factory if the key is not found.
     /// </summary>
     /// <typeparam name="TState">The type of additional state required by <paramref name="factory" />.</typeparam>
     /// <typeparam name="T">The type of the data being considered.</typeparam>
@@ -57,8 +57,8 @@ public interface ICache
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Gets the value associated with the key if it exists, or generates a new entry using the
-    ///     provided key and a value from the given factory if the key is not found.
+    ///     Gets the value associated with the key if it exists, or generates a new entry using the provided key and a
+    ///     value from the given factory if the key is not found.
     /// </summary>
     /// <typeparam name="T">The type of the data being considered.</typeparam>
     /// <param name="key">The key of the entry to look for or create.</param>

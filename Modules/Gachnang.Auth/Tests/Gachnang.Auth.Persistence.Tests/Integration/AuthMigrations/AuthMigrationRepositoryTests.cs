@@ -1,7 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthMigrations;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthMigrations;
 
@@ -52,6 +52,6 @@ public class AuthMigrationRepositoryTests : IAsyncLifetime
 
         long? max = await repo.GetMaxConcurrencyTokenAsync();
         Assert.NotNull(max);
-        Assert.True(max!.Value >= m1.ConcurrencyToken);
+        Assert.True(max.Value >= m1.ConcurrencyToken);
     }
 }

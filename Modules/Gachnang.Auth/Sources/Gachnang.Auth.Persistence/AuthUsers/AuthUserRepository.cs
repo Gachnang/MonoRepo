@@ -1,21 +1,20 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.Contexts;
-using Gachnang.Core.Entities;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthUsers;
 
 internal sealed class AuthUserRepository : HistoryRepository<AuthDbContext, AuthUser, Guid>, IAuthUserRepository
 {
-    /// <inheritdoc />
+    /// <summary>Initializes a new instance of the <see cref="AuthUserRepository" /> class.</summary>
+    /// <param name="dbContext">The database context used for data access.</param>
+    /// <param name="logger">The logger instance for logging operations.</param>
     public AuthUserRepository(AuthDbContext dbContext, ILogger<AuthUserRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     /// <inheritdoc />
     public async Task<PagedResult<AuthUser>> GetPagedListAsync(

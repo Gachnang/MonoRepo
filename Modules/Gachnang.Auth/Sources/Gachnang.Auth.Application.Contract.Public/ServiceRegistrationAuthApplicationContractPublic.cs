@@ -1,12 +1,15 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Core;
 using Gachnang.Core.Extensions;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth;
 
-/// <summary>Provides extension methods for <see cref="IServiceCollection" /> to register Gachnang.Auth.ApplicationContract.</summary>
+/// <summary>
+///     Provides extension methods for <see cref="IServiceCollection" /> to register
+///     Gachnang.Auth.ApplicationContract.
+/// </summary>
 public static class ServiceRegistrationAuthApplicationContractPublic
 {
     /// <summary>Adds the Gachnang.Auth services to the specified <see cref="IServiceCollection" />.</summary>

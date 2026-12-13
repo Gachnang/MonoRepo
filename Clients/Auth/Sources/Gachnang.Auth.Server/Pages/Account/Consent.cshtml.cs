@@ -1,10 +1,4 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.Primitives;
-using OpenIddict.Abstractions;
-using OpenIddict.Server.AspNetCore;
 using Gachnang.Auth.AuthApplications;
 using Gachnang.Auth.AuthAuthorizations;
 using Gachnang.Auth.AuthTenants;
@@ -12,6 +6,12 @@ using Gachnang.Auth.AuthUsers;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Identity;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Primitives;
+using OpenIddict.Abstractions;
+using OpenIddict.Server.AspNetCore;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Gachnang.Auth.Pages.Account;
@@ -57,11 +57,10 @@ public class ConsentModel : PageModel
 
         // Retrieve the application details from the database.
         AuthApplication application = await _applicationManager.FindByClientIdAsync(request.ClientId!) ??
-                                      throw new InvalidOperationException(
-                                          "Details concerning the calling client application cannot be found.");
+            throw new InvalidOperationException("Details concerning the calling client application cannot be found.");
 
-        ApplicationName =
-            await _applicationManager.GetLocalizedDisplayNameAsync(application, HttpContext.RequestAborted);
+        ApplicationName
+            = await _applicationManager.GetLocalizedDisplayNameAsync(application, HttpContext.RequestAborted);
         Scope = request.Scope;
 
         string? consentType = await _applicationManager.GetConsentTypeAsync(application, HttpContext.RequestAborted);
@@ -74,7 +73,7 @@ public class ConsentModel : PageModel
         {
             // Retrieve the profile of the logged in user.
             AuthUser user = await _userManager.GetUserAsync(User) ??
-                            throw new InvalidOperationException("The user details cannot be retrieved.");
+                throw new InvalidOperationException("The user details cannot be retrieved.");
 
             // test if we need to ask for consent
             List<AuthAuthorization> authorizations = await _authorizationManager
@@ -127,12 +126,11 @@ public class ConsentModel : PageModel
 
         // Retrieve the profile of the logged in user.
         AuthUser user = await _userManager.GetUserAsync(User) ??
-                        throw new InvalidOperationException("The user details cannot be retrieved.");
+            throw new InvalidOperationException("The user details cannot be retrieved.");
 
         // Retrieve the application details from the database.
         AuthApplication application = await _applicationManager.FindByClientIdAsync(request.ClientId!) ??
-                                      throw new InvalidOperationException(
-                                          "Details concerning the calling client application cannot be found.");
+            throw new InvalidOperationException("Details concerning the calling client application cannot be found.");
 
         // Create the claims-based identity that will OpenIddict will use to generate tokens and create a permanent authorization to avoid requiring explicit consent
         // for future authorization or token requests containing the same scopes.

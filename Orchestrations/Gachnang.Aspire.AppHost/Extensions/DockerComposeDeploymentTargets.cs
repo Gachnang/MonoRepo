@@ -12,7 +12,8 @@ namespace Gachnang.Aspire.Extensions;
 /// <param name="Redis">The cache container.</param>
 /// <param name="SqlServer">The persistence container.</param>
 /// <param name="SqlServerPassword">The password of the <c>sa</c> login, needed by the database one-shot.</param>
-internal sealed record DockerComposeDeploymentTargets(
+internal sealed record DockerComposeDeploymentTargets
+(
     IResourceBuilder<DotnetProjectResource> GatewayPublic,
     IResourceBuilder<DotnetProjectResource> GatewayPrivate,
     IResourceBuilder<DotnetProjectResource> AuthService,
@@ -20,4 +21,5 @@ internal sealed record DockerComposeDeploymentTargets(
     IResourceBuilder<DotnetProjectResource> AuthMigratorRunner,
     IResourceBuilder<RedisResource> Redis,
     IResourceBuilder<SqlServerServerResource> SqlServer,
-    IResourceBuilder<ParameterResource> SqlServerPassword);
+    IResourceBuilder<ParameterResource> SqlServerPassword
+);

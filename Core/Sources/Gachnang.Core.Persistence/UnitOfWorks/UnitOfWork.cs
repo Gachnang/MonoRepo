@@ -1,12 +1,12 @@
 using System.Runtime.CompilerServices;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using Microsoft.Extensions.Logging;
 using Gachnang.Core.Caching;
 using Gachnang.Core.Disposables;
 using Gachnang.Core.Filters;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Triggers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Logging;
 
 // ReSharper disable VirtualMemberNeverOverridden.Global Reason: Core-Library
 // ReSharper disable MemberCanBePrivate.Global Reason: Core-Library
@@ -287,7 +287,5 @@ public abstract class UnitOfWork<TDbContext> : UnitOfWork<TDbContext, IDatabaseF
         IDatabaseFilters databaseFilters,
         IDatabaseTriggers databaseTriggers,
         ICacheTransaction cache,
-        ILoggerFactory loggerFactory) : base(dbContext, databaseFilters, databaseTriggers, cache, loggerFactory)
-    {
-    }
+        ILoggerFactory loggerFactory) : base(dbContext, databaseFilters, databaseTriggers, cache, loggerFactory) { }
 }

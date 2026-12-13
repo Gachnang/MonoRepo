@@ -19,6 +19,11 @@ namespace Gachnang.Benchmarks.DynamicTrigger;
 [SimpleJob(id: nameof(DynamicTriggerBenchmark))]
 [MemoryDiagnoser]
 [SuppressMessage("ReSharper", "InvalidXmlDocComment")]
+[SuppressMessage(
+    "ReSharper",
+    "UnusedAutoPropertyAccessor.Global",
+    Justification
+        = "BenchmarkDotNet writes the [Params] value by reflection for each job iteration; the Setup method and the benchmark methods read Count.")]
 public class DynamicTriggerBenchmark
 {
     private ContextWithReflection _contextWithReflection = null!;
@@ -52,14 +57,14 @@ public class DynamicTriggerBenchmark
             {
                 int rnd = random.Next(1, 6);
                 return rnd switch
-                {
-                    1 => new EntityEntry<BenchmarkEntityOne>(new()),
-                    2 => new EntityEntry<BenchmarkEntityTwo>(new()),
-                    3 => new EntityEntry<BenchmarkEntityThree>(new()),
-                    4 => new EntityEntry<BenchmarkEntityFour>(new()),
-                    5 => new EntityEntry<BenchmarkEntityFive>(new()),
-                    _ => throw new InvalidOperationException("Unexpected random number."),
-                };
+                       {
+                           1 => new EntityEntry<BenchmarkEntityOne>(new()),
+                           2 => new EntityEntry<BenchmarkEntityTwo>(new()),
+                           3 => new EntityEntry<BenchmarkEntityThree>(new()),
+                           4 => new EntityEntry<BenchmarkEntityFour>(new()),
+                           5 => new EntityEntry<BenchmarkEntityFive>(new()),
+                           _ => throw new InvalidOperationException("Unexpected random number."),
+                       };
             })
             .ToList();
     }

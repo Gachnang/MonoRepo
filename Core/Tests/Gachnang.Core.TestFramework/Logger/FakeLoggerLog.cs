@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 
 // ReSharper disable MemberCanBeProtected.Global Reason: Core-Library
@@ -7,6 +8,11 @@ namespace Gachnang.Core.Logger;
 
 /// <summary>Represents a log entry created by the fake logger.</summary>
 [DebuggerDisplay("[{LogLevel}]{CategoryName}: {Message}")]
+[SuppressMessage(
+    "ReSharper",
+    "UnusedAutoPropertyAccessor.Global",
+    Justification
+        = "FakeLoggerLog captures the arguments of the ILogger.Log call for test assertions; EventId is part of that captured entry shape.")]
 public class FakeLoggerLog
 {
     /// <summary>Initializes a new instance of the <see cref="FakeLoggerLog" /> class.</summary>
@@ -77,7 +83,5 @@ public sealed class FakeLoggerLog<TState> : FakeLoggerLog
         eventId,
         state!,
         exception,
-        (s, e) => formatter((TState)s, e))
-    {
-    }
+        (s, e) => formatter((TState)s, e)) { }
 }

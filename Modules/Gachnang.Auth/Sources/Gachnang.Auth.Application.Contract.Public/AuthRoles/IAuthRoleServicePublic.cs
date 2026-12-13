@@ -1,8 +1,8 @@
-﻿using Gachnang.Core.Pagination;
+﻿using Gachnang.Core.Api;
+using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
 using Refit;
-using Gachnang.Core.Api;
 
 namespace Gachnang.Auth.AuthRoles;
 
@@ -26,8 +26,9 @@ public interface IAuthRoleServicePublic
     /// <summary>
     ///     Gets the maximum <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" /> for Roles.
     ///     <para>
-    ///         The <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" /> will be the last time (Ticks of UTC
-    ///         to not get influenced by timezone) this entity was created or updated so it can be used to detect changes.
+    ///         The <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" /> will be the last time (Ticks
+    ///         of UTC to not get influenced by timezone) this entity was created or updated so it can be used to detect
+    ///         changes.
     ///     </para>
     /// </summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>

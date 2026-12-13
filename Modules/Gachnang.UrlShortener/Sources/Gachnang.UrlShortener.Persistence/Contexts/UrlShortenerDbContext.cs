@@ -1,17 +1,24 @@
-using Microsoft.EntityFrameworkCore;
+using System.Diagnostics.CodeAnalysis;
 using Gachnang.Core.Contexts;
 using Gachnang.Core.Extensions;
 using Gachnang.UrlShortener.ShortUrls;
+using Microsoft.EntityFrameworkCore;
 
 namespace Gachnang.UrlShortener.Contexts;
 
 /// <summary>The database context for the <see cref="UrlShortener" /> module.</summary>
+[SuppressMessage(
+    "ReSharper",
+    "UnusedAutoPropertyAccessor.Global",
+    Justification
+        = "EF Core discovers and initializes the DbSet property by reflection; the getter is consumed by ShortUrlRepository.GetDbSet (returns DbContext.ShortUrls).")]
 internal sealed class UrlShortenerDbContext : GachnangDbContext
 {
     /// <summary>The schema used for the database tables in this context.</summary>
     public const string Schema = "UrlShortener";
 
-    /// <inheritdoc />
+    /// <summary>Initializes a new instance of the <see cref="UrlShortenerDbContext" /> class.</summary>
+    /// <param name="options">The options for this context.</param>
     public UrlShortenerDbContext(DbContextOptions<UrlShortenerDbContext> options) : base(options) { }
 
     public DbSet<ShortUrl> ShortUrls { get; set; }

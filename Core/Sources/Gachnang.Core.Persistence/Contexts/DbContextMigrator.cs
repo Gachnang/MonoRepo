@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Gachnang.Core.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Gachnang.Core.Extensions;
 
 namespace Gachnang.Core.Contexts;
 
@@ -44,11 +44,11 @@ internal sealed class DbContextMigrator<TDbContext> : IHostedService, IDisposabl
         await using AsyncServiceScope serviceScope = ServiceScopeFactory.CreateAsyncScope();
         TDbContext dbContext = serviceScope.ServiceProvider.GetRequiredService<TDbContext>();
 
-        DbContextMigrationOption options =
-            serviceScope.ServiceProvider.GetService<IOptions<DbContextMigrationOption>>()?.Value ??
+        DbContextMigrationOption options
+            = serviceScope.ServiceProvider.GetService<IOptions<DbContextMigrationOption>>()?.Value ??
             new DbContextMigrationOption();
-        ILogger<DbContextMigrator<TDbContext>>? logger =
-            serviceScope.ServiceProvider.GetService<ILogger<DbContextMigrator<TDbContext>>>();
+        ILogger<DbContextMigrator<TDbContext>>? logger
+            = serviceScope.ServiceProvider.GetService<ILogger<DbContextMigrator<TDbContext>>>();
 
         if (!options.MigrateOnStartup)
         {

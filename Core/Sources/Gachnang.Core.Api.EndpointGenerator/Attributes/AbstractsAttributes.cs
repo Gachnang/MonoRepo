@@ -1,5 +1,5 @@
-using Microsoft.CodeAnalysis;
 using Gachnang.Core.Api.EndpointGeneration.Extensions;
+using Microsoft.CodeAnalysis;
 
 namespace Gachnang.Core.Api.EndpointGeneration.Attributes;
 
@@ -11,8 +11,8 @@ internal static class AbstractsAttributes
     internal const string ProducesResponseAttribute = $"{Constants.OwnNameSpace}.{nameof(ProducesResponseAttribute)}";
     internal const string ProducesProblemAttribute = $"{Constants.OwnNameSpace}.{nameof(ProducesProblemAttribute)}";
 
-    internal const string ProducesValidationProblemAttribute =
-        $"{Constants.OwnNameSpace}.{nameof(ProducesValidationProblemAttribute)}";
+    internal const string ProducesValidationProblemAttribute
+        = $"{Constants.OwnNameSpace}.{nameof(ProducesValidationProblemAttribute)}";
 
     internal const string WithTagsAttribute = $"{Constants.OwnNameSpace}.{nameof(WithTagsAttribute)}";
 
@@ -25,7 +25,7 @@ internal static class AbstractsAttributes
         INamedTypeSymbol? responseType = attributeData.GetTypeParameter() as INamedTypeSymbol;
 
         return (responseType!, attributeData.GetConstructorIntValue() ?? 200,
-            attributeData.GetConstructorStringValue(1));
+                attributeData.GetConstructorStringValue(1));
     }
 
     internal static (int StatusCode, string? ContentType) GetProducesProblemAttribute(AttributeData attributeData)

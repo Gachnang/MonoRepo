@@ -1,12 +1,12 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
+using Gachnang.Auth.AuthApplications;
+using Gachnang.Auth.AuthScopes;
+using Gachnang.Auth.AuthUsers;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
 using OpenIddict.Core;
-using Gachnang.Auth.AuthApplications;
-using Gachnang.Auth.AuthScopes;
-using Gachnang.Auth.AuthUsers;
 
 namespace Gachnang.Auth.AuthAuthorizations;
 

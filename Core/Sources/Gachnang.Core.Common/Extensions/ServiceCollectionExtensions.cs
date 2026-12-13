@@ -1,8 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
+using Gachnang.Core.Context;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Gachnang.Core.Context;
 
 // ReSharper disable UnusedMethodReturnValue.Global Reason: Core-Library Public API
 
@@ -120,7 +120,8 @@ public static class ServiceCollectionExtensions
     /// <param name="services">The services to add the forward to.</param>
     /// <returns>A reference to this instance after the operation has completed.</returns>
     public static IServiceCollection AddForward<TService, TServiceToForwardTo>(this IServiceCollection services)
-        where TService : class where TServiceToForwardTo : TService
+        where TService : class
+        where TServiceToForwardTo : TService
     {
         return services.AddTransient<TService>(sp => sp.GetRequiredService<TServiceToForwardTo>());
     }

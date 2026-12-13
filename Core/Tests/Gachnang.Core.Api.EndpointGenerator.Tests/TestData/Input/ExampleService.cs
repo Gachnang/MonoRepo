@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
@@ -5,6 +6,10 @@ using Refit;
 
 namespace Gachnang.Core.Api.EndpointGeneration.TestData.Input;
 
+[SuppressMessage(
+    "CA1859",
+    "CA1859",
+    Justification = "Generator test fixture input; the concrete/interface shapes are intentional.")]
 internal sealed class ExampleService : IExampleService
 {
     private static readonly Dictionary<int, ExampleDto> Examples = new()
@@ -13,6 +18,8 @@ internal sealed class ExampleService : IExampleService
         { 2, new() { Id = 2, Name = "Test 2" } },
         { 3, new() { Id = 3, Name = "Test 3" } },
     };
+
+    private static readonly string[] NameRequiredErrors = ["Name is required"];
 
     public Task<Result<PagedResult<ExampleDto>, Problem>> GetExamplesAsync(
         ExampleRequest? request = null,
@@ -24,7 +31,7 @@ internal sealed class ExampleService : IExampleService
             // In-memory data source: paginate manually instead of using the EF Core async helpers.
             filtered = (string.IsNullOrEmpty(request?.SearchTerm)
                 ? Examples.Values
-                : Examples.Values.Where(x => x.Name.Contains(request.SearchTerm!))).ToList();
+                : Examples.Values.Where(x => x.Name.Contains(request.SearchTerm))).ToList();
         }
 
         int skip = request?.Skip ?? PagedRequest.SkipDefault;
@@ -32,7 +39,7 @@ internal sealed class ExampleService : IExampleService
 
         IReadOnlyList<ExampleDto> data = filtered.OrderByDescending(x => x.Id).Skip(skip).Take(take).ToList();
         return Task.FromResult(
-            (Result<PagedResult<ExampleDto>, Problem>)new PagedResult<ExampleDto>(filtered.Count(), data));
+            (Result<PagedResult<ExampleDto>, Problem>)new PagedResult<ExampleDto>(filtered.Count, data));
     }
 
     public Task<Result<ExampleDto, Problem>> GetExampleAsync(int id, CancellationToken cancellationToken = default)
@@ -181,7 +188,7 @@ internal sealed class ExampleService : IExampleService
                 return Task.FromResult((Result<ExampleDto, Problem>)NotFoundProblem.Instance);
             }
 
-            example.Name = string.IsNullOrEmpty(patch.Name) ? example.Name : patch.Name!;
+            example.Name = string.IsNullOrEmpty(patch.Name) ? example.Name : patch.Name;
             return Task.FromResult((Result<ExampleDto, Problem>)example);
         }
     }
@@ -207,7 +214,7 @@ internal sealed class ExampleService : IExampleService
     {
         if (string.IsNullOrEmpty(example.Name))
         {
-            return new() { Errors = { { nameof(example.Name), new[] { "Name is required" } } } };
+            return new() { Errors = { { nameof(example.Name), NameRequiredErrors }, }, };
         }
 
         return null;

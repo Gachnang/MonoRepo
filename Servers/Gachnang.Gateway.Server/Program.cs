@@ -1,11 +1,11 @@
 // ReSharper disable ClassNeverInstantiated.Global
 
-using Microsoft.Extensions.Options;
-using NSwag.AspNetCore;
 using Gachnang.Aspire;
 using Gachnang.Core;
 using Gachnang.Gateway.Extensions;
 using Gachnang.Gateway.OpenApi;
+using Microsoft.Extensions.Options;
+using NSwag.AspNetCore;
 using static Gachnang.Gateway.OpenApi.OpenApiService;
 
 namespace Gachnang.Gateway;
@@ -29,7 +29,7 @@ internal static class Program
 
     private static void ConfigureServices(WebApplicationBuilder builder)
     {
-        builder.AddServiceDefaults(configureResilience: false);
+        builder.AddServiceDefaults(false);
         builder.Services.AddMemoryCache().AddSingleton<OpenApiService>();
     }
 
@@ -92,10 +92,10 @@ internal static class Program
 
             options.SwaggerRoutesFactory = async (request, token) =>
             {
-                OpenApiService openApiService =
-                    request.HttpContext.RequestServices.GetRequiredService<OpenApiService>();
-                IReadOnlyDictionary<string, IReadOnlyDictionary<string, OpenApiDestination>> c =
-                    await openApiService.GetOpenApiDocumentsAsync(token);
+                OpenApiService openApiService
+                    = request.HttpContext.RequestServices.GetRequiredService<OpenApiService>();
+                IReadOnlyDictionary<string, IReadOnlyDictionary<string, OpenApiDestination>> c
+                    = await openApiService.GetOpenApiDocumentsAsync(token);
 
                 return c
                     .SelectMany(d => d.Value.Values)

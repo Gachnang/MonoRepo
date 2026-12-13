@@ -1,13 +1,14 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
 using FluentValidation.Results;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.AuthUsers;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Identity;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 using ILookupNormalizer = Gachnang.Core.Common.ILookupNormalizer;
 
 namespace Gachnang.Auth.AuthRoles;
@@ -71,6 +72,11 @@ internal sealed class AuthRoleService : IAuthRoleServicePrivate
     }
 
     /// <inheritdoc />
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "Only 1 line over the limit of 60; the standard service boilerplate (authorize, validate, load, concurrency-token check, act in UoW, log, map) that the convention keeps in one method.")]
     public async Task<Result<AuthRoleDto, Problem>> UpdateAuthRoleAsync(
         AuthRoleId authRoleId,
         AuthRoleUpdateDto authRoleUpdateDto,
@@ -153,8 +159,8 @@ internal sealed class AuthRoleService : IAuthRoleServicePrivate
         }
 
         // validation
-        ValidationResult validationResult =
-            await _authRoleCreateDtoValidator.ValidateServerAsync(authRoleCreateDto, this, cancellationToken);
+        ValidationResult validationResult
+            = await _authRoleCreateDtoValidator.ValidateServerAsync(authRoleCreateDto, this, cancellationToken);
         if (!validationResult.IsValid)
         {
             return validationResult.ToValidationProblem();
@@ -232,6 +238,11 @@ internal sealed class AuthRoleService : IAuthRoleServicePrivate
     }
 
     /// <inheritdoc />
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "Only 1 line over the limit of 60; the standard service boilerplate (authorize, normalize, validate, load, concurrency-token check, act in UoW, log, map) that the convention keeps in one method.")]
     public async Task<Result<AuthRoleTranslationDto, Problem>> UpdateAuthRoleTranslationAsync(
         AuthRoleId authRoleId,
         AuthRoleTranslationId authRoleTranslationId,
@@ -248,8 +259,8 @@ internal sealed class AuthRoleService : IAuthRoleServicePrivate
         }
 
         // normalize
-        authRoleTranslationUpdateDto.CultureCode =
-            _lookupNormalizer.NormalizeCultureCode(authRoleTranslationUpdateDto.CultureCode).Value;
+        authRoleTranslationUpdateDto.CultureCode
+            = _lookupNormalizer.NormalizeCultureCode(authRoleTranslationUpdateDto.CultureCode).Value;
 
         // validation
         ValidationResult validationResult = await _authRoleTranslationUpdateDtoValidator.ValidateServerAsync(
@@ -282,8 +293,8 @@ internal sealed class AuthRoleService : IAuthRoleServicePrivate
         await using (await _unitOfWork.BeginAsync(cancellationToken))
         {
             AuthRoleTranslationMapper.ApplyOnEntity(authRoleTranslationUpdateDto, translation);
-            Result<AuthRoleTranslation, Problem> updatedResult =
-                await _authRoleManager.UpdateAuthRoleTranslationAsync(translation, cancellationToken);
+            Result<AuthRoleTranslation, Problem> updatedResult
+                = await _authRoleManager.UpdateAuthRoleTranslationAsync(translation, cancellationToken);
             if (updatedResult.IsFaulted)
             {
                 return updatedResult.Problem;
@@ -300,6 +311,11 @@ internal sealed class AuthRoleService : IAuthRoleServicePrivate
         return AuthRoleTranslationMapper.ToDto(translation);
     }
 
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "15 lines over the limit of 60; the standard service flow (authorize, normalize the culture code, validate, act in UoW with the duplicate-culture check inside the transaction, log, map) for creating one role translation.")]
     public async Task<Result<AuthRoleTranslationDto, Problem>> CreateAuthRoleTranslationAsync(
         AuthRoleId authRoleId,
         AuthRoleTranslationCreateDto authRoleTranslationCreateDto,
@@ -315,12 +331,12 @@ internal sealed class AuthRoleService : IAuthRoleServicePrivate
         }
 
         // normalize
-        authRoleTranslationCreateDto.CultureCode =
-            _lookupNormalizer.NormalizeCultureCode(authRoleTranslationCreateDto.CultureCode).Value;
+        authRoleTranslationCreateDto.CultureCode
+            = _lookupNormalizer.NormalizeCultureCode(authRoleTranslationCreateDto.CultureCode).Value;
 
         // validation
-        ValidationResult validationResult =
-            await _authRoleTranslationCreateDtoValidator.ValidateServerAsync(
+        ValidationResult validationResult
+            = await _authRoleTranslationCreateDtoValidator.ValidateServerAsync(
                 authRoleTranslationCreateDto,
                 cancellationToken);
         if (!validationResult.IsValid)
@@ -343,8 +359,8 @@ internal sealed class AuthRoleService : IAuthRoleServicePrivate
                 return roleResult.Problem;
             }
 
-            AuthRoleTranslation? existing =
-                roleResult.Value.Translations.FirstOrDefault(x =>
+            AuthRoleTranslation? existing
+                = roleResult.Value.Translations.FirstOrDefault(x =>
                     x.CultureCode == authRoleTranslationCreateDto.CultureCode);
             if (existing != null)
             {

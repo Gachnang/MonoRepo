@@ -1,9 +1,9 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthUsers;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Entities;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthUsers;
 
@@ -77,9 +77,9 @@ public class AuthUserClaimRepositoryTests : IAsyncLifetime
             Assert.Contains(
                 list,
                 c => c.ClaimType != null &&
-                     c.ClaimType.Equals("role", StringComparison.Ordinal) &&
-                     c.ClaimValue != null &&
-                     c.ClaimValue.Equals("admin", StringComparison.Ordinal));
+                    c.ClaimType.Equals("role", StringComparison.Ordinal) &&
+                    c.ClaimValue != null &&
+                    c.ClaimValue.Equals("admin", StringComparison.Ordinal));
         }
     }
 

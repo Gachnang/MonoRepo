@@ -1,8 +1,9 @@
-using Microsoft.AspNetCore.Identity;
 using Gachnang.Auth.AuthUsers;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Types;
+using Microsoft.AspNetCore.Identity;
+
 namespace Gachnang.Auth.AuthTenants;
 
 /// <summary>Defines a manager for handling tenant operations in the authentication system.</summary>

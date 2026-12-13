@@ -1,7 +1,7 @@
-using Microsoft.AspNetCore.Identity;
 using Gachnang.Core.Entities;
 using Gachnang.Core.Localization;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.AspNetCore.Identity;
 
 namespace Gachnang.Auth.AuthRoles;
 
@@ -14,8 +14,12 @@ public sealed class AuthRole : IdentityRole<Guid>,
 #pragma warning disable CS8766 // Nullability doesn't match implicitly implemented member : We're forcing that the name is not null regardless of the base class (MS)
     IAuthRole,
 #pragma warning restore CS8766
-    IHasHistory<Guid>, IHasCreationTimeAndCreator, IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter,
-    IMultiLingualObject<AuthRoleTranslation>, IHasConcurrencyToken
+    IHasHistory<Guid>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter,
+    IMultiLingualObject<AuthRoleTranslation>,
+    IHasConcurrencyToken
 {
     /// <inheritdoc />
     public bool IsPublic { get; set; }

@@ -1,9 +1,8 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRights;
-using Gachnang.Auth.Contexts;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Testcontainers;
 using Gachnang.Core.Types;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthRights;
 
@@ -13,7 +12,7 @@ public class AuthRightServiceTests
 {
     private readonly MsSqlTestContainerFixture _db;
 
-    /// <summary>Initializes a new instance of the <see cref="AuthRightServiceTests"/> class.</summary>
+    /// <summary>Initializes a new instance of the <see cref="AuthRightServiceTests" /> class.</summary>
     /// <param name="db">The database fixture.</param>
     public AuthRightServiceTests(MsSqlTestContainerFixture db)
     {
@@ -21,15 +20,15 @@ public class AuthRightServiceTests
     }
 
     /// <summary>
-    ///     Tests that <see cref="IAuthRightServicePrivate.CreateAuthRightAsync" /> validates the name and that the server side
-    ///     uniqueness rule of the validator is executed.
+    ///     Tests that <see cref="IAuthRightServicePrivate.CreateAuthRightAsync" /> validates the name and that the server
+    ///     side uniqueness rule of the validator is executed.
     /// </summary>
     [Fact(DisplayName = "CreateAuthRight_ValidatesName_And_EnforcesUniqueness")]
     public async Task CreateAuthRight_ValidatesNameAndUniqueness_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthRightServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthRightServicePrivate>();
@@ -45,27 +44,27 @@ public class AuthRightServiceTests
         Assert.IsType<ValidationProblem>(empty.Problem);
 
         // Act + Assert: the uniqueness rule of the validator runs and reports the taken name as validation problem.
-        Result<AuthRightDto, Problem> duplicate =
-            await service.CreateAuthRightAsync(new() { RightName = "Existing.Right" });
+        Result<AuthRightDto, Problem> duplicate
+            = await service.CreateAuthRightAsync(new() { RightName = "Existing.Right" });
         ValidationProblem duplicateProblem = Assert.IsType<ValidationProblem>(duplicate.Problem);
         Assert.Contains("must be unique", duplicateProblem.Detail!, StringComparison.Ordinal);
 
         // Act + Assert: a valid and unused name still creates.
         Result<AuthRightDto, Problem> created = await service.CreateAuthRightAsync(new() { RightName = "New.Right" });
         Assert.True(created.IsSuccess, Message(created));
-        Assert.Equal("New.Right", created.Value!.RightName);
+        Assert.Equal("New.Right", created.Value.RightName);
     }
 
     /// <summary>
-    ///     Tests that <see cref="IAuthRightServicePrivate.UpdateAuthRightAsync" /> validates too and that the uniqueness rule
-    ///     excludes the updated right itself.
+    ///     Tests that <see cref="IAuthRightServicePrivate.UpdateAuthRightAsync" /> validates too and that the uniqueness
+    ///     rule excludes the updated right itself.
     /// </summary>
     [Fact(DisplayName = "UpdateAuthRight_KeepsOwnName_BecauseTheIdIsExcluded")]
     public async Task UpdateAuthRight_KeepsOwnName_And_RejectsOtherName_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthRightServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthRightServicePrivate>();
@@ -109,8 +108,10 @@ public class AuthRightServiceTests
     }
 
     /// <summary>Formats the problem of a faulted result for an assertion message.</summary>
-    private static string Message<T>(Result<T, Problem> result) =>
-        result.IsFaulted
+    private static string Message<T>(Result<T, Problem> result)
+    {
+        return result.IsFaulted
             ? $"{result.Problem.GetType().Name}: {result.Problem.Title} | {result.Problem.Detail}"
             : string.Empty;
+    }
 }

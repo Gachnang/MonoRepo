@@ -1,21 +1,20 @@
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Logging;
+using System.Diagnostics.CodeAnalysis;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Core.Common;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthMigrations;
 
 /// <summary>
 ///     Shared seeding logic for data migrations that create rights and map them to roles.
+///     <para>It never removes rights or roles; it only makes sure the given rights, roles and mappings exist.</para>
 ///     <para>
-///         It never removes rights or roles; it only makes sure the given rights, roles and mappings exist.
-///     </para>
-///     <para>
-///         A parent in <c>RoleRightMapEntry.Roles</c> resolves only against roles migrated earlier in the same
-///         call; inheritance from a role owned by another migration cannot be expressed.
+///         A parent in <c>RoleRightMapEntry.Roles</c> resolves only against roles migrated earlier in the same call;
+///         inheritance from a role owned by another migration cannot be expressed.
 ///     </para>
 /// </summary>
 internal static class RoleRightMigration
@@ -27,8 +26,8 @@ internal static class RoleRightMigration
         List<string> rightNames,
         CancellationToken cancellationToken = default)
     {
-        Result<IReadOnlyList<AuthRight>, Problem> existingRights =
-            await authRightManager.GetAuthRightByNamesAsync(rightNames, false, cancellationToken);
+        Result<IReadOnlyList<AuthRight>, Problem> existingRights
+            = await authRightManager.GetAuthRightByNamesAsync(rightNames, false, cancellationToken);
         if (existingRights.IsFaulted)
         {
             return existingRights.Problem;
@@ -67,8 +66,8 @@ internal static class RoleRightMigration
 
                 if (hasChanges)
                 {
-                    Result<AuthRight, Problem> authRightUpdateResult =
-                        await authRightManager.UpdateAuthRightAsync(authRight, cancellationToken);
+                    Result<AuthRight, Problem> authRightUpdateResult
+                        = await authRightManager.UpdateAuthRightAsync(authRight, cancellationToken);
 
                     if (authRightUpdateResult.IsFaulted)
                     {
@@ -124,6 +123,11 @@ internal static class RoleRightMigration
         return result;
     }
 
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "98 lines over the limit of 60; the method idempotently migrates one role from the map - create or update the role, add its missing rights, add the parent inheritances resolved against earlier entries; the three phases share the role name, the logging and the error shape, splitting would repeat them.")]
     private static async Task<Result<RoleRightMapResultEntry, Problem>> MigrateRoleAsync(
         IAuthRightManager authRightManager,
         IAuthRoleManager authRoleManager,
@@ -133,7 +137,7 @@ internal static class RoleRightMigration
         RoleRightMapEntry mapEntry,
         AuthRole? authRole,
         IReadOnlyDictionary<string, AuthRight> rights,
-        IReadOnlyDictionary<string, RoleRightMapResultEntry> map,
+        Dictionary<string, RoleRightMapResultEntry> map,
         CancellationToken cancellationToken = default)
     {
         // Role itself
@@ -147,7 +151,7 @@ internal static class RoleRightMigration
                 return new Problem
                 {
                     Title = $"Could not create Role {roleName}",
-                    Detail = string.Join(Environment.NewLine, authRoleCreateResult.Errors)
+                    Detail = string.Join(Environment.NewLine, authRoleCreateResult.Errors),
                 };
             }
 
@@ -170,7 +174,7 @@ internal static class RoleRightMigration
                     return new Problem
                     {
                         Title = $"Could not create Role {roleName}",
-                        Detail = string.Join(Environment.NewLine, authRoleUpdateResult.Errors)
+                        Detail = string.Join(Environment.NewLine, authRoleUpdateResult.Errors),
                     };
                 }
 
@@ -184,8 +188,8 @@ internal static class RoleRightMigration
         {
             if (roleExists)
             {
-                Result<IReadOnlyList<AuthRoleRight>, Problem> roleRightsResult =
-                    await authRightManager.GetAuthRightsByRoleIdAsync(new(authRole.Id), cancellationToken);
+                Result<IReadOnlyList<AuthRoleRight>, Problem> roleRightsResult
+                    = await authRightManager.GetAuthRightsByRoleIdAsync(new(authRole.Id), cancellationToken);
                 if (roleRightsResult.IsFaulted)
                 {
                     return roleRightsResult.Problem;
@@ -205,15 +209,15 @@ internal static class RoleRightMigration
                     return new Problem
                     {
                         Title = $"Could not find right '{rightName}' for role '{roleName}'",
-                        Detail =
-                            $"The right is missing in the provided rights dictionary. Make sure the rights dictionary contains the right '{rightName}'."
+                        Detail
+                            = $"The right is missing in the provided rights dictionary. Make sure the rights dictionary contains the right '{rightName}'.",
                     };
                 }
 
                 if (roleRights.All(rr => rr.AuthRightId != authRight.Id))
                 {
-                    Result<AuthRoleRight, Problem> addRoleRightResult =
-                        await authRightManager.AddAuthRightToAuthRoleAsync(
+                    Result<AuthRoleRight, Problem> addRoleRightResult
+                        = await authRightManager.AddAuthRightToAuthRoleAsync(
                             new(authRole.Id),
                             authRight.Id,
                             cancellationToken);
@@ -241,8 +245,8 @@ internal static class RoleRightMigration
         {
             if (roleExists)
             {
-                Result<IReadOnlyList<AuthRoleRoleRight>, Problem> roleRolesResult =
-                    await authRoleManager.GetAuthRoleRoleRightByChildAsync(new(authRole.Id), cancellationToken);
+                Result<IReadOnlyList<AuthRoleRoleRight>, Problem> roleRolesResult
+                    = await authRoleManager.GetAuthRoleRoleRightByChildAsync(new(authRole.Id), cancellationToken);
                 if (roleRolesResult.IsFaulted)
                 {
                     return roleRolesResult.Problem;
@@ -262,15 +266,15 @@ internal static class RoleRightMigration
                     return new Problem
                     {
                         Title = $"Could not find role '{roleRoleName}'",
-                        Detail =
-                            $"The role is missing in the provided role dictionary. Make sure the role map contains '{roleRoleName}' and that it is defined before '{roleName}'."
+                        Detail
+                            = $"The role is missing in the provided role dictionary. Make sure the role map contains '{roleRoleName}' and that it is defined before '{roleName}'.",
                     };
                 }
 
                 if (roleRoles.All(rr => rr.ParentRoleId != roleRightMapEntry.Role.Id))
                 {
-                    Result<AuthRoleRoleRight, Problem> addRoleRoleRightResult =
-                        await authRoleManager.AddInheritanceAsync(
+                    Result<AuthRoleRoleRight, Problem> addRoleRoleRightResult
+                        = await authRoleManager.AddInheritanceAsync(
                             new(roleRightMapEntry.Role.Id),
                             new(authRole.Id),
                             cancellationToken);
@@ -306,10 +310,10 @@ internal static class RoleRightMigration
         public string[] Rights { get; init; }
         public string[] Roles { get; init; }
 
-        public void Deconstruct(out string[] Rights, out string[] Roles)
+        public void Deconstruct(out string[] rights, out string[] roles)
         {
-            Rights = this.Rights;
-            Roles = this.Roles;
+            rights = this.Rights;
+            roles = this.Roles;
         }
     }
 
@@ -330,13 +334,13 @@ internal static class RoleRightMigration
         public IReadOnlyList<AuthRoleRoleRight> RoleRoles { get; init; }
 
         public void Deconstruct(
-            out AuthRole Role,
-            out IReadOnlyList<AuthRoleRight> RoleRights,
-            out IReadOnlyList<AuthRoleRoleRight> RoleRoles)
+            out AuthRole role,
+            out IReadOnlyList<AuthRoleRight> roleRights,
+            out IReadOnlyList<AuthRoleRoleRight> roleRoles)
         {
-            Role = this.Role;
-            RoleRights = this.RoleRights;
-            RoleRoles = this.RoleRoles;
+            role = this.Role;
+            roleRights = this.RoleRights;
+            roleRoles = this.RoleRoles;
         }
     }
 }

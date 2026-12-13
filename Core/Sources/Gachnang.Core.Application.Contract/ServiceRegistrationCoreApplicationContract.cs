@@ -1,10 +1,13 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Core;
 
-/// <summary>Provides extension methods for <see cref="IServiceCollection" /> to register Gachnang.Core.Application.Contract.</summary>
+/// <summary>
+///     Provides extension methods for <see cref="IServiceCollection" /> to register
+///     Gachnang.Core.Application.Contract.
+/// </summary>
 public static class ServiceRegistrationCoreApplicationContract
 {
     /// <summary>Adds the Gachnang.Core.Application.Contract services to the specified <see cref="IServiceCollection" />.</summary>

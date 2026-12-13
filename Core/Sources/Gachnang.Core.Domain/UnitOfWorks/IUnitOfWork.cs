@@ -10,7 +10,8 @@ namespace Gachnang.Core.UnitOfWorks;
 /// <typeparam name="TDatabaseFilters">The type of the database filters in case they get extended.</typeparam>
 /// <typeparam name="TDatabaseTriggers">The type of the database triggers in case they get extended.</typeparam>
 public interface IUnitOfWork<out TDatabaseFilters, out TDatabaseTriggers>
-    where TDatabaseFilters : class, IDatabaseFilters where TDatabaseTriggers : class, IDatabaseTriggers
+    where TDatabaseFilters : class, IDatabaseFilters
+    where TDatabaseTriggers : class, IDatabaseTriggers
 {
     /// <summary>The database filters.
     ///     <para>Allows easy access to defined database filters.</para>
@@ -22,7 +23,8 @@ public interface IUnitOfWork<out TDatabaseFilters, out TDatabaseTriggers>
     /// </summary>
     TDatabaseTriggers DatabaseTriggers { get; }
 
-    /// <summary>The cache whose writes are buffered while this unit of work is open.
+    /// <summary>
+    ///     The cache whose writes are buffered while this unit of work is open.
     ///     <para>
     ///         Buffered writes are applied to the real cache only once <see cref="CommitAsync" /> committed the database,
     ///         and a rollback discards them. The cache does not share the database transaction: the flush runs after the
@@ -31,8 +33,8 @@ public interface IUnitOfWork<out TDatabaseFilters, out TDatabaseTriggers>
     ///     </para>
     ///     <para>
     ///         A buffered write of a key is already visible to reads of that key; a buffered tag removal only shadows the
-    ///         keys written through this property, never the entries the underlying cache already stored before this unit
-    ///         of work began.
+    ///         keys written through this property, never the entries the underlying cache already stored before this unit of
+    ///         work began.
     ///     </para>
     /// </summary>
     ICache Cache { get; }

@@ -1,10 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Runtime.CompilerServices;
-using Microsoft.EntityFrameworkCore;
 using Gachnang.Core.Entities;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Types;
+using Microsoft.EntityFrameworkCore;
 
 // ReSharper disable UnusedMember.Global  Reason: Core-Library
 // ReSharper disable MemberCanBePrivate.Global Reason: Core-Library
@@ -219,7 +219,8 @@ public static class QueryableExtensions
         this IQueryable<TSourceOne> query,
         IReadOnlyList<IQueryable<TSourceTwo>> additionalQueries,
         CancellationToken cancellationToken = default)
-        where TSourceOne : IHasConcurrencyToken where TSourceTwo : IHasConcurrencyToken
+        where TSourceOne : IHasConcurrencyToken
+        where TSourceTwo : IHasConcurrencyToken
     {
         List<long?> maxValues = new(additionalQueries.Count + 1);
         long? firstMax = await query.GetMaxConcurrencyTokenAsync(cancellationToken);

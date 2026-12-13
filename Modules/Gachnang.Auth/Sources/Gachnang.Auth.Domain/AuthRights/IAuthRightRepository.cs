@@ -4,7 +4,8 @@ namespace Gachnang.Auth.AuthRights;
 
 /// <summary>Represents a repository for managing <see cref="AuthRight" /> entities.</summary>
 public interface IAuthRightRepository : IHistoryRepository<AuthRight, AuthRightId>,
-    IPagedAndFilteredRepository<AuthRight, AuthRightRequest>, IConcurrencyTokenRepository<AuthRight>
+    IPagedAndFilteredRepository<AuthRight, AuthRightRequest>,
+    IConcurrencyTokenRepository<AuthRight>
 {
     /// <summary>Gets an entity by its identifier with current unsaved changes.</summary>
     /// <param name="id">The identifier of the entity.</param>

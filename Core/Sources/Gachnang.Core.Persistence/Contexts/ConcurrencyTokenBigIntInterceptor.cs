@@ -1,9 +1,9 @@
 using System.Data.Common;
 using System.Text;
 using System.Text.RegularExpressions;
+using Gachnang.Core.Entities;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.ObjectPool;
-using Gachnang.Core.Entities;
 
 namespace Gachnang.Core.Contexts;
 
@@ -29,8 +29,8 @@ internal partial class ConcurrencyTokenBigIntInterceptor : DbCommandInterceptor
     private static readonly DateTime Sentinel = new(new(2002, 6, 13), TimeOnly.MinValue, DateTimeKind.Utc);
 
     /// <summary>The default value for the concurrency token in the database.</summary>
-    public static readonly string GenerateDbValue =
-        $"DATEDIFF_BIG(MICROSECOND, '{Sentinel:yyyy-MM-dd}', SYSUTCDATETIME())";
+    public static readonly string GenerateDbValue
+        = $"DATEDIFF_BIG(MICROSECOND, '{Sentinel:yyyy-MM-dd}', SYSUTCDATETIME())";
 
     public static readonly ConcurrencyTokenBigIntInterceptor Instance = new();
 

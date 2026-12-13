@@ -1,11 +1,11 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core.Context;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Problems;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Types;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Core.Identity;
 

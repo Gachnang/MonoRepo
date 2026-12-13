@@ -1,9 +1,9 @@
 using System.Text;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Gachnang.Core.Api.EndpointGeneration.Attributes;
 using Gachnang.Core.Api.EndpointGeneration.Data;
 using Gachnang.Core.Api.EndpointGeneration.XmlComments;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Gachnang.Core.Api.EndpointGeneration;
 
@@ -61,8 +61,8 @@ internal static class Transformer
             ProcessTagsFromAttributes(refitInterface.GetAttributes(), tags, cancellationToken);
             // transform RefitMethods (method-level warnings accumulate into the endpoint's diagnostic list)
             List<Diagnostic> methodDiagnostics = new();
-            List<RefitMethod> refitMethods =
-                TransformRefitMethods(refitInterface, methodDiagnostics, cancellationToken).ToList();
+            List<RefitMethod> refitMethods
+                = TransformRefitMethods(refitInterface, methodDiagnostics, cancellationToken).ToList();
             diagnostics.AddRange(methodDiagnostics);
             Endpoint endpoint = new(controllerClass, refitInterface, tags, refitMethods, diagnostics)
             {
@@ -260,8 +260,8 @@ internal static class Transformer
         // interfaces, so a derived Refit contract (e.g. IShortUrlServicePrivate : IShortUrlServicePublic)
         // generates endpoints for all of its members - matching how Refit builds clients from the full tree.
         HashSet<string> seen = new(StringComparer.Ordinal);
-        IEnumerable<INamedTypeSymbol> interfacesToScan =
-            GetInterfacesInheritanceOrder(refitInterface, cancellationToken);
+        IEnumerable<INamedTypeSymbol> interfacesToScan
+            = GetInterfacesInheritanceOrder(refitInterface, cancellationToken);
         foreach (INamedTypeSymbol interfaceType in interfacesToScan)
         {
             // A derived interface redeclaring a member hides the base one; emit only the most-derived declaration.
@@ -401,8 +401,8 @@ internal static class Transformer
                 break;
             // ProducesResponse<T>
             case AbstractsAttributes.ProducesResponseAttribute:
-                (metadata.ProducesType, metadata.ProducesStatusCode, metadata.ProducesContentType) =
-                    AbstractsAttributes.GetProducesAttribute(attribute);
+                (metadata.ProducesType, metadata.ProducesStatusCode, metadata.ProducesContentType)
+                    = AbstractsAttributes.GetProducesAttribute(attribute);
                 break;
             // ProducesProblemAttribute
             case AbstractsAttributes.ProducesProblemAttribute:
@@ -518,10 +518,10 @@ internal static class Transformer
         }
 
         return namedReturnType.IsGenericType &&
-               string.Equals(namedReturnType.Name, "Task", StringComparison.Ordinal) &&
-               namedReturnType.TypeArguments.Length == 1
-            ? namedReturnType.TypeArguments[0] as INamedTypeSymbol
-            : namedReturnType;
+            string.Equals(namedReturnType.Name, "Task", StringComparison.Ordinal) &&
+            namedReturnType.TypeArguments.Length == 1
+                ? namedReturnType.TypeArguments[0] as INamedTypeSymbol
+                : namedReturnType;
     }
 
     /// <summary>
@@ -568,10 +568,10 @@ internal static class Transformer
     {
         TypedConstant serialization = attribute.ConstructorArguments.Length > 0
             ? attribute.ConstructorArguments[0]
-            : default;
+            : default(TypedConstant);
         // BodySerializationMethod enum (Refit): Default, Json, UrlEncoded, Serialized, JsonLines.
-        string? memberName =
-            serialization.Type is INamedTypeSymbol { TypeKind: TypeKind.Enum } && serialization.Value is not null
+        string? memberName
+            = serialization.Type is INamedTypeSymbol { TypeKind: TypeKind.Enum } && serialization.Value is not null
                 ? serialization
                     .Type.GetMembers()
                     .OfType<IFieldSymbol>()
@@ -579,14 +579,14 @@ internal static class Transformer
                     ?.Name
                 : null;
         return memberName switch
-        {
-            // Refit sends UrlEncoded as a form and JsonLines newline delimited; Default, Json and Serialized all go
-            // through the content serializer, which is JSON. shortcut: only JSON bodies get bound, the declared
-            // form and jsonlines types are documented but not supported by the generated endpoint.
-            "UrlEncoded" => "application/x-www-form-urlencoded",
-            "JsonLines" => "application/x-jsonlines",
-            _ => "application/json",
-        };
+               {
+                   // Refit sends UrlEncoded as a form and JsonLines newline delimited; Default, Json and Serialized all go
+                   // through the content serializer, which is JSON. shortcut: only JSON bodies get bound, the declared
+                   // form and jsonlines types are documented but not supported by the generated endpoint.
+                   "UrlEncoded" => "application/x-www-form-urlencoded",
+                   "JsonLines"  => "application/x-jsonlines",
+                   _            => "application/json",
+               };
     }
 
     /// <summary>Extracts the HTTP method path from a Refit HTTP method attribute.</summary>

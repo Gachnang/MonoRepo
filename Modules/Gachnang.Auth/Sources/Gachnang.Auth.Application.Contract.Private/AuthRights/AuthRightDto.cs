@@ -4,8 +4,12 @@ using Gachnang.Core.StronglyTypedIds;
 namespace Gachnang.Auth.AuthRights;
 
 /// <summary>Defines the data transfer object for an authorization right.</summary>
-public sealed class AuthRightDto : IAuthRight, IHasHistory<AuthRightId>, IHasConcurrencyToken,
-    IHasCreationTimeAndCreator, IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter
+public sealed class AuthRightDto : IAuthRight,
+    IHasHistory<AuthRightId>,
+    IHasConcurrencyToken,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter
 {
     /// <inheritdoc />
     public string RightName { get; set; } = string.Empty;

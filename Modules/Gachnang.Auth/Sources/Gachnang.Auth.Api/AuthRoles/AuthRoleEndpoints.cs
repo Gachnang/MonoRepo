@@ -1,15 +1,13 @@
 using System.Text.Json;
-using Microsoft.AspNetCore.Http;
 using Gachnang.Auth.AuthUsers;
 using Gachnang.Core.Api;
 using Gachnang.Core.Caches;
 using Gachnang.Core.Extensions;
+using Microsoft.AspNetCore.Http;
 
 namespace Gachnang.Auth.AuthRoles;
 
-/// <summary>
-/// Provides API endpoints for managing authentication roles.
-/// </summary>
+/// <summary>Provides API endpoints for managing authentication roles.</summary>
 [EndpointForRefit<IAuthRoleServicePrivate>]
 public sealed class AuthRoleEndpoints : IAuthRoleServicePrivateEndpoints
 {
@@ -53,17 +51,17 @@ public sealed class AuthRoleEndpoints : IAuthRoleServicePrivateEndpoints
     public async Task<IResult> UpdateAuthRoleAsync(
         HttpContext httpContext,
         AuthRoleId authRoleId,
-        AuthRoleUpdateDto dto)
+        AuthRoleUpdateDto authRoleUpdateDto)
     {
-        return (await _authRoleService.UpdateAuthRoleAsync(authRoleId, dto, httpContext.RequestAborted)).ToOkResult(
-            _jsonSerializerOptions);
+        return (await _authRoleService.UpdateAuthRoleAsync(authRoleId, authRoleUpdateDto, httpContext.RequestAborted))
+            .ToOkResult(_jsonSerializerOptions);
     }
 
     /// <inheritdoc />
-    public async Task<IResult> CreateAuthRoleAsync(HttpContext httpContext, AuthRoleCreateDto dto)
+    public async Task<IResult> CreateAuthRoleAsync(HttpContext httpContext, AuthRoleCreateDto authRoleCreateDto)
     {
-        return (await _authRoleService.CreateAuthRoleAsync(dto, httpContext.RequestAborted)).ToCreatedResult(
-            _jsonSerializerOptions);
+        return (await _authRoleService.CreateAuthRoleAsync(authRoleCreateDto, httpContext.RequestAborted))
+            .ToCreatedResult(_jsonSerializerOptions);
     }
 
     /// <inheritdoc />
@@ -78,12 +76,12 @@ public sealed class AuthRoleEndpoints : IAuthRoleServicePrivateEndpoints
         HttpContext httpContext,
         AuthRoleId authRoleId,
         AuthRoleTranslationId authRoleTranslationId,
-        AuthRoleTranslationUpdateDto dto)
+        AuthRoleTranslationUpdateDto authRoleTranslationUpdateDto)
     {
         return (await _authRoleService.UpdateAuthRoleTranslationAsync(
             authRoleId,
             authRoleTranslationId,
-            dto,
+            authRoleTranslationUpdateDto,
             httpContext.RequestAborted)).ToOkResult(_jsonSerializerOptions);
     }
 
@@ -91,10 +89,12 @@ public sealed class AuthRoleEndpoints : IAuthRoleServicePrivateEndpoints
     public async Task<IResult> CreateAuthRoleTranslationAsync(
         HttpContext httpContext,
         AuthRoleId authRoleId,
-        AuthRoleTranslationCreateDto dto)
+        AuthRoleTranslationCreateDto authRoleTranslationCreateDto)
     {
-        return (await _authRoleService.CreateAuthRoleTranslationAsync(authRoleId, dto, httpContext.RequestAborted))
-            .ToCreatedResult(_jsonSerializerOptions);
+        return (await _authRoleService.CreateAuthRoleTranslationAsync(
+            authRoleId,
+            authRoleTranslationCreateDto,
+            httpContext.RequestAborted)).ToCreatedResult(_jsonSerializerOptions);
     }
 
     /// <inheritdoc />
@@ -131,12 +131,13 @@ public sealed class AuthRoleEndpoints : IAuthRoleServicePrivateEndpoints
     /// <inheritdoc />
     public async Task<IResult> GetAuthRolesWithTranslationsAsync(
         HttpContext httpContext,
-        AuthRolePrivateRequest request)
+        AuthRolePrivateRequest privateRequest)
     {
         return await httpContext.HandleEtagAsync(
             async () => await _authRoleService.GetMaxConcurrencyTokenRolesAsync(httpContext.RequestAborted),
-            async () => (await _authRoleService.GetAuthRolesWithTranslationsAsync(request, httpContext.RequestAborted))
-                .ToOkResult(_jsonSerializerOptions));
+            async () => (await _authRoleService.GetAuthRolesWithTranslationsAsync(
+                privateRequest,
+                httpContext.RequestAborted)).ToOkResult(_jsonSerializerOptions));
     }
 
     /// <inheritdoc />

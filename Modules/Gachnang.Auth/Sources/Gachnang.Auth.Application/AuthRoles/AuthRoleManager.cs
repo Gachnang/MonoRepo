@@ -1,10 +1,10 @@
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthRoles;
 
@@ -71,17 +71,17 @@ internal sealed class AuthRoleManager : RoleManager<AuthRole>, IAuthRoleManager
                 Detail = "A role name to search for is required.",
                 Errors = new Dictionary<string, string[]>(StringComparer.Ordinal)
                 {
-                    [nameof(roleName)] = ["A role name to search for is required."]
-                }
+                    [nameof(roleName)] = ["A role name to search for is required."],
+                },
             };
         }
 
         // a soft-deleted role keeps its name for auditing only, the name itself is free again
         return await _unitOfWork.AuthRoles.GetByRoleNameAsync(
-                   NormalizeKey(roleName) ?? string.Empty,
-                   excludedRoleId?.Value,
-                   cancellationToken: cancellationToken) !=
-               null;
+                NormalizeKey(roleName),
+                excludedRoleId?.Value,
+                cancellationToken: cancellationToken) !=
+            null;
     }
 
     /// <inheritdoc />
@@ -138,8 +138,8 @@ internal sealed class AuthRoleManager : RoleManager<AuthRole>, IAuthRoleManager
                 Detail = "Loop detected in role hierarchy.",
                 Errors = new Dictionary<string, string[]>(StringComparer.Ordinal)
                 {
-                    [nameof(AuthRoleRoleRightDto)] = ["Loop detected in role hierarchy."]
-                }
+                    [nameof(AuthRoleRoleRightDto)] = ["Loop detected in role hierarchy."],
+                },
             };
         }
 
@@ -162,7 +162,7 @@ internal sealed class AuthRoleManager : RoleManager<AuthRole>, IAuthRoleManager
                 cancellationToken);
 
             return await SyncInheritedRightsAsync(childRoleId, cancellationToken) ??
-                   (Result<AuthRoleRoleRight, Problem>)added;
+                (Result<AuthRoleRoleRight, Problem>)added;
         }
 
         if (!relation.IsDeleted)
@@ -175,7 +175,7 @@ internal sealed class AuthRoleManager : RoleManager<AuthRole>, IAuthRoleManager
         AuthRoleRoleRight updated = await _unitOfWork.AuthRoleRoleRights.UpdateAsync(relation, cancellationToken);
 
         return await SyncInheritedRightsAsync(childRoleId, cancellationToken) ??
-               (Result<AuthRoleRoleRight, Problem>)updated;
+            (Result<AuthRoleRoleRight, Problem>)updated;
     }
 
     /// <inheritdoc />
@@ -198,7 +198,7 @@ internal sealed class AuthRoleManager : RoleManager<AuthRole>, IAuthRoleManager
         AuthRoleRoleRight removed = await _unitOfWork.AuthRoleRoleRights.RemoveAsync(relation, cancellationToken);
 
         return await SyncInheritedRightsAsync(childRoleId, cancellationToken) ??
-               (Result<AuthRoleRoleRight?, Problem>)removed;
+            (Result<AuthRoleRoleRight?, Problem>)removed;
     }
 
     /// <inheritdoc />
@@ -221,8 +221,8 @@ internal sealed class AuthRoleManager : RoleManager<AuthRole>, IAuthRoleManager
         AuthRoleId parentRoleId,
         CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<AuthRoleRoleRight> relations =
-            await _unitOfWork.AuthRoleRoleRights.GetByParentRoleIdAsync(parentRoleId.Value, true, cancellationToken);
+        IReadOnlyList<AuthRoleRoleRight> relations
+            = await _unitOfWork.AuthRoleRoleRights.GetByParentRoleIdAsync(parentRoleId.Value, true, cancellationToken);
 
         return new(relations);
     }
@@ -232,8 +232,8 @@ internal sealed class AuthRoleManager : RoleManager<AuthRole>, IAuthRoleManager
         AuthRoleId childRoleId,
         CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<AuthRoleRoleRight> relations =
-            await _unitOfWork.AuthRoleRoleRights.GetByChildRoleIdAsync(childRoleId.Value, true, cancellationToken);
+        IReadOnlyList<AuthRoleRoleRight> relations
+            = await _unitOfWork.AuthRoleRoleRights.GetByChildRoleIdAsync(childRoleId.Value, true, cancellationToken);
 
         return new(relations);
     }

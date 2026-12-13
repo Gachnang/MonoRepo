@@ -1,14 +1,13 @@
 using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Core.Unit.Serialization;
 
 /// <summary>
-///     Tests for the JSON serializer contexts registered by
-///     <see cref="ServiceRegistrationCoreApplicationContract" />, exercising them through the configured
-///     <see cref="JsonSerializerOptions" />.
+///     Tests for the JSON serializer contexts registered by <see cref="ServiceRegistrationCoreApplicationContract" />
+///     , exercising them through the configured <see cref="JsonSerializerOptions" />.
 /// </summary>
 public class JsonSerializerContextTests
 {
@@ -27,7 +26,7 @@ public class JsonSerializerContextTests
         _options = services.BuildServiceProvider().GetRequiredService<JsonSerializerOptions>();
     }
 
-    #region CoreGenericJsonSerializerContext - PagedResult<T>
+#region CoreGenericJsonSerializerContext - PagedResult<T>
 
     /// <summary>PagedResultOfString_RoundTripsThroughConfiguredOptions</summary>
     [Fact]
@@ -46,9 +45,9 @@ public class JsonSerializerContextTests
         Assert.Equal([1, 2, 42], result.Data);
     }
 
-    #endregion
+#endregion
 
-    #region CoreJsonSerializerContext - concrete types
+#region CoreJsonSerializerContext - concrete types
 
     /// <summary>PagedRequest_RoundTripsThroughConfiguredOptions</summary>
     [Fact]
@@ -68,9 +67,9 @@ public class JsonSerializerContextTests
         Assert.Equal("name desc", result.SortOrder);
     }
 
-    #endregion
+#endregion
 
-    #region CoreJsonSerializerContext - Problem polymorphism
+#region CoreJsonSerializerContext - Problem polymorphism
 
     /// <summary>Problem_BaseType_RoundTripsThroughConfiguredOptions</summary>
     [Fact]
@@ -124,9 +123,9 @@ public class JsonSerializerContextTests
         Assert.Equal(["Name is required"], validationProblem.Errors["name"]);
     }
 
-    #endregion
+#endregion
 
-    #region CoreJsonSerializerContext - all Problem subtypes round-trip
+#region CoreJsonSerializerContext - all Problem subtypes round-trip
 
     /// <summary>All_ProblemSubtypes_RoundTripToSameRuntimeType</summary>
     [Theory]
@@ -154,5 +153,5 @@ public class JsonSerializerContextTests
         };
     }
 
-    #endregion
+#endregion
 }

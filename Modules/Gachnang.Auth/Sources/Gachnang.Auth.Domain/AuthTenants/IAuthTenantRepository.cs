@@ -5,7 +5,8 @@ namespace Gachnang.Auth.AuthTenants;
 
 /// <summary>Represents a repository for managing <see cref="AuthTenant" /> entities.</summary>
 public interface IAuthTenantRepository : IHistoryRepository<AuthTenant, TenantId>,
-    IPagedAndFilteredRepository<AuthTenant, AuthTenantRequest>, IConcurrencyTokenRepository<AuthTenant>
+    IPagedAndFilteredRepository<AuthTenant, AuthTenantRequest>,
+    IConcurrencyTokenRepository<AuthTenant>
 {
     /// <summary>Gets a tenant by its name.</summary>
     /// <remarks>

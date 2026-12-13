@@ -63,8 +63,8 @@ internal sealed class OpenIddictCleanupJob : IDisposable
         using IDisposable ownedByTenant = unitOfWork.DatabaseFilters.OwnedByTenant.Disable();
 
         TimeProvider timeProvider = scope.ServiceProvider.GetRequiredService<TimeProvider>();
-        OpenIddictCleanupJobOptions options =
-            scope.ServiceProvider.GetRequiredService<IOptions<OpenIddictCleanupJobOptions>>().Value;
+        OpenIddictCleanupJobOptions options
+            = scope.ServiceProvider.GetRequiredService<IOptions<OpenIddictCleanupJobOptions>>().Value;
 
         // TokenPruning
         if (!options.DisableTokenPruning)
@@ -73,8 +73,8 @@ internal sealed class OpenIddictCleanupJob : IDisposable
 
             try
             {
-                IOpenIddictTokenManager tokenManager =
-                    scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
+                IOpenIddictTokenManager tokenManager
+                    = scope.ServiceProvider.GetRequiredService<IOpenIddictTokenManager>();
                 DateTimeOffset threshold = timeProvider.GetUtcNow() - options.MinimumTokenLifespan;
 
                 long prunedTokenCount = await tokenManager.PruneAsync(threshold, cancellationToken);
@@ -96,8 +96,8 @@ internal sealed class OpenIddictCleanupJob : IDisposable
 
             try
             {
-                IOpenIddictAuthorizationManager authorizationManager =
-                    scope.ServiceProvider.GetRequiredService<IOpenIddictAuthorizationManager>();
+                IOpenIddictAuthorizationManager authorizationManager
+                    = scope.ServiceProvider.GetRequiredService<IOpenIddictAuthorizationManager>();
                 DateTimeOffset threshold = timeProvider.GetUtcNow() - options.MinimumAuthorizationLifespan;
 
                 long prunedAuthorizationCount = await authorizationManager.PruneAsync(threshold, cancellationToken);

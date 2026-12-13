@@ -12,8 +12,8 @@ internal sealed class OpenApiDocumentNameProvider
     ///     <see cref="ApiAudience.Private" />.
     /// </param>
     /// <param name="apiVersions">
-    ///     An optional array of <see cref="string" /> values representing the supported API
-    ///     versions.  If not provided, defaults to a single version with a value of 1.
+    ///     An optional array of <see cref="string" /> values representing the supported API versions.
+    ///     If not provided, defaults to a single version with a value of 1.
     /// </param>
     public OpenApiDocumentNameProvider(ApiAudience[]? apiAudiences = null, string[]? apiVersions = null)
     {
@@ -77,8 +77,8 @@ internal sealed class OpenApiDocumentNameProvider
         public string ApiVersion { get; init; }
 
         /// <summary>
-        ///     The name of the OpenAPI document, typically used to identify the document in a collection of
-        ///     API specifications.
+        ///     The name of the OpenAPI document, typically used to identify the document in a collection of API
+        ///     specifications.
         /// </summary>
         public string DocumentName { get; init; }
 

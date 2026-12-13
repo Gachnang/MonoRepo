@@ -1,20 +1,22 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
+using Gachnang.Core.Api;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Microsoft.OpenApi.Reader;
-using Gachnang.Core.Api;
 using static Gachnang.Gateway.OpenApi.ReverseProxyDocumentConfig.Cluster;
 
 namespace Gachnang.Gateway.OpenApi;
 
 internal sealed class OpenApiService : IDisposable
 {
-    /// <summary>How long the list of a destination and the bytes of a document are reused, so opening the Swagger UI
-    ///     again does not ask every upstream again. A stale entry costs a stale page and never a wrong route: the
-    ///     routes come from the configuration.</summary>
+    /// <summary>
+    ///     How long the list of a destination and the bytes of a document are reused, so opening the Swagger UI again
+    ///     does not ask every upstream again. A stale entry costs a stale page and never a wrong route: the routes come from
+    ///     the configuration.
+    /// </summary>
     private static readonly TimeSpan DocumentLifetime = TimeSpan.FromMinutes(2);
 
     private readonly ActivitySource _activitySource = new(nameof(Gachnang));
@@ -98,8 +100,10 @@ internal sealed class OpenApiService : IDisposable
         return result;
     }
 
-    /// <summary>The paths the documents of one destination document, for the route validation of
-    ///     <see cref="Gachnang.Gateway.Routing.OpenApiRouteValidator" />.</summary>
+    /// <summary>
+    ///     The paths the documents of one destination document, for the route validation of
+    ///     <see cref="Gachnang.Gateway.Routing.OpenApiRouteValidator" />.
+    /// </summary>
     public async Task<DestinationPaths> GetDestinationPathsAsync(
         string clusterKey,
         string destinationKey,
@@ -111,7 +115,7 @@ internal sealed class OpenApiService : IDisposable
 
         if (destination == null)
         {
-            return new DestinationPaths(false, []);
+            return new(false, []);
         }
 
         OpenApiDto[]? openApiDtos = await GetOpenApiListAsync(
@@ -123,13 +127,13 @@ internal sealed class OpenApiService : IDisposable
         // no list is no answer: the validation has to ask again
         if (openApiDtos == null)
         {
-            return new DestinationPaths(true, []);
+            return new(true, []);
         }
 
         // the destination answers but lists nothing this gateway routes with: asking again changes nothing
         if (openApiDtos.Length == 0)
         {
-            return new DestinationPaths(false, []);
+            return new(false, []);
         }
 
         HttpClient httpClient = _httpClientFactory.CreateClient($"{clusterKey}_{destinationKey}");
@@ -141,16 +145,15 @@ internal sealed class OpenApiService : IDisposable
 
         if (!readable)
         {
-            return new DestinationPaths(true, []);
+            return new(true, []);
         }
 
-        return new DestinationPaths(
+        return new(
             false,
             paths.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(path => path, StringComparer.Ordinal).ToList());
     }
 
-    /// <summary>The paths of every document of a destination that could be parsed, and whether any of them
-    ///     could.</summary>
+    /// <summary>The paths of every document of a destination that could be parsed, and whether any of them could.</summary>
     private async Task<(bool Readable, List<string> Paths)> ReadDocumentedPathsAsync(
         HttpClient httpClient,
         Destination destination,
@@ -183,9 +186,13 @@ internal sealed class OpenApiService : IDisposable
         return (readable, paths);
     }
 
-    /// <summary>The documents a destination advertises, filtered to the audiences of this gateway, <see
-    ///     langword="null" /> when its list could not be read. A list that failed is not cached, so a destination that
-    ///     is still booting keeps being asked.</summary>
+    /// <summary>
+    ///     The documents a destination advertises, filtered to the audiences of this gateway,
+    ///     <see
+    ///         langword="null" />
+    ///     when its list could not be read. A list that failed is not cached, so a destination that is still booting keeps
+    ///     being asked.
+    /// </summary>
     private async Task<OpenApiDto[]?> GetOpenApiListAsync(
         string clusterKey,
         string destinationKey,
@@ -201,8 +208,8 @@ internal sealed class OpenApiService : IDisposable
         Uri requestUri = new(new(destination.Address, UriKind.Absolute), destination.OpenApi);
         try
         {
-            OpenApiDto[]? openApiDtos =
-                (await _httpClientFactory
+            OpenApiDto[]? openApiDtos
+                = (await _httpClientFactory
                     .CreateClient($"{clusterKey}_{destinationKey}")
                     .GetFromJsonAsync<OpenApiDto[]>(requestUri, cancellationToken))
                 // filter result: only get the ones matching the defined audiences
@@ -225,8 +232,10 @@ internal sealed class OpenApiService : IDisposable
         }
     }
 
-    /// <summary>The document, <see langword="null" /> when its bytes cannot be read or do not parse. The bytes are what
-    ///     the cache holds: a document is parsed per use, so no parsed document is ever shared between readers.</summary>
+    /// <summary>
+    ///     The document, <see langword="null" /> when its bytes cannot be read or do not parse. The bytes are what the
+    ///     cache holds: a document is parsed per use, so no parsed document is ever shared between readers.
+    /// </summary>
     private async Task<OpenApiDocument?> GetDocumentAsync(
         HttpClient httpClient,
         Uri requestUri,
@@ -285,8 +294,8 @@ internal sealed class OpenApiService : IDisposable
 
         // get all OpenApi-DocumentPath with the requested documentName
         List<OpenApiDocument> readResults = new();
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, OpenApiDestination>> openApiDtos =
-            await GetOpenApiDocumentsAsync(cancellationToken);
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, OpenApiDestination>> openApiDtos
+            = await GetOpenApiDocumentsAsync(cancellationToken);
         foreach ((string clusterKey, IReadOnlyDictionary<string, OpenApiDestination> destinations) in openApiDtos)
         {
             foreach ((string destinationKey, OpenApiDestination openApiDestination) in destinations)
@@ -347,8 +356,8 @@ internal sealed class OpenApiService : IDisposable
             {
                 if (baseDocument.Webhooks == null)
                 {
-                    baseDocument.Webhooks =
-                        new ConcurrentDictionary<string, IOpenApiPathItem>(doc.Webhooks, StringComparer.Ordinal);
+                    baseDocument.Webhooks
+                        = new ConcurrentDictionary<string, IOpenApiPathItem>(doc.Webhooks, StringComparer.Ordinal);
                 }
                 else
                 {
@@ -513,8 +522,10 @@ internal sealed class OpenApiService : IDisposable
         return baseDocument;
     }
 
-    /// <summary>The paths one destination documents; <see cref="Unreadable" /> when it answered no list and no readable
-    ///     document, so the read has to be tried again.</summary>
+    /// <summary>
+    ///     The paths one destination documents; <see cref="Unreadable" /> when it answered no list and no readable
+    ///     document, so the read has to be tried again.
+    /// </summary>
     internal sealed record DestinationPaths(bool Unreadable, IReadOnlyList<string> Paths);
 
     public sealed record OpenApiDestination
@@ -528,10 +539,10 @@ internal sealed class OpenApiService : IDisposable
         public Destination Destination { get; init; }
         public OpenApiDto[] OpenApiDtos { get; init; }
 
-        public void Deconstruct(out Destination Destination, out OpenApiDto[] OpenApiDtos)
+        public void Deconstruct(out Destination destination, out OpenApiDto[] openApiDtos)
         {
-            Destination = this.Destination;
-            OpenApiDtos = this.OpenApiDtos;
+            destination = this.Destination;
+            openApiDtos = this.OpenApiDtos;
         }
     }
 }

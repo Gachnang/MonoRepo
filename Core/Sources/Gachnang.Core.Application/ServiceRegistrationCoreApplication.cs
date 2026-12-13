@@ -1,8 +1,8 @@
 using System.Text.Json;
-using Microsoft.Extensions.Caching.Hybrid;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core.Caching;
 using Gachnang.Core.Extensions;
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Core;
 
@@ -46,12 +46,11 @@ public static class ServiceRegistrationCoreApplication
             // dependencies
             .AddGachnangCoreCommon()
 
-        // services: the transactional cache buffers writes while the unit of work is open and applies them on save.
+            // services: the transactional cache buffers writes while the unit of work is open and applies them on save.
             .AddScoped<HybridCacheProxy>()
             .AddScoped<TransactionalCache>(static sp => new(sp.GetRequiredService<HybridCacheProxy>()))
             .AddScoped<ICache>(static sp => sp.GetRequiredService<TransactionalCache>())
             .AddScoped<ICacheTransaction>(static sp => sp.GetRequiredService<TransactionalCache>());
-
 
         return serviceCollection;
     }

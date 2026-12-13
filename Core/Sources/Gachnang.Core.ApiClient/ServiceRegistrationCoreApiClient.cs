@@ -1,8 +1,8 @@
 using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core.Api;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Serialization;
+using Microsoft.Extensions.DependencyInjection;
 using Refit;
 
 namespace Gachnang.Core;

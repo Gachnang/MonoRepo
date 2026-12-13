@@ -1,8 +1,8 @@
+using Gachnang.Auth.Contexts;
+using Gachnang.Core.Testcontainers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Gachnang.Auth.Contexts;
-using Gachnang.Core.Testcontainers;
 
 namespace Gachnang.Auth.Integration.Contexts;
 

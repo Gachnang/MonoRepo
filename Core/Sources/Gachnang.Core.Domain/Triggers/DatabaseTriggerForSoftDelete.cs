@@ -10,7 +10,5 @@ internal sealed class DatabaseTriggerForSoftDelete : DatabaseTrigger<IDatabaseTr
     /// <summary>Initializes a new instance of the <see cref="DatabaseTriggerForSoftDelete" /> class.</summary>
     /// <param name="contextSwitch">The context switch to determine if the trigger is enabled.</param>
     public DatabaseTriggerForSoftDelete(IContextSwitch<IDatabaseTriggerForSoftDelete> contextSwitch) : base(
-        contextSwitch)
-    {
-    }
+        contextSwitch) { }
 }

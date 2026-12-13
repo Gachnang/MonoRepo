@@ -1,8 +1,8 @@
 using System.Reflection;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.Migrator;
 
@@ -22,17 +22,16 @@ public class UrlShortenerRightsMigrationTests
     }
 
     /// <summary>
-    ///     Tests the UrlShortenerRights migration and verifies that the short-url rights are created and granted to
-    ///     the UrlShortenerPrivateRead and UrlShortenerPrivateWrite roles, that the Write role inherits the Read role,
-    ///     that no user is granted either role, and that a repeated run over an already migrated database stays a
-    ///     no-op.
+    ///     Tests the UrlShortenerRights migration and verifies that the short-url rights are created and granted to the
+    ///     UrlShortenerPrivateRead and UrlShortenerPrivateWrite roles, that the Write role inherits the Read role, that no
+    ///     user is granted either role, and that a repeated run over an already migrated database stays a no-op.
     /// </summary>
     [Fact(DisplayName = "UrlShortenerRightsMigration_ShouldCreateAndGrantShortUrlRights")]
     public async Task UrlShortenerRightsMigration_ShouldCreateAndGrantShortUrlRights_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
@@ -41,7 +40,7 @@ public class UrlShortenerRightsMigrationTests
 
         Type migrationType = typeof(IAuthMigratorRunner)
             .Assembly.GetTypes()
-            .Single(static type => type.Name == "UrlShortenerRights");
+            .Single(static type => string.Equals(type.Name, "UrlShortenerRights", StringComparison.Ordinal));
         object migration = ActivatorUtilities.CreateInstance(scope.ServiceProvider, migrationType);
         MethodInfo migrateMethod = migrationType.GetMethod("MigrateAsync")!;
 
@@ -64,23 +63,32 @@ public class UrlShortenerRightsMigrationTests
         IReadOnlyList<AuthRight> rights = (await rightManager.GetAuthRightByNamesAsync(allRights, true)).Value!;
         IReadOnlyList<AuthRole> roles = await roleManager.GetRolesAsync();
 
-        AuthRole readRole = roles.Single(r => r.Name == "UrlShortenerPrivateRead");
-        IReadOnlyList<AuthRoleRight> readGranted =
-            (await rightManager.GetAuthRightsByRoleIdAsync(new(readRole.Id))).Value!;
-        Assert.Contains(readGranted, rr => rr.AuthRightId == rights.Single(r => r.RightName == RightPrefix + "Read").Id);
+        AuthRole readRole
+            = roles.Single(r => string.Equals(r.Name, "UrlShortenerPrivateRead", StringComparison.Ordinal));
+        IReadOnlyList<AuthRoleRight> readGranted
+            = (await rightManager.GetAuthRightsByRoleIdAsync(new(readRole.Id))).Value!;
+        Assert.Contains(
+            readGranted,
+            rr => rr.AuthRightId ==
+                rights.Single(r => string.Equals(r.RightName, RightPrefix + "Read", StringComparison.Ordinal)).Id);
 
-        AuthRole writeRole = roles.Single(r => r.Name == "UrlShortenerPrivateWrite");
-        IReadOnlyList<AuthRoleRight> writeGranted =
-            (await rightManager.GetAuthRightsByRoleIdAsync(new(writeRole.Id))).Value!;
-        foreach (string writeRightName in allRights.Where(static name => !name.EndsWith("Read", StringComparison.Ordinal)))
+        AuthRole writeRole = roles.Single(r => string.Equals(
+            r.Name,
+            "UrlShortenerPrivateWrite",
+            StringComparison.Ordinal));
+        IReadOnlyList<AuthRoleRight> writeGranted
+            = (await rightManager.GetAuthRightsByRoleIdAsync(new(writeRole.Id))).Value!;
+        foreach (string writeRightName in allRights.Where(static name => !name.EndsWith(
+                     "Read",
+                     StringComparison.Ordinal)))
         {
-            AuthRight right = rights.Single(r => r.RightName == writeRightName);
+            AuthRight right = rights.Single(r => string.Equals(r.RightName, writeRightName, StringComparison.Ordinal));
             Assert.Contains(writeGranted, rr => rr.AuthRightId == right.Id);
         }
 
         // The Write role inherits the Read role; the seed's doc comment promises this edge.
-        IReadOnlyList<AuthRoleRoleRight> writeInheritances =
-            (await roleManager.GetAuthRoleRoleRightByChildAsync(new(writeRole.Id))).Value!;
+        IReadOnlyList<AuthRoleRoleRight> writeInheritances
+            = (await roleManager.GetAuthRoleRoleRightByChildAsync(new(writeRole.Id))).Value!;
         Assert.Contains(writeInheritances, rr => rr.ParentRoleId == readRole.Id);
 
         // No user is granted either seeded role; assignment happens only through administration.
@@ -95,9 +103,12 @@ public class UrlShortenerRightsMigrationTests
         }
 
         // Assert: the second run creates no right twice and grants nothing twice.
-        IReadOnlyList<AuthRight> rightsAfterRerun = (await rightManager.GetAuthRightByNamesAsync(allRights, true)).Value!;
+        IReadOnlyList<AuthRight> rightsAfterRerun
+            = (await rightManager.GetAuthRightByNamesAsync(allRights, true)).Value!;
         Assert.Equal(rights.Count, rightsAfterRerun.Count);
         Assert.Equal(readGranted.Count, (await rightManager.GetAuthRightsByRoleIdAsync(new(readRole.Id))).Value!.Count);
-        Assert.Equal(writeGranted.Count, (await rightManager.GetAuthRightsByRoleIdAsync(new(writeRole.Id))).Value!.Count);
+        Assert.Equal(
+            writeGranted.Count,
+            (await rightManager.GetAuthRightsByRoleIdAsync(new(writeRole.Id))).Value!.Count);
     }
 }

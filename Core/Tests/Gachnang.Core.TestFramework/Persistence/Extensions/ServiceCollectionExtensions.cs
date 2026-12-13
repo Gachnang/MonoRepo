@@ -1,9 +1,9 @@
+using Gachnang.Core.Contexts;
+using Gachnang.Core.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Gachnang.Core.Contexts;
-using Gachnang.Core.Extensions;
 
 // ReSharper disable UnusedMethodReturnValue.Global Reason: Core-Library
 
@@ -41,8 +41,7 @@ public static class ServiceCollectionExtensions
 
         // create connection string
         string connectionString = serviceCollection.GetConfiguration().GetConnectionString("DefaultConnection") ??
-                                  throw new InvalidOperationException(
-                                      "Connection string 'DefaultConnection' not found.");
+            throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
         // add new dbContext
         // No EnableRetryOnFailure: tests stop the server on purpose and expect the failure to surface immediately.

@@ -4,8 +4,8 @@ using Microsoft.Extensions.Options;
 namespace Gachnang.Core.Api.EndpointGeneration;
 
 /// <summary>
-///     Guards the document info transformer: configured title and description land in every document's info,
-///     unset values leave the document untouched. Reached by reflection because the transformer is internal.
+///     Guards the document info transformer: configured title and description land in every document's info, unset
+///     values leave the document untouched. Reached by reflection because the transformer is internal.
 /// </summary>
 public sealed class DocumentInfoTransformerTests
 {
@@ -14,7 +14,7 @@ public sealed class DocumentInfoTransformerTests
     public async Task Configured_title_and_description_are_written_into_the_document()
     {
         (string? Title, string? Description) info = await TransformAsync(
-            new OpenApiOption.OpenApiDocumentOptions { Title = "Shortener API", Description = "Short links" });
+            new() { Title = "Shortener API", Description = "Short links" });
 
         Assert.Equal("Shortener API", info.Title);
         Assert.Equal("Short links", info.Description);
@@ -24,7 +24,7 @@ public sealed class DocumentInfoTransformerTests
     [Fact]
     public async Task Unset_title_and_description_leave_the_document_untouched()
     {
-        (string? Title, string? Description) info = await TransformAsync(new OpenApiOption.OpenApiDocumentOptions());
+        (string? Title, string? Description) info = await TransformAsync(new());
 
         Assert.Equal("Arrived Title", info.Title);
         Assert.Equal("Arrived Description", info.Description);
@@ -35,7 +35,7 @@ public sealed class DocumentInfoTransformerTests
     public async Task Empty_title_and_description_leave_the_document_untouched()
     {
         (string? Title, string? Description) info = await TransformAsync(
-            new OpenApiOption.OpenApiDocumentOptions { Title = string.Empty, Description = string.Empty });
+            new() { Title = string.Empty, Description = string.Empty });
 
         Assert.Equal("Arrived Title", info.Title);
         Assert.Equal("Arrived Description", info.Description);
@@ -46,9 +46,9 @@ public sealed class DocumentInfoTransformerTests
     {
         Type transformerType = typeof(CorsOption).Assembly.GetType(
             "Gachnang.Core.OpenApiTransformers.DocumentInfoTransformer",
-            true);
-        object transformer =
-            transformerType.GetConstructor([typeof(IOptions<OpenApiOption>)])!.Invoke(
+            true)!;
+        object transformer
+            = transformerType.GetConstructor([typeof(IOptions<OpenApiOption>)])!.Invoke(
                 [Options.Create(new OpenApiOption { Document = documentOptions })]);
 
         MethodInfo transform = transformerType.GetMethod("TransformAsync")!;
@@ -64,9 +64,14 @@ public sealed class DocumentInfoTransformerTests
 
         return (Get<string?>(info, "Title"), Get<string?>(info, "Description"));
 
-        static void Set(object target, string name, object value) =>
+        static void Set(object target, string name, object value)
+        {
             target.GetType().GetProperty(name)!.SetValue(target, value);
+        }
 
-        static T Get<T>(object target, string name) => (T)target.GetType().GetProperty(name)!.GetValue(target)!;
+        static T Get<T>(object target, string name)
+        {
+            return (T)target.GetType().GetProperty(name)!.GetValue(target)!;
+        }
     }
 }

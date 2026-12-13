@@ -4,7 +4,9 @@ using Gachnang.Core.StronglyTypedIds;
 namespace Gachnang.Auth.AuthMigrations;
 
 /// <summary>Defines a migration in the authentication and authorization system.</summary>
-public sealed class AuthMigration : IEntity<AuthMigrationId>, IAuthMigration, IHasCreationTimeAndCreator,
+public sealed class AuthMigration : IEntity<AuthMigrationId>,
+    IAuthMigration,
+    IHasCreationTimeAndCreator,
     IHasConcurrencyToken
 {
     /// <inheritdoc />

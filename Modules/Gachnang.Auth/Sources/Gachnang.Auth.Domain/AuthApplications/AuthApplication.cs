@@ -1,15 +1,18 @@
-using OpenIddict.EntityFrameworkCore.Models;
 using Gachnang.Auth.AuthAuthorizations;
 using Gachnang.Auth.AuthTokens;
 using Gachnang.Core.Entities;
 using Gachnang.Core.StronglyTypedIds;
+using OpenIddict.EntityFrameworkCore.Models;
 
 namespace Gachnang.Auth.AuthApplications;
 
 /// <summary>Defines an authentication application within the authentication and authorization system.</summary>
 /// <remarks>Extends OpenIddict's application entity with additional properties.</remarks>
 public sealed class AuthApplication : OpenIddictEntityFrameworkCoreApplication<Guid, AuthAuthorization, AuthToken>,
-    IHasHistory<Guid>, IHasCreationTimeAndCreator, IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter
+    IHasHistory<Guid>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter
 {
     /// <inheritdoc />
     public DateTimeOffset CreationTime { get; set; }

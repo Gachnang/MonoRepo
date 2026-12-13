@@ -1,7 +1,7 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthApplications;
 
@@ -10,9 +10,7 @@ internal sealed class AuthApplicationRepository : HistoryRepository<AuthDbContex
 {
     public AuthApplicationRepository(AuthDbContext dbContext, ILogger<AuthApplicationRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     protected override DbSet<AuthApplication> GetDbSet()
     {

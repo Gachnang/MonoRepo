@@ -1,7 +1,9 @@
 namespace Gachnang.Aspire;
 
-/// <summary>Defines the fixed values of the containers of the stack: names, volumes, host ports, timezone and the
-///     dashboard tags.</summary>
+/// <summary>
+///     Defines the fixed values of the containers of the stack: names, volumes, host ports, timezone and the
+///     dashboard tags.
+/// </summary>
 internal static class ConfigurationConsts
 {
     /// <summary>The timezone every container of the stack runs in; .NET on Linux takes it from <c>TZ</c>.</summary>
@@ -31,9 +33,7 @@ internal static class ConfigurationConsts
     /// <summary>The host port Sql is bound to, the container itself listens on 1433.</summary>
     public const int SqlPort = 7001;
 
-    /// <summary>
-    /// The tags for ressources.
-    /// </summary>
+    /// <summary>The tags for ressources.</summary>
     public static class Tags
     {
         public const string Infrastructure = "Infrastructure";

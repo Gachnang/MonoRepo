@@ -1,16 +1,16 @@
 using System.Collections.Immutable;
 using System.Text;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Gachnang.Core.Api.EndpointGeneration.Data;
 using Gachnang.Core.Api.EndpointGeneration.Extensions;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Gachnang.Core.Api.EndpointGeneration.XmlComments;
 
 /// <summary>
-///     Collects the schema documentation - the object itself and its properties - of the objects an endpoint requests or
-///     returns, and writes it as a generated <c>IXmlCommentSchemaSource</c> implementation. Each schema is written once,
-///     no matter how many endpoints use it.
+///     Collects the schema documentation - the object itself and its properties - of the objects an endpoint requests
+///     or returns, and writes it as a generated <c>IXmlCommentSchemaSource</c> implementation. Each schema is written
+///     once, no matter how many endpoints use it.
 /// </summary>
 internal static class EndpointSchemaWriter
 {
@@ -85,10 +85,11 @@ internal static class EndpointSchemaWriter
                          .GetMembers()
                          .OfType<IPropertySymbol>()
                          .Where(p => p is
-                                     {
-                                         DeclaredAccessibility: Accessibility.Public, IsStatic: false, IsIndexer: false,
-                                     } &&
-                                     p.GetMethod is not null))
+                             {
+                                 DeclaredAccessibility: Accessibility.Public, IsStatic: false,
+                                 IsIndexer: false,
+                             } &&
+                             p.GetMethod is not null))
             {
                 yield return property;
             }
@@ -136,10 +137,10 @@ internal static class EndpointSchemaWriter
     }
 
     /// <summary>Resolves the documentation of a symbol from the AdditionalFiles docs, falling back to inline docs.</summary>
-    internal static XmlComment? ResolveComment(
-        ISymbol symbol,
-        ImmutableDictionary<string, XmlComment> xmlDocComments) =>
-        XmlCommentTransformer.GetFromLookup(symbol, xmlDocComments) ?? XmlCommentTransformer.ParseInline(symbol);
+    internal static XmlComment? ResolveComment(ISymbol symbol, ImmutableDictionary<string, XmlComment> xmlDocComments)
+    {
+        return XmlCommentTransformer.GetFromLookup(symbol, xmlDocComments) ?? XmlCommentTransformer.ParseInline(symbol);
+    }
 
     /// <summary>Appends the documentation entry of a single schema, one property per line.</summary>
     private static void AppendRegistration(StringBuilder sb, Schema schema, bool isLast)
@@ -227,8 +228,8 @@ internal static class EndpointSchemaWriter
     }
 
     /// <summary>
-    ///     The OpenAPI schema id of <paramref name="type" />, or null when the type has no own schema (primitives,
-    ///     enums, framework types).
+    ///     The OpenAPI schema id of <paramref name="type" />, or null when the type has no own schema (primitives, enums,
+    ///     framework types).
     /// </summary>
     private static string? IsSchemaType(ITypeSymbol type)
     {
@@ -251,10 +252,10 @@ internal static class EndpointSchemaWriter
         // Framework types are inlined by the OpenAPI generator and never appear as their own schema.
         string ns = named.ContainingNamespace?.ToDisplayString() ?? string.Empty;
         return ns.Length == 0 ||
-               ns.Equals("System", StringComparison.Ordinal) ||
-               ns.StartsWith("System.", StringComparison.Ordinal)
-            ? null
-            : name;
+            ns.Equals("System", StringComparison.Ordinal) ||
+            ns.StartsWith("System.", StringComparison.Ordinal)
+                ? null
+                : name;
     }
 
     /// <summary>The type itself, its base types and all interfaces it implements.</summary>

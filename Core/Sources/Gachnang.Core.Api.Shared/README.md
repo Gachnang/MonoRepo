@@ -54,12 +54,7 @@ itself (`.../v2/...`). There is no optional version segment to declare - ASP.NET
 segments behind it, `[Get("{base}/{apiVersion:apiVersion?}/short-urls")]` answers `/v2/short-urls` and `404`s the
 versionless path it was meant to keep open.
 
-Extracting the version out of an existing template is what `ApiVersionRegex` is for - it understands `v1`,
-`v1.2` and `v1.2-preview` through its `apiVersion`, `major`, `minor` and `status` groups, is case-insensitive, and has a
-10 second `MatchTimeout`. `apiVersion` captures the version **without** the `v` prefix (`v1.2-preview` yields
-`1.2-preview`). It anchors on a path segment (`(?:^|\/)v1(?:$|\/)`) in both directions, so a template must end with the
-version segment or continue with `/` - `/api/private/auth/v2/short-urls` matches, a version glued to another word
-(`/apiv1`) does not.
+Extracting the version out of an existing template is what `ApiVersionRegex` is for - it understands `v1`, `v1.2` and `v1.2-preview` through its `version`, `apiVersion`, `major`, `minor` and `status` groups, is case-insensitive, and has a 10 second `MatchTimeout`. `version` captures the whole segment **with** the `v` prefix, `apiVersion` captures the version **without** it (`v1.2-preview` yields `1.2-preview`). It anchors on a path segment (`(?:^|\/)v1(?:$|\/)`) in both directions, so a template must end with the version segment or continue with `/` - `/api/private/auth/v2/short-urls` matches, a version glued to another word (`/apiv1`) does not.
 
 ## Why these attributes and not the ASP.NET ones
 

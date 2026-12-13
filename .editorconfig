@@ -36,6 +36,8 @@ end_of_line = lf
 [.dockerignore]
 end_of_line = lf
 
+[*]
+
 # Analyzer Microsoft 
 ## Currently, all Microsoft analyzers are set to default warning level suggested by microsoft
 dotnet_diagnostic.ide0290.severity = none # Use primary constructor

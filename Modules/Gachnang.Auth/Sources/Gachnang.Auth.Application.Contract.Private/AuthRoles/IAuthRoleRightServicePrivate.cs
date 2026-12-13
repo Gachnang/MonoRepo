@@ -51,14 +51,14 @@ public interface IAuthRoleRightServicePrivate
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Gets the mappings of authentication rights by the roles with the specified
-    ///     <paramref name="authRoleNames" />, one entry per requested name.
+    ///     Gets the mappings of authentication rights by the roles with the specified <paramref name="authRoleNames" />,
+    ///     one entry per requested name.
     /// </summary>
     /// <param name="authRoleNames">
     ///     The normalized names of the roles to be retrieved their associated rights, sent as repeated
-    ///     <c>authRoleNames</c> query keys. An array and not a list: a minimal api builds a repeated query key only into
-    ///     an array, <c>List</c>, <c>IList</c> and <c>IReadOnlyList</c> throw while the endpoint is built and
-    ///     <c>IEnumerable</c> arrives empty without an error.
+    ///     <c>authRoleNames</c> query keys. An array and not a list: a minimal api builds a repeated query key only into an
+    ///     array, <c>List</c>, <c>IList</c> and <c>IReadOnlyList</c> throw while the endpoint is built and <c>IEnumerable</c>
+    ///     arrives empty without an error.
     /// </param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     [Get($"{RightsGroup}/by-role-names")]

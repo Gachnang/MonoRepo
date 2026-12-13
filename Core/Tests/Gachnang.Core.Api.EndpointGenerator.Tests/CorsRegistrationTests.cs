@@ -8,9 +8,9 @@ using Microsoft.Extensions.Options;
 namespace Gachnang.Core.Api.EndpointGeneration;
 
 /// <summary>
-///     Guards the CORS registration contract: origins come from configuration, the wildcard never applies
-///     implicitly outside Development, and an <c>environment</c> value in configuration cannot spoof the
-///     Development decision - only the host environment decides.
+///     Guards the CORS registration contract: origins come from configuration, the wildcard never applies implicitly
+///     outside Development, and an <c>environment</c> value in configuration cannot spoof the Development decision - only
+///     the host environment decides.
 /// </summary>
 public sealed class CorsRegistrationTests
 {
@@ -23,23 +23,23 @@ public sealed class CorsRegistrationTests
     {
         WebApplicationBuilder builder = CreateRegisteredBuilder(
             Environments.Production,
-            new Dictionary<string, string?> { [TrustedProxy] = "10.0.0.1" });
+            new(StringComparer.Ordinal) { [TrustedProxy] = "10.0.0.1" });
 
-        InvalidOperationException exception =
-            Assert.Throws<InvalidOperationException>(() => ResolveCorsOptions(builder));
+        InvalidOperationException exception
+            = Assert.Throws<InvalidOperationException>(() => ResolveCorsOptions(builder));
         Assert.Contains("CorsOption:Origins", exception.Message);
     }
 
     /// <summary>
-    ///     An <c>environment: Development</c> value in configuration while the host really is Production must not
-    ///     open wildcard CORS.
+    ///     An <c>environment: Development</c> value in configuration while the host really is Production must not open
+    ///     wildcard CORS.
     /// </summary>
     [Fact]
     public void Config_environment_name_cannot_open_wildcard_cors_on_a_production_host()
     {
         WebApplicationBuilder builder = CreateRegisteredBuilder(
             Environments.Production,
-            new Dictionary<string, string?> { ["environment"] = Environments.Development });
+            new(StringComparer.Ordinal) { ["environment"] = Environments.Development });
 
         Assert.Throws<InvalidOperationException>(() => ResolveCorsOptions(builder));
     }
@@ -51,9 +51,9 @@ public sealed class CorsRegistrationTests
         CorsPolicy policy = ResolveCorsOptions(CreateRegisteredBuilder(Environments.Development, null))
             .GetPolicy("default")!;
 
-        Assert.Contains("*", policy.Origins);
-        Assert.Contains("*", policy.Methods);
-        Assert.Contains("*", policy.Headers);
+        Assert.Contains("*", policy.Origins, StringComparer.Ordinal);
+        Assert.Contains("*", policy.Methods, StringComparer.Ordinal);
+        Assert.Contains("*", policy.Headers, StringComparer.Ordinal);
     }
 
     /// <summary>Configured origins are used verbatim and replace the wildcard.</summary>
@@ -63,11 +63,11 @@ public sealed class CorsRegistrationTests
         CorsPolicy policy = ResolveCorsOptions(
                 CreateRegisteredBuilder(
                     Environments.Development,
-                    new Dictionary<string, string?> { ["CorsOption:Origins:0"] = "https://localhost:8080" }))
+                    new(StringComparer.Ordinal) { ["CorsOption:Origins:0"] = "https://localhost:8080" }))
             .GetPolicy("default")!;
 
         Assert.Equal(["https://localhost:8080"], policy.Origins);
-        Assert.Contains("*", policy.Methods);
+        Assert.Contains("*", policy.Methods, StringComparer.Ordinal);
     }
 
     /// <summary>An entry that is neither an absolute origin nor the wildcard fails startup instead of matching no browser.</summary>
@@ -76,7 +76,7 @@ public sealed class CorsRegistrationTests
     {
         Assert.Throws<InvalidOperationException>(() => CreateRegisteredBuilder(
             Environments.Development,
-            new Dictionary<string, string?> { ["CorsOption:Origins:0"] = "localhost:8080" }));
+            new(StringComparer.Ordinal) { ["CorsOption:Origins:0"] = "localhost:8080" }));
     }
 
     /// <summary>A '*' entry is the explicit escape hatch and keeps the wildcard even on a production host.</summary>
@@ -86,10 +86,10 @@ public sealed class CorsRegistrationTests
         CorsPolicy policy = ResolveCorsOptions(
                 CreateRegisteredBuilder(
                     Environments.Production,
-                    new Dictionary<string, string?> { [TrustedProxy] = "10.0.0.1", ["CorsOption:Origins:0"] = "*" }))
+                    new(StringComparer.Ordinal) { [TrustedProxy] = "10.0.0.1", ["CorsOption:Origins:0"] = "*" }))
             .GetPolicy("default")!;
 
-        Assert.Contains("*", policy.Origins);
+        Assert.Contains("*", policy.Origins, StringComparer.Ordinal);
     }
 
     /// <summary>A path in an origin can never match the browser's Origin header, so it is rejected at startup.</summary>
@@ -98,7 +98,7 @@ public sealed class CorsRegistrationTests
     {
         Assert.Throws<InvalidOperationException>(() => CreateRegisteredBuilder(
             Environments.Development,
-            new Dictionary<string, string?> { ["CorsOption:Origins:0"] = "https://a.example.com/path" }));
+            new(StringComparer.Ordinal) { ["CorsOption:Origins:0"] = "https://a.example.com/path" }));
     }
 
     /// <summary>
@@ -115,7 +115,7 @@ public sealed class CorsRegistrationTests
     {
         Assert.Throws<InvalidOperationException>(() => CreateRegisteredBuilder(
             Environments.Development,
-            new Dictionary<string, string?> { ["CorsOption:Origins:0"] = origin }));
+            new(StringComparer.Ordinal) { ["CorsOption:Origins:0"] = origin }));
     }
 
     /// <summary>An uppercase entry is accepted and normalized, because the framework lowercases origins before matching.</summary>
@@ -125,7 +125,7 @@ public sealed class CorsRegistrationTests
         CorsPolicy policy = ResolveCorsOptions(
                 CreateRegisteredBuilder(
                     Environments.Development,
-                    new Dictionary<string, string?> { ["CorsOption:Origins:0"] = "HTTPS://Localhost:8080" }))
+                    new(StringComparer.Ordinal) { ["CorsOption:Origins:0"] = "HTTPS://Localhost:8080" }))
             .GetPolicy("default")!;
 
         Assert.Equal(["https://localhost:8080"], policy.Origins);
@@ -139,9 +139,9 @@ public sealed class CorsRegistrationTests
         CorsPolicy policy = ResolveCorsOptions(
                 CreateRegisteredBuilder(
                     Environments.Development,
-                    new Dictionary<string, string?>
+                    new(StringComparer.Ordinal)
                     {
-                        ["CorsOption:Origins:0"] = string.Empty, ["CorsOption:Origins:1"] = "https://api.example.com"
+                        ["CorsOption:Origins:0"] = string.Empty, ["CorsOption:Origins:1"] = "https://api.example.com",
                     }))
             .GetPolicy("default")!;
 

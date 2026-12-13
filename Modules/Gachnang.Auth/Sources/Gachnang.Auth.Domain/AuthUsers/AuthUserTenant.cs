@@ -5,8 +5,12 @@ using Gachnang.Core.StronglyTypedIds;
 namespace Gachnang.Auth.AuthUsers;
 
 /// <summary>Defines a user-tenant association in the authentication and authorization system.</summary>
-public sealed class AuthUserTenant : IHasHistory<AuthUserTenantId>, IAuthUserTenant<Guid>, IHasCreationTimeAndCreator,
-    IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter, IHasConcurrencyToken
+public sealed class AuthUserTenant : IHasHistory<AuthUserTenantId>,
+    IAuthUserTenant<Guid>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter,
+    IHasConcurrencyToken
 {
     /// <inheritdoc />
     public Guid AuthUserId { get; set; }

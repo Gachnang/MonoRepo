@@ -1,9 +1,9 @@
-using Microsoft.Extensions.Logging;
 using Gachnang.Core.Caching;
 using Gachnang.Core.Data.Repositories;
 using Gachnang.Core.Filters;
 using Gachnang.Core.Triggers;
 using Gachnang.Core.UnitOfWorks;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Core.Data;
 
@@ -20,10 +20,7 @@ internal sealed class TestUnitOfWork : UnitOfWork<TestDbContext>
         IDatabaseFilters databaseFilters,
         IDatabaseTriggers databaseTriggers,
         ICacheTransaction cache,
-        ILoggerFactory loggerFactory)
-        : base(dbContext, databaseFilters, databaseTriggers, cache, loggerFactory)
-    {
-    }
+        ILoggerFactory loggerFactory) : base(dbContext, databaseFilters, databaseTriggers, cache, loggerFactory) { }
 
     /// <summary>Gets the <see cref="ITestEntityRepository" />.</summary>
     public ITestEntityRepository TestEntityRepository => _testEntities ??= new(
@@ -36,10 +33,10 @@ internal sealed class TestUnitOfWork : UnitOfWork<TestDbContext>
         LoggerFactory.CreateLogger<TestEntityGuidRepository>());
 
     /// <summary>Gets the <see cref="ITestEntityOwnedByTenantRepository" />.</summary>
-    public ITestEntityOwnedByTenantRepository TestEntityOwnedByTenantRepository => _testEntitiesOwnedByTenant ??=
-        new(DbContext, LoggerFactory.CreateLogger<TestEntityOwnedByTenantRepository>());
+    public ITestEntityOwnedByTenantRepository TestEntityOwnedByTenantRepository => _testEntitiesOwnedByTenant
+        ??= new(DbContext, LoggerFactory.CreateLogger<TestEntityOwnedByTenantRepository>());
 
     /// <summary>Gets the <see cref="ITestEntityOwnedByUserRepository" />.</summary>
-    public ITestEntityOwnedByUserRepository TestEntityOwnedByUserRepository => _testEntityOwnedByUserRepository ??=
-        new(DbContext, LoggerFactory.CreateLogger<TestEntityOwnedByUserRepository>());
+    public ITestEntityOwnedByUserRepository TestEntityOwnedByUserRepository => _testEntityOwnedByUserRepository
+        ??= new(DbContext, LoggerFactory.CreateLogger<TestEntityOwnedByUserRepository>());
 }

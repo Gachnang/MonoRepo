@@ -1,6 +1,6 @@
-using Microsoft.AspNetCore.Identity;
 using Gachnang.Core.Entities;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.AspNetCore.Identity;
 
 namespace Gachnang.Auth.AuthRoles;
 
@@ -12,8 +12,12 @@ namespace Gachnang.Auth.AuthRoles;
 ///     </para>
 /// </summary>
 /// <remarks>The <see cref="IdentityRoleClaim{TKey}.Id" /> is sadly predefined as a <see langword="int" />.</remarks>
-public sealed class AuthRoleClaim : IdentityRoleClaim<Guid>, IAuthRoleClaim<Guid>, IHasHistory<int>,
-    IHasCreationTimeAndCreator, IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter,
+public sealed class AuthRoleClaim : IdentityRoleClaim<Guid>,
+    IAuthRoleClaim<Guid>,
+    IHasHistory<int>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter,
     IHasConcurrencyToken
 {
     /// <inheritdoc />

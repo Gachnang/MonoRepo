@@ -1,9 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Gachnang.Core;
+﻿using Gachnang.Core;
 using Gachnang.Core.Extensions;
 using Gachnang.UrlShortener.Contexts;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.UrlShortener;
 

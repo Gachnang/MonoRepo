@@ -1,7 +1,6 @@
 using Gachnang.UrlShortener.Helpers;
-using Gachnang.UrlShortener.ShortUrls;
 
-namespace Gachnang.UrlShortener.Unit;
+namespace Gachnang.UrlShortener.ShortUrls;
 
 /// <summary>
 ///     Guards the placeholder written on insert by <see cref="ShortUrlService" />: it must stay resolvable to nothing
@@ -11,8 +10,7 @@ public class ShortUrlPlaceholderTests
 {
     /// <summary>
     ///     Tests the reserved placeholder written on insert by <see cref="ShortUrlService" />: it stays resolvable to
-    ///     nothing and stays out of the real base62 code space, so overlapping creates cannot collide on the unique
-    ///     index.
+    ///     nothing and stays out of the real base62 code space, so overlapping creates cannot collide on the unique index.
     /// </summary>
     [Fact(DisplayName = "Reserved placeholder is within the column length and never decodes to a short url")]
     public void CreateReservedPlaceholder_WhenGenerated_ShouldStayUnresolvable()

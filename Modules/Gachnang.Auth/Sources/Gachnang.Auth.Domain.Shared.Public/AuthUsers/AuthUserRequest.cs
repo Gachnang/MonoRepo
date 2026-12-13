@@ -1,9 +1,15 @@
+using System.Diagnostics.CodeAnalysis;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.StronglyTypedIds;
 
 namespace Gachnang.Auth.AuthUsers;
 
 /// <summary>Defines a filtered pagination request for <see cref="IAuthUser" />.</summary>
+[SuppressMessage(
+    "ReSharper",
+    "UnusedAutoPropertyAccessor.Global",
+    Justification
+        = "Query-model DTO bound by ASP.NET Core from the query string on the generated [AsParameters] endpoint: the binder writes the settable properties by reflection; the getters are read by the generated Refit stub and by AuthUserRepository (TenantId filter).")]
 public class AuthUserRequest : PagedRequest
 {
     /// <summary>Any text fields should contain this value.</summary>

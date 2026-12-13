@@ -5,33 +5,31 @@ namespace Gachnang.Core.Persistence;
 /// <summary>A cache that stores nothing, used wherever a test does not care about caching.</summary>
 public sealed class NullCache : ICacheTransaction
 {
-    private bool _isOpen;
-
     /// <inheritdoc />
-    public bool IsOpen => _isOpen;
+    public bool IsOpen { get; private set; }
 
     /// <inheritdoc />
     public void Begin()
     {
-        if (_isOpen)
+        if (IsOpen)
         {
             throw new InvalidOperationException("The cache transaction has already begun and is already open.");
         }
 
-        _isOpen = true;
+        IsOpen = true;
     }
 
     /// <inheritdoc />
     public void Rollback()
     {
-        _isOpen = false;
+        IsOpen = false;
     }
 
     /// <inheritdoc />
     public ValueTask SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        _isOpen = false;
-        return default;
+        IsOpen = false;
+        return default(ValueTask);
     }
 
     /// <inheritdoc />
@@ -45,7 +43,7 @@ public sealed class NullCache : ICacheTransaction
         string key,
         CancellationToken cancellationToken = default)
     {
-        return ValueTask.FromResult(new CacheTryGetResult<T>(false, default));
+        return ValueTask.FromResult(new CacheTryGetResult<T>(false, default(T?)));
     }
 
     /// <inheritdoc />
@@ -79,30 +77,30 @@ public sealed class NullCache : ICacheTransaction
         IEnumerable<string>? tags = null,
         CancellationToken cancellationToken = default)
     {
-        return default;
+        return default(ValueTask);
     }
 
     /// <inheritdoc />
     public ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default)
     {
-        return default;
+        return default(ValueTask);
     }
 
     /// <inheritdoc />
     public ValueTask RemoveAsync(IEnumerable<string>? keys, CancellationToken cancellationToken = default)
     {
-        return default;
+        return default(ValueTask);
     }
 
     /// <inheritdoc />
     public ValueTask RemoveByTagAsync(IEnumerable<string>? tags, CancellationToken cancellationToken = default)
     {
-        return default;
+        return default(ValueTask);
     }
 
     /// <inheritdoc />
     public ValueTask RemoveByTagAsync(string tag, CancellationToken cancellationToken = default)
     {
-        return default;
+        return default(ValueTask);
     }
 }

@@ -5,8 +5,12 @@ namespace Gachnang.Auth.AuthRights;
 
 /// <summary>Defines a right in the authentication and authorization system.</summary>
 /// <remarks>Represents a permission or capability that can be assigned to roles.</remarks>
-public sealed class AuthRight : IAuthRight, IHasHistory<AuthRightId>, IHasCreationTimeAndCreator,
-    IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter, IHasConcurrencyToken
+public sealed class AuthRight : IAuthRight,
+    IHasHistory<AuthRightId>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter,
+    IHasConcurrencyToken
 {
     /// <summary>Gets or sets the normalized name for this right. Used for case-insensitive lookups and comparisons.</summary>
     public string NormalizedRightName { get; set; } = string.Empty;

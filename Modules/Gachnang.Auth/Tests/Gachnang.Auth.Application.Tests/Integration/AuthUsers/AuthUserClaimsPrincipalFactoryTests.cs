@@ -1,18 +1,17 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
-using OpenIddict.Abstractions;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthAuthorizations;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthTenants;
 using Gachnang.Auth.AuthUsers;
-using Gachnang.Auth.Contexts;
 using Gachnang.Core.Identity;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Testcontainers;
 using Gachnang.Core.Types;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using OpenIddict.Abstractions;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Gachnang.Auth.Integration.AuthUsers;
@@ -23,9 +22,7 @@ public class AuthUserClaimsPrincipalFactoryTests
 {
     private readonly MsSqlTestContainerFixture _db;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="AuthUserClaimsPrincipalFactoryTests"/> class.
-    /// </summary>
+    /// <summary>Initializes a new instance of the <see cref="AuthUserClaimsPrincipalFactoryTests" /> class.</summary>
     /// <param name="db">The database fixture.</param>
     public AuthUserClaimsPrincipalFactoryTests(MsSqlTestContainerFixture db)
     {
@@ -33,15 +30,15 @@ public class AuthUserClaimsPrincipalFactoryTests
     }
 
     /// <summary>
-    ///     Tests that a role scoped to the user tenant only grants its right when the user tenant was resolved: without it
-    ///     the role must not appear as a claim, with it the right is granted.
+    ///     Tests that a role scoped to the user tenant only grants its right when the user tenant was resolved: without
+    ///     it the role must not appear as a claim, with it the right is granted.
     /// </summary>
     [Fact(DisplayName = "CreateAsync_ShouldGrantTenantScopedRoleRight_OnlyWithUserTenant")]
     public async Task CreateAsync_ShouldGrantTenantScopedRoleRight_OnlyWithUserTenant_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
@@ -88,14 +85,14 @@ public class AuthUserClaimsPrincipalFactoryTests
             await uow.CommitAsync();
         }
 
-        IAuthUserClaimsPrincipalFactory factory =
-            scope.ServiceProvider.GetRequiredService<IAuthUserClaimsPrincipalFactory>();
+        IAuthUserClaimsPrincipalFactory factory
+            = scope.ServiceProvider.GetRequiredService<IAuthUserClaimsPrincipalFactory>();
         IAuthenticationState authenticationState = scope.ServiceProvider.GetRequiredService<IAuthenticationState>();
         IAuthRightServicePublic rightService = scope.ServiceProvider.GetRequiredService<IAuthRightServicePublic>();
 
         // Act + Assert: without a resolved tenant, the tenant-scoped role must not be in the claims and grants no right.
         ClaimsPrincipal withoutTenant = await factory.CreateAsync(user, null);
-        authenticationState.Change(new AuthenticationStateValue(withoutTenant));
+        authenticationState.Change(new(withoutTenant));
         Assert.False(withoutTenant.IsInRole(role.Name));
         Result<IReadOnlySet<string>, Problem> emptyRights = await rightService.GetCurrentUserRightsAsync();
         Assert.True(emptyRights.IsSuccess);
@@ -103,7 +100,7 @@ public class AuthUserClaimsPrincipalFactoryTests
 
         // Act + Assert: with the resolved tenant, the role is added as claim and grants its right.
         ClaimsPrincipal principal = await factory.CreateAsync(user, null, userTenant);
-        authenticationState.Change(new AuthenticationStateValue(principal));
+        authenticationState.Change(new(principal));
         Assert.True(principal.IsInRole(role.Name));
         Result<IReadOnlySet<string>, Problem> rights = await rightService.GetCurrentUserRightsAsync();
         Assert.True(rights.IsSuccess);
@@ -119,8 +116,8 @@ public class AuthUserClaimsPrincipalFactoryTests
     public async Task CreateAsync_WithUserOnly_AddsGlobalRoleAndItsRoleClaims_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
@@ -159,8 +156,8 @@ public class AuthUserClaimsPrincipalFactoryTests
             await uow.CommitAsync();
         }
 
-        IAuthUserClaimsPrincipalFactory factory =
-            scope.ServiceProvider.GetRequiredService<IAuthUserClaimsPrincipalFactory>();
+        IAuthUserClaimsPrincipalFactory factory
+            = scope.ServiceProvider.GetRequiredService<IAuthUserClaimsPrincipalFactory>();
 
         // Act: the single-argument overload.
         ClaimsPrincipal principal = await factory.CreateAsync(roleUser);
@@ -170,7 +167,7 @@ public class AuthUserClaimsPrincipalFactoryTests
         Assert.Contains(
             principal.Claims,
             c => string.Equals(c.Type, "global_claim", StringComparison.Ordinal) &&
-                 string.Equals(c.Value, "global_value", StringComparison.Ordinal));
+                string.Equals(c.Value, "global_value", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -181,11 +178,11 @@ public class AuthUserClaimsPrincipalFactoryTests
     public async Task AddClaimsAsync_WithAuthorization_SetsAuthorizationId_AndScopedClaimDestinations_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
-        IAuthUserClaimsPrincipalFactory factory =
-            scope.ServiceProvider.GetRequiredService<IAuthUserClaimsPrincipalFactory>();
+        IAuthUserClaimsPrincipalFactory factory
+            = scope.ServiceProvider.GetRequiredService<IAuthUserClaimsPrincipalFactory>();
 
         AuthUser user = new()
         {
@@ -218,15 +215,15 @@ public class AuthUserClaimsPrincipalFactoryTests
     }
 
     /// <summary>
-    ///     Tests that a user tenant which does not belong to the user is rejected before any claim is written: neither the
-    ///     foreign membership nor anything else reaches the identity.
+    ///     Tests that a user tenant which does not belong to the user is rejected before any claim is written: neither
+    ///     the foreign membership nor anything else reaches the identity.
     /// </summary>
     [Fact(DisplayName = "AddClaimsAsync_WithForeignUserTenant_ThrowsBeforeWritingAnyClaim")]
     public async Task AddClaimsAsync_WithForeignUserTenant_ThrowsBeforeWritingAnyClaim_Async()
     {
         // Arrange: a subject without any membership and a membership of a different user.
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
@@ -270,8 +267,8 @@ public class AuthUserClaimsPrincipalFactoryTests
 
         AuthUserTenant foreign = (await userManager.GetUserTenantAsync(other, tenant))!;
 
-        IAuthUserClaimsPrincipalFactory factory =
-            scope.ServiceProvider.GetRequiredService<IAuthUserClaimsPrincipalFactory>();
+        IAuthUserClaimsPrincipalFactory factory
+            = scope.ServiceProvider.GetRequiredService<IAuthUserClaimsPrincipalFactory>();
         ClaimsIdentity identity = new("Identity.Application");
 
         // Act + Assert: the guard throws and nothing was written to the identity.

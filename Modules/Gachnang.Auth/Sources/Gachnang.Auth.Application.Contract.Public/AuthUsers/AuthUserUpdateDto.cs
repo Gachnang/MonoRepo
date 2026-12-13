@@ -3,8 +3,8 @@ using Gachnang.Core.Entities;
 namespace Gachnang.Auth.AuthUsers;
 
 /// <summary>
-///     Defines the data transfer object for updating an authentication user. The email address is not changeable through
-///     this surface: it is set at creation and only ever confirmed by the logged in user itself with a token.
+///     Defines the data transfer object for updating an authentication user. The email address is not changeable
+///     through this surface: it is set at creation and only ever confirmed by the logged in user itself with a token.
 /// </summary>
 public sealed class AuthUserUpdateDto : IAuthUserUpdate, IHasConcurrencyToken
 {

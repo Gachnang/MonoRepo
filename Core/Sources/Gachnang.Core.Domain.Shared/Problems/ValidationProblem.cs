@@ -22,6 +22,6 @@ public sealed class ValidationProblem : Problem
     ///         describe the validation error.
     ///     </para>
     /// </summary>
-    public IDictionary<string, string[]> Errors { get; set; } =
-        new Dictionary<string, string[]>(StringComparer.Ordinal);
+    public IDictionary<string, string[]> Errors { get; set; }
+        = new Dictionary<string, string[]>(StringComparer.Ordinal);
 }

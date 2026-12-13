@@ -38,10 +38,7 @@ public class DisposeActionTests
         catch { Assert.Fail("Should not throw"); }
     }
 
-    /// <summary>
-    ///     Tests if <see cref="DisposeAction.Dispose" /> does not throw when using
-    ///     <see cref="DisposeAction.Empty" />.
-    /// </summary>
+    /// <summary>Tests if <see cref="DisposeAction.Dispose" /> does not throw when using <see cref="DisposeAction.Empty" />.</summary>
     [Fact(DisplayName = "DisposeAsync_Should_Not_Throw_When_Empty")]
     public void DisposeAsync_Should_Not_Throw_When_Empty()
     {

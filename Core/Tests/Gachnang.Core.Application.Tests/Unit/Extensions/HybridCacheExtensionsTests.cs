@@ -1,6 +1,6 @@
+using Gachnang.Core.Extensions;
 using Microsoft.Extensions.Caching.Hybrid;
 using NSubstitute;
-using Gachnang.Core.Extensions;
 
 namespace Gachnang.Core.Unit.Extensions;
 
@@ -8,7 +8,7 @@ namespace Gachnang.Core.Unit.Extensions;
 public class HybridCacheExtensionsTests
 {
     private readonly HybridCacheEntryFlags _flags = HybridCacheEntryFlags.DisableLocalCacheWrite |
-                                                    HybridCacheEntryFlags.DisableDistributedCacheWrite;
+        HybridCacheEntryFlags.DisableDistributedCacheWrite;
 
     /// <summary>
     ///     Tests that <see cref="HybridCacheExtensions.ExistsAsync" /> returns <see langword="true" /> when the key

@@ -1,6 +1,5 @@
-﻿using System.Net;
+using System.Net;
 using System.Text;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthTenants;
 using Gachnang.Auth.AuthUsers;
@@ -9,6 +8,7 @@ using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Types;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthUsers;
 
@@ -93,8 +93,8 @@ public sealed class AuthUserEndpointsTests : IDisposable
     {
         _service.Flag = true;
 
-        HttpResponseMessage response =
-            await _host.HttpClient.GetAsync("/api/private/auth/users/exists-user-with-name?userName=alice");
+        HttpResponseMessage response
+            = await _host.HttpClient.GetAsync("/api/private/auth/users/exists-user-with-name?userName=alice");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("true", await response.Content.ReadAsStringAsync());
@@ -145,7 +145,7 @@ public sealed class AuthUserEndpointsTests : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(_service.LastToggle);
-        Assert.False(_service.LastToggle!.Enabled);
+        Assert.False(_service.LastToggle.Enabled);
         Assert.Equal("secret", _service.LastToggle.CurrentPassword);
     }
 
@@ -183,10 +183,10 @@ public sealed class AuthUserEndpointsTests : IDisposable
         public (string CurrentPassword, string NewPassword)? LastChange;
         public AuthUserCreateDto? LastCreate;
         public (string UserName, UserId? Excluded)? LastExistsName;
-        public (string Provider, string Token)? LastVerify;
         public AuthUserTwoFactorToggleDto? LastToggle;
-        public Result<PagedResult<AuthUserDto>, Problem> Users = new(NotFoundProblem.Instance);
+        public (string Provider, string Token)? LastVerify;
         public Result<AuthUserDto, Problem> User = new(NotFoundProblem.Instance);
+        public Result<PagedResult<AuthUserDto>, Problem> Users = new(NotFoundProblem.Instance);
 
         public Task<Result<AuthUserDto, Problem>> GetCurrentUserAsync(CancellationToken cancellationToken = default)
         {

@@ -1,9 +1,9 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core.Data;
 using Gachnang.Core.Data.Repositories;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Testcontainers;
 using Gachnang.Core.UnitOfWorks;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Core.Integration.UnitOfWorks;
 
@@ -178,8 +178,8 @@ public class UnitOfWorkTests : IAsyncLifetime
 
     /// <summary>
     ///     Tests that a commit of an entity another unit of work changed in the meantime is wrapped as a
-    ///     <see cref="ProblemException" /> carrying a <see cref="ConcurrencyProblem" /> instead of propagating as an
-    ///     unhandled <see cref="DbUpdateConcurrencyException" />, and that the failed commit writes nothing.
+    ///     <see cref="ProblemException" /> carrying a <see cref="ConcurrencyProblem" /> instead of propagating as an unhandled
+    ///     <see cref="DbUpdateConcurrencyException" />, and that the failed commit writes nothing.
     /// </summary>
     [Fact(DisplayName = "CommitAsync_ShouldThrow_ConcurrencyProblem_Async")]
     public async Task CommitAsync_ShouldThrow_ConcurrencyProblem_Async()
@@ -191,8 +191,7 @@ public class UnitOfWorkTests : IAsyncLifetime
             TestUnitOfWork seedUnitOfWork = seedScope.ServiceProvider.GetRequiredService<TestUnitOfWork>();
             await using (await seedUnitOfWork.BeginAsync())
             {
-                await seedUnitOfWork.TestEntityRepository.AddAsync(
-                    new TestEntity { Id = testEntityId, Value = "Seeded" });
+                await seedUnitOfWork.TestEntityRepository.AddAsync(new() { Id = testEntityId, Value = "Seeded" });
                 await seedUnitOfWork.CommitAsync();
             }
         }

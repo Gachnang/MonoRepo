@@ -3,9 +3,6 @@ namespace Gachnang.Core.Problems;
 /// <summary>Represents a <see cref="Problem" /> as Exception.</summary>
 public sealed class ProblemException : Exception
 {
-    /// <summary>The problem represented by this exception.</summary>
-    public Problem Problem { get; }
-
     /// <summary>Initializes a new instance of the ProblemException class with a default problem detail.</summary>
     public ProblemException()
     {
@@ -35,6 +32,9 @@ public sealed class ProblemException : Exception
     {
         Problem = problem;
     }
+
+    /// <summary>The problem represented by this exception.</summary>
+    public Problem Problem { get; }
 
     /// <inheritdoc />
     public override string Message => Problem.ToString();

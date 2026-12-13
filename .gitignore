@@ -256,5 +256,8 @@ paket-files/
 # Local git worktrees (agent and build scratch copies)
 .worktrees/
 
+# ThinkRail harness temporary files
+.thinkrail/
+
 # Aspire publish and deploy artifacts
 aspire-output/

@@ -30,8 +30,8 @@ public sealed class AuthUserCreateDtoValidator : AbstractValidator<AuthUserCreat
                 RuleFor(x => x.UserName)
                     .MustAsync(async (_, userName, context, cancellationToken) =>
                     {
-                        (IAuthUserServicePrivate authUserService, UserId? excludedUserId) =
-                            AuthUserValidationContext.Extract(context);
+                        (IAuthUserServicePrivate authUserService, UserId? excludedUserId)
+                            = AuthUserValidationContext.Extract(context);
 
                         Result<bool, Problem> exists = await authUserService.ExistsAuthUserWithNameAsync(
                             userName!,
@@ -45,8 +45,8 @@ public sealed class AuthUserCreateDtoValidator : AbstractValidator<AuthUserCreat
                 RuleFor(x => x.Email)
                     .MustAsync(async (_, email, context, cancellationToken) =>
                     {
-                        (IAuthUserServicePrivate authUserService, UserId? excludedUserId) =
-                            AuthUserValidationContext.Extract(context);
+                        (IAuthUserServicePrivate authUserService, UserId? excludedUserId)
+                            = AuthUserValidationContext.Extract(context);
 
                         Result<bool, Problem> exists = await authUserService.ExistsAuthUserWithEmailAsync(
                             email!,

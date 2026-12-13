@@ -1,11 +1,11 @@
 using FluentValidation.Results;
-using Microsoft.Extensions.Logging;
 using Gachnang.Core.Entities;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Identity;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthRights;
 
@@ -49,8 +49,8 @@ internal sealed class AuthRightService : IAuthRightServicePrivate
         }
 
         // act
-        Result<PagedResult<AuthRight>, Problem> authRightsResult =
-            await _authRightManager.GetAuthRightsAsync(request, cancellationToken);
+        Result<PagedResult<AuthRight>, Problem> authRightsResult
+            = await _authRightManager.GetAuthRightsAsync(request, cancellationToken);
         return authRightsResult.IsFaulted
             ? authRightsResult.Problem
             : authRightsResult.Value.Map(AuthRightMapper.ToDto);
@@ -125,7 +125,7 @@ internal sealed class AuthRightService : IAuthRightServicePrivate
             await _unitOfWork.CommitAsync(cancellationToken);
         }
 
-        _logger.LogInformation("AuthRight with id {AuthRightId} got created", authRight.Id);
+        _logger.LogInformation("AuthRight with id {AuthRightId} got created", authRight.Id.Value);
         return AuthRightMapper.ToDto(authRight);
     }
 
@@ -177,8 +177,8 @@ internal sealed class AuthRightService : IAuthRightServicePrivate
         AuthRightMapper.ApplyOnEntity(authRightUpdateDto, authRight);
         await using (await _unitOfWork.BeginAsync(cancellationToken))
         {
-            Result<AuthRight, Problem> updatedResult =
-                await _authRightManager.UpdateAuthRightAsync(authRight, cancellationToken);
+            Result<AuthRight, Problem> updatedResult
+                = await _authRightManager.UpdateAuthRightAsync(authRight, cancellationToken);
             if (updatedResult.IsFaulted)
             {
                 return updatedResult.Problem;
@@ -189,7 +189,7 @@ internal sealed class AuthRightService : IAuthRightServicePrivate
             await _unitOfWork.CommitAsync(cancellationToken);
         }
 
-        _logger.LogInformation("AuthRight with id {AuthRightId} got updated", authRight.Id);
+        _logger.LogInformation("AuthRight with id {AuthRightId} got updated", authRight.Id.Value);
         return AuthRightMapper.ToDto(authRight);
     }
 
@@ -222,8 +222,8 @@ internal sealed class AuthRightService : IAuthRightServicePrivate
         // act
         await using (await _unitOfWork.BeginAsync(cancellationToken))
         {
-            Result<AuthRight, Problem> deletedResult =
-                await _authRightManager.DeleteAuthRightAsync(authRight, cancellationToken);
+            Result<AuthRight, Problem> deletedResult
+                = await _authRightManager.DeleteAuthRightAsync(authRight, cancellationToken);
             if (deletedResult.IsFaulted)
             {
                 return deletedResult.Problem;
@@ -234,14 +234,14 @@ internal sealed class AuthRightService : IAuthRightServicePrivate
             await _unitOfWork.CommitAsync(cancellationToken);
         }
 
-        _logger.LogInformation("AuthRight with id {AuthRightId} got deleted", authRight.Id);
+        _logger.LogInformation("AuthRight with id {AuthRightId} got deleted", authRight.Id.Value);
         return AuthRightMapper.ToDto(authRight);
     }
 
     /// <inheritdoc />
     public async Task<Result<bool, Problem>> ExistsAuthRightWithNameAsync(
-        string name,
-        AuthRightId? excludedAuthRightId = null,
+        string rightName,
+        AuthRightId? excludedRightId = null,
         CancellationToken cancellationToken = default)
     {
         // authorization
@@ -255,8 +255,8 @@ internal sealed class AuthRightService : IAuthRightServicePrivate
 
         // act
         Result<bool, Problem> existsResult = await _authRightManager.ExistsAuthRightWithNameAsync(
-            name,
-            excludedAuthRightId,
+            rightName,
+            excludedRightId,
             cancellationToken);
         if (existsResult.IsFaulted)
         {
@@ -321,8 +321,8 @@ internal sealed class AuthRightService : IAuthRightServicePrivate
         }
 
         // act
-        Result<long?, Problem> maxConcurrencyTokenResult =
-            await _authRightManager.GetMaxConcurrencyTokenRightsAsync(cancellationToken);
+        Result<long?, Problem> maxConcurrencyTokenResult
+            = await _authRightManager.GetMaxConcurrencyTokenRightsAsync(cancellationToken);
         if (maxConcurrencyTokenResult.IsFaulted)
         {
             return maxConcurrencyTokenResult.Problem;
@@ -345,8 +345,8 @@ internal sealed class AuthRightService : IAuthRightServicePrivate
         List<string> rightNames = [];
         foreach (string roleName in _authenticationState.Roles)
         {
-            Result<IReadOnlyList<AuthRight>, Problem> rights =
-                await _authRightManager.GetAuthRightMappingsByRoleNameAsync(roleName, cancellationToken);
+            Result<IReadOnlyList<AuthRight>, Problem> rights
+                = await _authRightManager.GetAuthRightMappingsByRoleNameAsync(roleName, cancellationToken);
             if (rights.IsFaulted)
             {
                 return rights.Problem;

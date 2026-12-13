@@ -1,10 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Core.Common;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthMigrations;
 
@@ -53,8 +53,8 @@ internal sealed class AuthRights : Auth.IAuthMigration
             throw new ProblemException(migrateRightsResult.Problem);
         }
 
-        Result<Dictionary<string, RoleRightMigration.RoleRightMapResultEntry>, Problem> migrateRolesResult =
-            await MigrateRolesAsync(migrateRightsResult.Value, cancellationToken);
+        Result<Dictionary<string, RoleRightMigration.RoleRightMapResultEntry>, Problem> migrateRolesResult
+            = await MigrateRolesAsync(migrateRightsResult.Value, cancellationToken);
         if (migrateRolesResult.IsFaulted)
         {
             throw new ProblemException(migrateRolesResult.Problem);
@@ -80,7 +80,7 @@ internal sealed class AuthRights : Auth.IAuthMigration
                         AuthRightsPrivate.AuthRoleRoleRights.Read,
                         AuthRightsPrivate.AuthRoleClaims.Read,
                         AuthRightsPrivate.AuthUsers.Read,
-                        AuthRightsPrivate.AuthTenants.Read
+                        AuthRightsPrivate.AuthTenants.Read,
                     ],
                     ["AuthPublicRead"])
             },
@@ -104,11 +104,11 @@ internal sealed class AuthRights : Auth.IAuthMigration
                         AuthRightsPrivate.AuthUsers.Delete,
                         AuthRightsPrivate.AuthTenants.Create,
                         AuthRightsPrivate.AuthTenants.Update,
-                        AuthRightsPrivate.AuthTenants.Delete
+                        AuthRightsPrivate.AuthTenants.Delete,
                     ],
                     ["AuthPrivateRead"])
             },
-            { AuthRoleConsts.ServiceAccountRoleName, new([], ["AuthPrivateWrite"]) }
+            { AuthRoleConsts.ServiceAccountRoleName, new([], ["AuthPrivateWrite"]) },
         };
     }
 

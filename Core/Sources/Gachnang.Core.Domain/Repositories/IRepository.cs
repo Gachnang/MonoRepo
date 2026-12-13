@@ -13,7 +13,7 @@ public interface IRepository<TEntity>
     ///     Adds an entity to the repository.
     ///     <para>
     ///         The values are only saved when
-    ///         <see cref="IUnitOfWork{TDatabaseFilters, TDatabaseTriggers}.CommitAsync(CancellationToken)" /> is called.
+    ///         <see cref="IUnitOfWork{TDatabaseFilters,TDatabaseTriggers}.CommitAsync(CancellationToken)" /> is called.
     ///     </para>
     /// </summary>
     /// <param name="entity">The entity to add.</param>
@@ -42,7 +42,7 @@ public interface IRepository<TEntity>
     /// </summary>
     /// <param name="entity">The entity to remove.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <exception cref="InvalidOperationException">When <paramref name="entity"/> is not tracked by EF.</exception>
+    /// <exception cref="InvalidOperationException">When <paramref name="entity" /> is not tracked by EF.</exception>
     ValueTask<TEntity> RemoveAsync(TEntity entity, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -54,7 +54,7 @@ public interface IRepository<TEntity>
     /// </summary>
     /// <param name="entities">The entities to remove.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <exception cref="InvalidOperationException">When any entry in <paramref name="entities"/> is not tracked by EF.</exception>
+    /// <exception cref="InvalidOperationException">When any entry in <paramref name="entities" /> is not tracked by EF.</exception>
     ValueTask<IReadOnlyList<TEntity>> RemoveRangeAsync(
         IEnumerable<TEntity> entities,
         CancellationToken cancellationToken = default);
@@ -68,7 +68,7 @@ public interface IRepository<TEntity>
     /// </summary>
     /// <param name="entity">The entity to update.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <exception cref="InvalidOperationException">When <paramref name="entity"/> is not tracked by EF.</exception>
+    /// <exception cref="InvalidOperationException">When <paramref name="entity" /> is not tracked by EF.</exception>
     ValueTask<TEntity> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -80,7 +80,7 @@ public interface IRepository<TEntity>
     /// </summary>
     /// <param name="entities">The entities to update.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <exception cref="InvalidOperationException">When any entry in <paramref name="entities"/> is not tracked by EF.</exception>
+    /// <exception cref="InvalidOperationException">When any entry in <paramref name="entities" /> is not tracked by EF.</exception>
     ValueTask<IReadOnlyList<TEntity>> UpdateRangeAsync(
         IEnumerable<TEntity> entities,
         CancellationToken cancellationToken = default);
@@ -106,7 +106,8 @@ public interface IRepository<TEntity>
 /// <typeparam name="TEntity">The type of the entity.</typeparam>
 /// <typeparam name="TKey">The type of the entities identifier.</typeparam>
 public interface IRepository<TEntity, in TKey> : IRepository<TEntity>
-    where TEntity : class, IEntity<TKey> where TKey : struct, IEquatable<TKey>
+    where TEntity : class, IEntity<TKey>
+    where TKey : struct, IEquatable<TKey>
 {
     /// <summary>Gets an entity by its identifier.</summary>
     /// <param name="id">The identifier of the entity.</param>

@@ -4,8 +4,12 @@ using Gachnang.Core.StronglyTypedIds;
 namespace Gachnang.UrlShortener.ShortUrls;
 
 /// <summary>Defines a short URL with full data including audit fields.</summary>
-public sealed class ShortUrlDto : IShortUrlFull, IHasConcurrencyToken, IHasHistory<ShortUrlId>,
-    IHasCreationTimeAndCreator, IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter
+public sealed class ShortUrlDto : IShortUrlFull,
+    IHasConcurrencyToken,
+    IHasHistory<ShortUrlId>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter
 {
     /// <inheritdoc />
     public long ConcurrencyToken { get; set; }

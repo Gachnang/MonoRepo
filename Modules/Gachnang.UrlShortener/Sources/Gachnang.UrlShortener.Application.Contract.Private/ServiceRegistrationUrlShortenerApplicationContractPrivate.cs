@@ -1,7 +1,7 @@
 using FluentValidation;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core.Extensions;
 using Gachnang.UrlShortener.ShortUrls;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.UrlShortener;
 

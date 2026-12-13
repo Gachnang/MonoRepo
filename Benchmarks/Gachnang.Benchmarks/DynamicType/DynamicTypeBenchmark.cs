@@ -29,6 +29,11 @@ namespace Gachnang.Benchmarks.DynamicType;
 [SimpleJob(id: nameof(DynamicTypeBenchmark))]
 [MemoryDiagnoser]
 [SuppressMessage("ReSharper", "InvalidXmlDocComment")]
+[SuppressMessage(
+    "ReSharper",
+    "UnusedAutoPropertyAccessor.Global",
+    Justification
+        = "BenchmarkDotNet writes the [Params] value by reflection for each job iteration; the Setup method and the benchmark methods read Count.")]
 public class DynamicTypeBenchmark
 {
     private ConstructorInfo _dynamicTypeConstructor = null!;
@@ -124,8 +129,8 @@ public class DynamicTypeBenchmark
         // Create a lambda like: (string value) => (IDynamicTypeInterface)new DynamicType(value)
         ParameterExpression param = Expression.Parameter(typeof(string), "value");
         NewExpression newExp = Expression.New(ctor, param);
-        Expression<Func<string, IDynamicTypeInterface>> lambda =
-            Expression.Lambda<Func<string, IDynamicTypeInterface>>(newExp, param);
+        Expression<Func<string, IDynamicTypeInterface>> lambda
+            = Expression.Lambda<Func<string, IDynamicTypeInterface>>(newExp, param);
 
         return lambda.Compile();
     }

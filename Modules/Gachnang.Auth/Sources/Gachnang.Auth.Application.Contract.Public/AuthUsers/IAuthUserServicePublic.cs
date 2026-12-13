@@ -1,8 +1,8 @@
 ﻿using Gachnang.Auth.AuthRoles;
+using Gachnang.Core.Api;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
 using Refit;
-using Gachnang.Core.Api;
 
 namespace Gachnang.Auth.AuthUsers;
 

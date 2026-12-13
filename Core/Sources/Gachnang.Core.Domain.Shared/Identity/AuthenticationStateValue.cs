@@ -1,8 +1,14 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
 
 namespace Gachnang.Core.Identity;
 
 /// <summary>Defines the authentication states value.</summary>
+[SuppressMessage(
+    "ReSharper",
+    "UnusedAutoPropertyAccessor.Global",
+    Justification
+        = "Public framework API of the authentication flow context (IAuthenticationState : IContextValue<AuthenticationStateValue?>): the constructor stores the delegated principal for consumers of the public surface; no reader exists inside the solution.")]
 public sealed class AuthenticationStateValue
 {
     /// <summary>Initializes a new instance of the <see cref="AuthenticationStateValue" /> class.</summary>

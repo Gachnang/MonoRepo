@@ -1,8 +1,8 @@
+using Gachnang.Core.OpenApiTransformers;
+using Gachnang.Core.XmlComments;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
-using Gachnang.Core.OpenApiTransformers;
-using Gachnang.Core.XmlComments;
 
 namespace Gachnang.Core.Api.EndpointGeneration;
 
@@ -15,12 +15,13 @@ public class OpenApiSchemaDocumentationTests
     /// <summary>Builds a document holding <paramref name="schema" /> with its properties named by the JSON naming policy.</summary>
     private static OpenApiDocument CreateDocument(
         XmlCommentSchema schema,
-        params (string Name, string? Description)[] properties) =>
-        new()
+        params (string Name, string? Description)[] properties)
+    {
+        return new()
         {
             Components = new()
             {
-                Schemas = new Dictionary<string, IOpenApiSchema>
+                Schemas = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
                 {
                     [schema.Id] = new OpenApiSchema
                     {
@@ -29,11 +30,13 @@ public class OpenApiSchemaDocumentationTests
                             property => (IOpenApiSchema)new OpenApiSchema
                             {
                                 Description = property.Description,
-                            }),
+                            },
+                            StringComparer.Ordinal),
                     },
                 },
             },
         };
+    }
 
     private static async Task TransformAsync(OpenApiDocument document, XmlCommentSchema schema)
     {

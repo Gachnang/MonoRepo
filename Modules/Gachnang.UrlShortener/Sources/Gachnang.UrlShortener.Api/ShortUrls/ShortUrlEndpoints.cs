@@ -1,14 +1,14 @@
 using System.Text.Json;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Routing;
 using Gachnang.Core.Api;
 using Gachnang.Core.Caches;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
 using Gachnang.Core.XmlComments;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
 using StatusCodes = Microsoft.AspNetCore.Http.StatusCodes;
 
 namespace Gachnang.UrlShortener.ShortUrls;
@@ -47,7 +47,7 @@ internal sealed class ShortUrlEndpoints : IShortUrlServicePrivateEndpoints
     public async Task<IResult> GetMaxConcurrencyTokenAsync(HttpContext httpContext)
     {
         return Results.Json(
-            await _shortUrlService.GetMaxConcurrencyTokenAsync(),
+            await _shortUrlService.GetMaxConcurrencyTokenAsync(httpContext.RequestAborted),
             _jsonSerializerOptions,
             statusCode: StatusCodes.Status200OK);
     }
@@ -114,8 +114,8 @@ internal sealed class ShortUrlEndpoints : IShortUrlServicePrivateEndpoints
         [FromServices] IShortUrlServicePublic shortUrlService,
         CancellationToken cancellationToken = default)
     {
-        Result<ShortUrlDto, Problem> result =
-            await shortUrlService.GetByShortenedUrlAsync(shortenedUrl, cancellationToken);
+        Result<ShortUrlDto, Problem> result
+            = await shortUrlService.GetByShortenedUrlAsync(shortenedUrl, cancellationToken);
 
         return result.IsFaulted
             ? result.Problem.ToResultProblem()

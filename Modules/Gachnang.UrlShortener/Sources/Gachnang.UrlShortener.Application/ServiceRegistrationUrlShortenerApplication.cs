@@ -1,11 +1,14 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth;
 using Gachnang.Core;
 using Gachnang.UrlShortener.ShortUrls;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.UrlShortener;
 
-/// <summary>Provides extension methods for <see cref="IServiceCollection" /> to register Gachnang.UrlShortener.Application.</summary>
+/// <summary>
+///     Provides extension methods for <see cref="IServiceCollection" /> to register
+///     Gachnang.UrlShortener.Application.
+/// </summary>
 public static class ServiceRegistrationUrlShortenerApplication
 {
     /// <summary>Adds the Gachnang.UrlShortener.Application services to the specified <see cref="IServiceCollection" />.</summary>

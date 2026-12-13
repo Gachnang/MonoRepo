@@ -1,7 +1,7 @@
+using Gachnang.Core.Api.Extensions;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.Logging;
-using Gachnang.Core.Api.Extensions;
 
 namespace Gachnang.Core.Api;
 
@@ -15,8 +15,8 @@ namespace Gachnang.Core.Api;
 /// </summary>
 internal sealed class ApiAudienceDescriptionProvider : IApiDescriptionProvider
 {
-    private readonly OpenApiDocumentNameProvider _openApiDocumentNameProvider;
     private readonly ILogger<ApiAudienceDescriptionProvider> _logger;
+    private readonly OpenApiDocumentNameProvider _openApiDocumentNameProvider;
 
     public ApiAudienceDescriptionProvider(
         OpenApiDocumentNameProvider openApiDocumentNameProvider,
@@ -40,8 +40,8 @@ internal sealed class ApiAudienceDescriptionProvider : IApiDescriptionProvider
         List<ApiDescription> newResults = CreateNewResults(context);
 
         // validate that no double routes are defined by this
-        List<IGrouping<(string? GroupName, string? HttpMethod, string? RelativePath), ApiDescription>> doubles =
-            newResults.GroupBy(x => (x.GroupName, x.HttpMethod, x.RelativePath)).Where(x => x.Count() > 1).ToList();
+        List<IGrouping<(string? GroupName, string? HttpMethod, string? RelativePath), ApiDescription>> doubles
+            = newResults.GroupBy(x => (x.GroupName, x.HttpMethod, x.RelativePath)).Where(x => x.Count() > 1).ToList();
 
         foreach (IGrouping<(string? GroupName, string? HttpMethod, string? RelativePath), ApiDescription> d in doubles)
         {
@@ -68,7 +68,7 @@ internal sealed class ApiAudienceDescriptionProvider : IApiDescriptionProvider
     }
 
     /// <inheritdoc />
-    public int Order { get; } = 0;
+    public int Order => 0;
 
 #pragma warning disable MA0051 // Method is too long, but splitting it more would reduce readability
     private List<ApiDescription> CreateNewResults(ApiDescriptionProviderContext context)
@@ -79,8 +79,8 @@ internal sealed class ApiAudienceDescriptionProvider : IApiDescriptionProvider
         foreach (ApiDescription apiDescription in context.Results)
         {
             // find all ApiAudience attributes on the endpoint (Should be added by EndpointRouteBuilderExtensions.HasApiAudience)
-            List<ApiAudience> apiAudiences =
-                apiDescription.ActionDescriptor.EndpointMetadata.OfType<ApiAudience>().ToList();
+            List<ApiAudience> apiAudiences
+                = apiDescription.ActionDescriptor.EndpointMetadata.OfType<ApiAudience>().ToList();
 
             if (apiAudiences.Count == 0)
             {
@@ -105,7 +105,7 @@ internal sealed class ApiAudienceDescriptionProvider : IApiDescriptionProvider
                     _logger.LogWarning(
                         "ApiDescription for \"{ApiDescriptionRelativePath}\" has the API-Audience \"{ApiAudience}\" defined which is not registered as OpenApi-Document",
                         apiDescription.RelativePath,
-                        apiAudience);
+                        apiAudience.ToString());
                 }
 
                 // find route parameter being our ApiAudience
@@ -174,8 +174,9 @@ internal sealed class ApiAudienceDescriptionProvider : IApiDescriptionProvider
         return clone;
     }
 
-    private static ApiParameterDescription CloneApiParameterDescription(ApiParameterDescription parameterDescription) =>
-        new()
+    private static ApiParameterDescription CloneApiParameterDescription(ApiParameterDescription parameterDescription)
+    {
+        return new()
         {
             BindingInfo = parameterDescription.BindingInfo,
             IsRequired = parameterDescription.IsRequired,
@@ -187,11 +188,12 @@ internal sealed class ApiAudienceDescriptionProvider : IApiDescriptionProvider
             Source = parameterDescription.Source,
             Type = parameterDescription.Type,
         };
+    }
 
-    private static ApiRequestFormat CloneApiRequestFormat(ApiRequestFormat requestFormat) => new()
+    private static ApiRequestFormat CloneApiRequestFormat(ApiRequestFormat requestFormat)
     {
-        Formatter = requestFormat.Formatter, MediaType = requestFormat.MediaType,
-    };
+        return new() { Formatter = requestFormat.Formatter, MediaType = requestFormat.MediaType };
+    }
 
     private static ApiResponseType CloneApiResponseType(ApiResponseType responseType)
     {
@@ -209,10 +211,10 @@ internal sealed class ApiAudienceDescriptionProvider : IApiDescriptionProvider
         return clone;
     }
 
-    private static ApiResponseFormat CloneApiResponseFormat(ApiResponseFormat responseFormat) => new()
+    private static ApiResponseFormat CloneApiResponseFormat(ApiResponseFormat responseFormat)
     {
-        Formatter = responseFormat.Formatter, MediaType = responseFormat.MediaType,
-    };
+        return new() { Formatter = responseFormat.Formatter, MediaType = responseFormat.MediaType };
+    }
 
     private static void CloneList<T>(IList<T> source, IList<T> destintation, Func<T, T> clone)
     {

@@ -3,9 +3,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Xml;
 using System.Xml.Linq;
 using System.Xml.XPath;
+using Gachnang.Core.Api.EndpointGeneration.Extensions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
-using Gachnang.Core.Api.EndpointGeneration.Extensions;
 
 namespace Gachnang.Core.Api.EndpointGeneration.XmlComments;
 
@@ -85,8 +85,8 @@ internal static class XmlCommentTransformer
         ImmutableArray<AdditionalText> xmlFiles,
         CancellationToken cancellationToken)
     {
-        ImmutableDictionary<string, XmlComment>.Builder builder =
-            ImmutableDictionary.CreateBuilder<string, XmlComment>(StringComparer.Ordinal);
+        ImmutableDictionary<string, XmlComment>.Builder builder
+            = ImmutableDictionary.CreateBuilder<string, XmlComment>(StringComparer.Ordinal);
 
         foreach (AdditionalText file in xmlFiles)
         {
@@ -176,12 +176,12 @@ internal static class XmlCommentTransformer
         {
             string? rawListType = element.Attribute(DocumentationCommentXmlNames.TypeAttributeName)?.Value;
             string listPrefix = rawListType switch
-            {
-                "number" => "1. ",
-                "table" => "* ",
-                "bullet" => "* ",
-                _ => "* ",
-            };
+                                {
+                                    "number" => "1. ",
+                                    "table"  => "* ",
+                                    "bullet" => "* ",
+                                    _        => "* ",
+                                };
 
             List<XElement> items = element.Elements(DocumentationCommentXmlNames.ItemElementName).ToList();
             if (items.Count == 0)

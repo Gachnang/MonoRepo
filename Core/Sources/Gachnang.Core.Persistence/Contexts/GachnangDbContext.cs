@@ -2,18 +2,18 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Query;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core.Common;
 using Gachnang.Core.Entities;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Filters;
 using Gachnang.Core.Identity;
 using Gachnang.Core.Triggers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Query;
+using Microsoft.Extensions.DependencyInjection;
 
 // ReSharper disable VirtualMemberNeverOverridden.Global Reason: Core-Library Public API
 // ReSharper disable MemberCanBePrivate.Global Reason: Core-Library Public API
@@ -25,8 +25,14 @@ namespace Gachnang.Core.Contexts;
 ///     <inheritdoc cref="DbContext" />
 ///     <para>With support for <typeparamref name="TDatabaseFilters" /> and <typeparamref name="TDatabaseTriggers" />.</para>
 /// </summary>
+[SuppressMessage(
+    "ReSharper",
+    "UnusedAutoPropertyAccessor.Global",
+    Justification
+        = "GenerateGuidLocally is a protected extension point on the public DbContext base for derived module contexts to opt into local Guid generation (documented knob, default off); ApplyEntityKey consumes the getter, the setter is the extension-point write path.")]
 public class GachnangDbContext<TDatabaseFilters, TDatabaseTriggers> : DbContext
-    where TDatabaseFilters : class, IDatabaseFilters where TDatabaseTriggers : class, IDatabaseTriggers
+    where TDatabaseFilters : class, IDatabaseFilters
+    where TDatabaseTriggers : class, IDatabaseTriggers
 {
     private IServiceProvider? _serviceProvider;
 
@@ -37,9 +43,10 @@ public class GachnangDbContext<TDatabaseFilters, TDatabaseTriggers> : DbContext
     /// <summary>
     ///     Gets or sets the service provider to resolve services from, allowing the DbContext to access states when scoped.
     ///     <para>
-    ///         Will be set by the <see cref="GachnangScopedDbContextFactory{TDbContext,TDatabaseFilters,TDatabaseTriggers}" />
-    ///         when created. If not set, services will be resolved from the internal service provider of the DbContext, which
-    ///         may not have all required services registered and may are not scoped.
+    ///         Will be set by the
+    ///         <see cref="GachnangScopedDbContextFactory{TDbContext,TDatabaseFilters,TDatabaseTriggers}" /> when created. If
+    ///         not set, services will be resolved from the internal service provider of the DbContext, which may not have all
+    ///         required services registered and may are not scoped.
     ///     </para>
     /// </summary>
     public IServiceProvider ServiceProvider
@@ -198,8 +205,8 @@ public class GachnangDbContext<TDatabaseFilters, TDatabaseTriggers> : DbContext
             // concurrency stamp is modified, we don't allow this to change the concurrency stamp,
             // instead we set the original value to new value, so the context will throw a DbUpdateConcurrencyException
             // when it is incorrect: We treat the new value as the original value
-            entityEntry.OriginalValues[nameof(IHasConcurrencyToken.ConcurrencyToken)] =
-                hasConcurrencyToken.ConcurrencyToken;
+            entityEntry.OriginalValues[nameof(IHasConcurrencyToken.ConcurrencyToken)]
+                = hasConcurrencyToken.ConcurrencyToken;
 
             // preferably add a check for the ConcurrencyStamp to the validator so no exception has to be thrown by the context
         }
@@ -216,7 +223,7 @@ public class GachnangDbContext<TDatabaseFilters, TDatabaseTriggers> : DbContext
             entityEntry.State == EntityState.Added &&
             entityEntry.Entity is IHasCreationTime hasCreationTime &&
             // only when not already modified (maybe set explicitly)
-            hasCreationTime.CreationTime == default)
+            hasCreationTime.CreationTime == default(DateTimeOffset))
         {
             hasCreationTime.CreationTime = TimeProvider.GetLocalNow();
         }
@@ -238,8 +245,8 @@ public class GachnangDbContext<TDatabaseFilters, TDatabaseTriggers> : DbContext
         }
 
         // only when not already modified (maybe set explicitly)
-        MemberEntry lastModificationTimeMember =
-            entityEntry.Member(nameof(IHasLastModificationTime.LastModificationTime));
+        MemberEntry lastModificationTimeMember
+            = entityEntry.Member(nameof(IHasLastModificationTime.LastModificationTime));
         if (!lastModificationTimeMember.GetIsModifiedBasedOnValue())
         {
             hasLastModificationTime.LastModificationTime = TimeProvider.GetLocalNow();
@@ -385,9 +392,10 @@ public class GachnangDbContext<TDatabaseFilters, TDatabaseTriggers> : DbContext
 
         // get generic method for CreateFilterExpression
 #pragma warning disable S3011 // Make sure that this accessibility bypass is safe here : Is safe because its own method
-        MethodInfo createFilterExpressionMethod = typeof(GachnangDbContext<TDatabaseFilters, TDatabaseTriggers>).GetMethod(
-            nameof(CreateFilterExpressionInvoker),
-            BindingFlags.Instance | BindingFlags.NonPublic)!;
+        MethodInfo createFilterExpressionMethod
+            = typeof(GachnangDbContext<TDatabaseFilters, TDatabaseTriggers>).GetMethod(
+                nameof(CreateFilterExpressionInvoker),
+                BindingFlags.Instance | BindingFlags.NonPublic)!;
 #pragma warning restore S3011
 
         foreach (IMutableEntityType mutableEntityType in modelBuilder.Model.GetEntityTypes())
@@ -398,8 +406,7 @@ public class GachnangDbContext<TDatabaseFilters, TDatabaseTriggers> : DbContext
                     .Invoke(
                         this,
                         [
-                            // TODO Obsolete mutableEntityType.GetDeclaredQueryFilters(),
-                            mutableEntityType.GetQueryFilter(),
+                            mutableEntityType.GetDeclaredQueryFilters().FirstOrDefault(f => f.IsAnonymous)?.Expression,
                         ]) is LambdaExpression expression)
             {
                 mutableEntityType.SetQueryFilter(expression);
@@ -417,8 +424,7 @@ public class GachnangDbContext<TDatabaseFilters, TDatabaseTriggers> : DbContext
         return CreateFilterExpression<TEntity>(previousExpression);
     }
 
-    /// <summary>
-    ///     Creates a filter expression for the given entity type.
+    /// <summary>Creates a filter expression for the given entity type.
     ///     <para>Add global filters for entities in this method.</para>
     /// </summary>
     /// <typeparam name="TEntity">The entity type of the filter expression.</typeparam>

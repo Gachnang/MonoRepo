@@ -1,6 +1,13 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gachnang.Auth.Shedulers;
 
 /// <summary>Defines the options for the OpenIddict cleanup job <see cref="OpenIddictCleanupJob" />.</summary>
+[SuppressMessage(
+    "ReSharper",
+    "UnusedAutoPropertyAccessor.Global",
+    Justification
+        = "Bound by Microsoft.Extensions.Configuration (Configure<OpenIddictCleanupJobOptions> in ServiceRegistrationAuthApplication): the configuration binder writes the flags by reflection; OpenIddictCleanupJob reads them to skip the authorization and token pruning passes.")]
 public sealed class OpenIddictCleanupJobOptions
 {
     /// <summary>Gets or sets a boolean indicating whether authorizations pruning should be disabled.</summary>

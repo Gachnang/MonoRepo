@@ -7,8 +7,8 @@ namespace Gachnang.Benchmarks.ParseOrderString;
 ///     Benchmarks for parsing order strings.
 ///     <para>
 ///         The order string is a comma-separated list of column names and directions. It is used in
-///         <c>Gachnang.Core.Types.OrderString</c> and <c>Gachnang.Core.Extensions.QueryableExtensions.OrderBy&lt;TSource&gt;</c> to
-///         parse a requested order.
+///         <c>Gachnang.Core.Types.OrderString</c> and
+///         <c>Gachnang.Core.Extensions.QueryableExtensions.OrderBy&lt;TSource&gt;</c> to parse a requested order.
 ///     </para>
 /// </summary>
 [SimpleJob(id: nameof(ReflectionSaveBenchmark))]
@@ -42,8 +42,8 @@ public class ParseOrderStringBenchmark
 
     private static IEnumerable<(string ColumnName, bool Descending)> ParseOrderString(string orderString)
     {
-        const StringSplitOptions stringSplitOptions =
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries;
+        const StringSplitOptions stringSplitOptions
+            = StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries;
 
         foreach (string order in orderString.Split(',', stringSplitOptions))
         {
@@ -85,7 +85,7 @@ public class ParseOrderStringBenchmark
                 // space found, so the columnName is before the space and the direction is after
                 result = result.Append(
                     (order[..spaceIndex].ToString(),
-                        order[(spaceIndex + 1)..].Trim().StartsWith("desc", StringComparison.OrdinalIgnoreCase)));
+                     order[(spaceIndex + 1)..].Trim().StartsWith("desc", StringComparison.OrdinalIgnoreCase)));
             }
         }
 

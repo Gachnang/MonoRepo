@@ -1,11 +1,11 @@
 using System.Globalization;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Gachnang.Core.Contexts;
 using Gachnang.Core.Data;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Logger;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Core.Integration.Contexts;
 
@@ -17,7 +17,10 @@ public class DbContextMigratorTests
 
     /// <summary>Initializes a new instance of the <see cref="DbContextMigratorTests" /> class.</summary>
     /// <param name="db">The shared MS-SQL container fixture for SQL Server test container.</param>
-    public DbContextMigratorTests(MsSqlTestContainerFixture db) => _db = db;
+    public DbContextMigratorTests(MsSqlTestContainerFixture db)
+    {
+        _db = db;
+    }
 
     private async Task<ServiceProvider> GetServiceProviderAsync(DbContextMigrationOption migrationOption)
     {
@@ -43,7 +46,7 @@ public class DbContextMigratorTests
                     $"{nameof(DbContextMigrationOption)}:{nameof(DbContextMigrationOption.RetryMigrationInSeconds)}",
                     migrationOption.RetryMigrationInSeconds.ToString(CultureInfo.InvariantCulture));
             },
-            ensureDbCreated: false);
+            false);
     }
 
     /// <summary>Tests that the database migration does not occur when MigrateOnStartup is set to false.</summary>
@@ -56,8 +59,8 @@ public class DbContextMigratorTests
 
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
         TestDbContext testDbContext = scope.ServiceProvider.GetRequiredService<TestDbContext>();
-        DbContextMigrator<TestDbContext> dbContextMigrator =
-            scope.ServiceProvider.GetRequiredService<DbContextMigrator<TestDbContext>>();
+        DbContextMigrator<TestDbContext> dbContextMigrator
+            = scope.ServiceProvider.GetRequiredService<DbContextMigrator<TestDbContext>>();
 
         // Act
         await dbContextMigrator.StartAsync(CancellationToken.None);
@@ -85,8 +88,8 @@ public class DbContextMigratorTests
 
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
         TestDbContext testDbContext = scope.ServiceProvider.GetRequiredService<TestDbContext>();
-        DbContextMigrator<TestDbContext> dbContextMigrator =
-            scope.ServiceProvider.GetRequiredService<DbContextMigrator<TestDbContext>>();
+        DbContextMigrator<TestDbContext> dbContextMigrator
+            = scope.ServiceProvider.GetRequiredService<DbContextMigrator<TestDbContext>>();
 
         List<string> pendingMigrationsBefore = (await testDbContext.Database.GetPendingMigrationsAsync()).ToList();
 
@@ -131,8 +134,8 @@ public class DbContextMigratorTests
 
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
         TestDbContext testDbContext = scope.ServiceProvider.GetRequiredService<TestDbContext>();
-        DbContextMigrator<TestDbContext> dbContextMigrator =
-            scope.ServiceProvider.GetRequiredService<DbContextMigrator<TestDbContext>>();
+        DbContextMigrator<TestDbContext> dbContextMigrator
+            = scope.ServiceProvider.GetRequiredService<DbContextMigrator<TestDbContext>>();
         List<string> pendingMigrationsBefore = (await testDbContext.Database.GetPendingMigrationsAsync()).ToList();
 
         // Act
@@ -182,8 +185,8 @@ public class DbContextMigratorTests
 
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
         TestDbContext testDbContext = scope.ServiceProvider.GetRequiredService<TestDbContext>();
-        DbContextMigrator<TestDbContext> dbContextMigrator =
-            scope.ServiceProvider.GetRequiredService<DbContextMigrator<TestDbContext>>();
+        DbContextMigrator<TestDbContext> dbContextMigrator
+            = scope.ServiceProvider.GetRequiredService<DbContextMigrator<TestDbContext>>();
         List<string> pendingMigrationsBefore = (await testDbContext.Database.GetPendingMigrationsAsync()).ToList();
 
         // Act
@@ -230,8 +233,8 @@ public class DbContextMigratorTests
 
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
         TestDbContext testDbContext = scope.ServiceProvider.GetRequiredService<TestDbContext>();
-        DbContextMigrator<TestDbContext> dbContextMigrator =
-            scope.ServiceProvider.GetRequiredService<DbContextMigrator<TestDbContext>>();
+        DbContextMigrator<TestDbContext> dbContextMigrator
+            = scope.ServiceProvider.GetRequiredService<DbContextMigrator<TestDbContext>>();
 
         // Act
         await testDbContext.Database.MigrateAsync();

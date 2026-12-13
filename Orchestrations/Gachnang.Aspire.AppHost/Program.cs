@@ -1,6 +1,7 @@
 using Aspire.Hosting.Dotnet;
 using Gachnang.Aspire;
 using Gachnang.Aspire.Extensions;
+using Gachnang.Core.Api;
 
 IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(args);
 
@@ -48,8 +49,8 @@ IResourceBuilder<ParameterResource> swaggerOAuthClientId = builder.AddParameter(
 IResourceBuilder<ParameterResource> swaggerOAuthClientSecret = builder
     .AddParameter("SwaggerOAuthClientSecret", true)
     .WithDescription("Client secret of the OAuth client the auth-migrator-runner registers for the Swagger UIs.");
-IResourceBuilder<ParameterResource> serviceAccountAuthMigratorEmail =
-    builder.AddParameter("ServiceAccountAuthMigratorEmail");
+IResourceBuilder<ParameterResource> serviceAccountAuthMigratorEmail
+    = builder.AddParameter("ServiceAccountAuthMigratorEmail");
 IResourceBuilder<ParameterResource> serviceAccountAuthMigratorPassword = builder
     .AddParameter("ServiceAccountAuthMigratorPassword", true)
     .WithDescription("Password of the service account the Auth data migrations run with.");
@@ -76,7 +77,8 @@ IResourceBuilder<DotnetProjectResource> gatewayPrivate = builder
 // ==> auth-server
 const string authServerName = "auth-server";
 // OpenIddict serves "/.well-known/openid-configuration" and the "/connect" endpoints itself. 
-IReadOnlyList<string> authServerRoutes = ["/connect/{**catch-all}", "/.well-known/{**catch-all}", "/api/{apiAudience}/auth/{**catch-all}"];
+IReadOnlyList<string> authServerRoutes =
+    ["/connect/{**catch-all}", "/.well-known/{**catch-all}", "/api/{apiAudience}/auth/{**catch-all}"];
 IResourceBuilder<DotnetProjectResource> authServer = builder
     .AddDotnetProject(authServerName, "../../Clients/Auth/Sources/Gachnang.Auth.Server/Gachnang.Auth.Server.csproj")
     .WithIconName("PersonLock")
@@ -86,19 +88,21 @@ IResourceBuilder<DotnetProjectResource> authServer = builder
     .WaitFor(hangfireDb)
     .WithReference(redisServer, "redis")
     .WaitFor(redisServer)
-    .WithReferenceToGateways(gatewayPublic, Gachnang.Core.Api.ApiAudience.Public, authServerName, authServerRoutes)
-    .WithReferenceToGateways(gatewayPrivate, Gachnang.Core.Api.ApiAudience.Private, authServerName, authServerRoutes);
+    .WithReferenceToGateways(gatewayPublic, ApiAudience.Public, authServerName, authServerRoutes)
+    .WithReferenceToGateways(gatewayPrivate, ApiAudience.Private, authServerName, authServerRoutes);
 
 // ==> url-shortener-server
 const string urlShortenerServerName = "url-shortener-server";
 // "/s" is the route of the shortener service, and "/api/url-shortener" is the route of the API that creates and manages short urls 
 IReadOnlyList<string> urlShortenerServerRoutes = ["/s/{**catch-all}", "/api/{apiAudience}/url-shortener/{**catch-all}"];
 IResourceBuilder<DotnetProjectResource> urlShortenerServer = builder
-    .AddDotnetProject(urlShortenerServerName, "../../Servers/Gachnang.UrlShortener.Server/Gachnang.UrlShortener.Server.csproj")
+    .AddDotnetProject(
+        urlShortenerServerName,
+        "../../Servers/Gachnang.UrlShortener.Server/Gachnang.UrlShortener.Server.csproj")
     .WithReference(urlShortenerDb)
     .WaitFor(urlShortenerDb)
-    .WithReferenceToGateways(gatewayPublic, Gachnang.Core.Api.ApiAudience.Public, urlShortenerServerName, urlShortenerServerRoutes)
-    .WithReferenceToGateways(gatewayPrivate, Gachnang.Core.Api.ApiAudience.Private, urlShortenerServerName, urlShortenerServerRoutes);
+    .WithReferenceToGateways(gatewayPublic, ApiAudience.Public, urlShortenerServerName, urlShortenerServerRoutes)
+    .WithReferenceToGateways(gatewayPrivate, ApiAudience.Private, urlShortenerServerName, urlShortenerServerRoutes);
 
 // => swagger ui
 // One list drives both halves of the login: every service in it gets its Swagger UI pointed at the OAuth client, and
@@ -143,14 +147,14 @@ if (!builder.ExecutionContext.IsRunMode)
 {
     builder.WithDockerComposeDeployment(
         new(
-            GatewayPublic: gatewayPublic,
-            GatewayPrivate: gatewayPrivate,
-            AuthService: authServer,
-            UrlShortenerService: urlShortenerServer,
-            AuthMigratorRunner: authMigratorRunner,
-            Redis: redisServer,
-            SqlServer: sqlServer,
-            SqlServerPassword: sqlPassword));
+            gatewayPublic,
+            gatewayPrivate,
+            authServer,
+            urlShortenerServer,
+            authMigratorRunner,
+            redisServer,
+            sqlServer,
+            sqlPassword));
 }
 
 // => dashboard grouping

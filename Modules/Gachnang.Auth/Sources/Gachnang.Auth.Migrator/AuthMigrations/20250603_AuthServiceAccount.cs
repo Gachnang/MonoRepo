@@ -1,15 +1,15 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthUsers;
 using Gachnang.Auth.Extensions;
 using Gachnang.Core.Common;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Gachnang.Auth.AuthMigrations;
 
@@ -57,8 +57,8 @@ internal sealed class AuthServiceAccount : Auth.IAuthMigration
         using IDisposable ownedByTenant = _authUnitOfWork.DatabaseFilters.OwnedByTenant.Disable();
 
         // get option
-        AuthMigratorOptions.AuthMigratorOptionServiceAccount? migrationServiceAccountOption =
-            _options.ServiceAccounts.FirstOrDefault(x => x.ServiceAccountName.Equals(
+        AuthMigratorOptions.AuthMigratorOptionServiceAccount? migrationServiceAccountOption
+            = _options.ServiceAccounts.FirstOrDefault(x => x.ServiceAccountName.Equals(
                 _options.ServiceAccountAuthMigratorName,
                 StringComparison.OrdinalIgnoreCase));
 
@@ -75,8 +75,8 @@ internal sealed class AuthServiceAccount : Auth.IAuthMigration
         await CreateOrUpdateServiceAccountAsync(migrationServiceAccountOption, serviceAccountRole, cancellationToken);
 
         // change current user
-        ClaimsPrincipal claimsPrincipal =
-            await AuthMigratorRunner.GetServiceAccountClaimsPrincipalAsync(_serviceProvider);
+        ClaimsPrincipal claimsPrincipal
+            = await AuthMigratorRunner.GetServiceAccountClaimsPrincipalAsync(_serviceProvider);
         using (_ = _serviceProvider.GetRequiredService<IAuthenticationState>().Change(new(claimsPrincipal)))
         {
             List<Exception> exceptions = new();
@@ -146,6 +146,11 @@ internal sealed class AuthServiceAccount : Auth.IAuthMigration
         return serviceAccountRole;
     }
 
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "52 lines over the limit of 60; the idempotent migration step creates or restores the service account and then syncs password, email and role membership in sequence; the guard clauses read as a checklist and splitting would scatter the hasChanged tracking.")]
     private async Task<AuthUser> CreateOrUpdateServiceAccountAsync(
         AuthMigratorOptions.AuthMigratorOptionServiceAccount serviceAccountOption,
         AuthRole serviceAccountRole,
@@ -241,8 +246,8 @@ internal sealed class AuthServiceAccount : Auth.IAuthMigration
         // roles
         if (!await _authUserManager.IsInRoleAsync(serviceAccount, serviceAccountRole.Name))
         {
-            IdentityResult addToRoleResult =
-                await _authUserManager.AddToRoleAsync(serviceAccount, serviceAccountRole.Name);
+            IdentityResult addToRoleResult
+                = await _authUserManager.AddToRoleAsync(serviceAccount, serviceAccountRole.Name);
             if (!addToRoleResult.Succeeded)
             {
                 throw new InvalidOperationException(

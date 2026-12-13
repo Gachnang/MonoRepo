@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Localization;
 using Gachnang.Core.Localization;
+using Microsoft.Extensions.Localization;
 
 namespace Gachnang.Core.Unit.Localization;
 

@@ -1,19 +1,14 @@
-using System;
-using System.Collections.Generic;
-using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Core.Api;
 
-/// <summary>
-///     Defines a contract for specifying ApiVersion.
-/// </summary>
+/// <summary>Defines a contract for specifying ApiVersion.</summary>
 internal sealed class ApiVersionDescriptionProvider : IApiDescriptionProvider
 {
-    private readonly OpenApiDocumentNameProvider _openApiDocumentNameProvider;
     private readonly ILogger<ApiVersionDescriptionProvider> _logger;
+    private readonly OpenApiDocumentNameProvider _openApiDocumentNameProvider;
 
     public ApiVersionDescriptionProvider(
         OpenApiDocumentNameProvider openApiDocumentNameProvider,
@@ -24,9 +19,7 @@ internal sealed class ApiVersionDescriptionProvider : IApiDescriptionProvider
     }
 
     /// <inheritdoc />
-    public void OnProvidersExecuting(ApiDescriptionProviderContext context)
-    {
-    }
+    public void OnProvidersExecuting(ApiDescriptionProviderContext context) { }
 
     /// <inheritdoc />
     public void OnProvidersExecuted(ApiDescriptionProviderContext context)
@@ -38,7 +31,7 @@ internal sealed class ApiVersionDescriptionProvider : IApiDescriptionProvider
             Match match = ApiConsts.ApiVersionRegex.Match(apiDescription.RelativePath ?? string.Empty);
             if (match.Success)
             {
-                apiVersion = match.Groups[1].Value;
+                apiVersion = match.Groups["version"].Value;
             }
 
             apiDescription.Properties[ApiConsts.ApiVersionPrefix] = apiVersion;
@@ -55,6 +48,8 @@ internal sealed class ApiVersionDescriptionProvider : IApiDescriptionProvider
     }
 
     /// <inheritdoc />
-    /// Must run before <see cref="ApiAudienceDescriptionProvider"/>.
+    /// Must run before
+    /// <see cref="ApiAudienceDescriptionProvider" />
+    /// .
     public int Order { get; } = 1;
 }

@@ -4,8 +4,9 @@ using Gachnang.Core.Testcontainers;
 
 namespace Gachnang.Core.Integration;
 
-/// <summary>xUnit collection definition associating the shared MS-SQL container fixture with all database integration tests.</summary>
+/// <summary>
+///     xUnit collection definition associating the shared MS-SQL container fixture with all database integration
+///     tests.
+/// </summary>
 [CollectionDefinition("Database")]
-public class DatabaseCollection : ICollectionFixture<MsSqlTestContainerFixture>
-{
-}
+public class DatabaseCollection : ICollectionFixture<MsSqlTestContainerFixture> { }

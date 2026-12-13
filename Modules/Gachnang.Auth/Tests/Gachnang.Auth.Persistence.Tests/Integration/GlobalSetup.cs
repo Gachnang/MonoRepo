@@ -1,7 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core;
 using Gachnang.Core.Persistence.Extensions;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration;
 

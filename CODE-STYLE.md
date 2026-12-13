@@ -15,6 +15,8 @@ layer is responsible for what is in [CONVENTION.md](CONVENTION.md).
   - To reformat code and fix code style in a solution, run `jb cleanupcode Gachnang.slnx`
   - To reformat code and fix code style in specific files, run `jb cleanupcode <PathToFile1> <PathToFile2> <PathToFile3>`
   - Make sure to call them from solution-root-path so it finds `.editorconfig`
+  - Before every commit, run `jb cleanupcode` on the changed files - never on files you are not changing.
+- Zero warnings is the goal: a change MUST NOT introduce new build warnings or new `jb inspectcode` findings - build and inspect the changed projects before committing, and fix or suppress with a stated justification anything the change introduced.
 - Follow the patterns already in neighboring files.
 - Do not add comments that restate the code.
 - Do not reformat code you are not otherwise changing.

@@ -1,11 +1,11 @@
 ﻿using System.Net;
 using System.Text;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Core;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthRoles;
 
@@ -15,13 +15,15 @@ namespace Gachnang.Auth.Integration.AuthRoles;
 /// </summary>
 public sealed class AuthRoleRightEndpointsTests : IDisposable
 {
-    private readonly FakeAuthRoleRightService _service = new();
+    private static readonly string[] BatchRoleNames = ["admin", "editor"];
+
     private readonly TestServerHost _host;
+    private readonly FakeAuthRoleRightService _service = new();
 
     /// <summary>Initializes a new instance of the <see cref="AuthRoleRightEndpointsTests" /> class.</summary>
     public AuthRoleRightEndpointsTests()
     {
-        _host = new TestServerHost(
+        _host = new(
             services =>
             {
                 services.AddSingleton<IAuthRoleRightServicePrivate>(_service);
@@ -37,7 +39,10 @@ public sealed class AuthRoleRightEndpointsTests : IDisposable
     }
 
     /// <inheritdoc />
-    public void Dispose() => _host.Dispose();
+    public void Dispose()
+    {
+        _host.Dispose();
+    }
 
     /// <summary>Assigning a right changes state, so the shared route answers only on POST and never on GET.</summary>
     [Fact]
@@ -46,8 +51,8 @@ public sealed class AuthRoleRightEndpointsTests : IDisposable
         AuthRoleId roleId = AuthRoleId.New();
         AuthRightId rightId = AuthRightId.New();
 
-        HttpResponseMessage notAllowed =
-            await _host.HttpClient.GetAsync($"/api/private/auth/role-rights/{roleId}/{rightId}");
+        HttpResponseMessage notAllowed
+            = await _host.HttpClient.GetAsync($"/api/private/auth/role-rights/{roleId}/{rightId}");
         Assert.Equal(HttpStatusCode.MethodNotAllowed, notAllowed.StatusCode);
 
         HttpResponseMessage response = await _host.HttpClient.PostAsync(
@@ -68,8 +73,8 @@ public sealed class AuthRoleRightEndpointsTests : IDisposable
         AuthRoleId roleId = AuthRoleId.New();
         AuthRightId rightId = AuthRightId.New();
 
-        HttpResponseMessage response =
-            await _host.HttpClient.DeleteAsync($"/api/private/auth/role-rights/{roleId}/{rightId}");
+        HttpResponseMessage response
+            = await _host.HttpClient.DeleteAsync($"/api/private/auth/role-rights/{roleId}/{rightId}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         string body = await response.Content.ReadAsStringAsync();
@@ -86,7 +91,7 @@ public sealed class AuthRoleRightEndpointsTests : IDisposable
             "/api/private/auth/rights/by-role-names?authRoleNames=admin&authRoleNames=editor");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(new[] { "admin", "editor" }, _service.LastMappingsByRoleNames);
+        Assert.Equal(BatchRoleNames, _service.LastMappingsByRoleNames);
 
         string body = await response.Content.ReadAsStringAsync();
         Assert.Contains("\"admin\"", body, StringComparison.Ordinal);
@@ -97,13 +102,13 @@ public sealed class AuthRoleRightEndpointsTests : IDisposable
     [Fact]
     public async Task GetAuthRightMappingsByRoleNames_Answers_not_modified_for_a_matching_etag()
     {
-        const string Request = "/api/private/auth/rights/by-role-names?authRoleNames=admin&authRoleNames=editor";
+        const string request = "/api/private/auth/rights/by-role-names?authRoleNames=admin&authRoleNames=editor";
 
-        HttpResponseMessage response = await _host.HttpClient.GetAsync(Request);
+        HttpResponseMessage response = await _host.HttpClient.GetAsync(request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         string etag = Assert.Single(response.Headers.NonValidated["ETag"]);
 
-        using HttpRequestMessage conditional = new(HttpMethod.Get, Request);
+        using HttpRequestMessage conditional = new(HttpMethod.Get, request);
         conditional.Headers.TryAddWithoutValidation("If-None-Match", etag);
         HttpResponseMessage notModified = await _host.HttpClient.SendAsync(conditional);
 
@@ -111,7 +116,7 @@ public sealed class AuthRoleRightEndpointsTests : IDisposable
         Assert.Equal(string.Empty, await notModified.Content.ReadAsStringAsync());
 
         _service.MappingToken = 8;
-        using HttpRequestMessage changed = new(HttpMethod.Get, Request);
+        using HttpRequestMessage changed = new(HttpMethod.Get, request);
         changed.Headers.TryAddWithoutValidation("If-None-Match", etag);
         Assert.Equal(HttpStatusCode.OK, (await _host.HttpClient.SendAsync(changed)).StatusCode);
     }
@@ -119,8 +124,8 @@ public sealed class AuthRoleRightEndpointsTests : IDisposable
     private sealed class FakeAuthRoleRightService : IAuthRoleRightServicePrivate
     {
         public (AuthRoleId RoleId, AuthRightId RightId)? LastAdd;
-        public (AuthRoleId RoleId, AuthRightId RightId)? LastRemove;
         public string[]? LastMappingsByRoleNames;
+        public (AuthRoleId RoleId, AuthRightId RightId)? LastRemove;
         public long? MappingToken;
 
         public Task<Result<AuthRoleRightDto, Problem>> AddAuthRightToAuthRoleAsync(
@@ -147,8 +152,10 @@ public sealed class AuthRoleRightEndpointsTests : IDisposable
 
         public Task<Result<IReadOnlyList<AuthRoleRightDto>, Problem>> GetAuthRightsByRoleIdAsync(
             AuthRoleId authRoleId,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default)
+        {
             throw new NotSupportedException();
+        }
 
         public Task<Result<IReadOnlyDictionary<string, IReadOnlyList<AuthRightDto>>, Problem>>
             GetAuthRightMappingsByRoleNamesAsync(string[] authRoleNames, CancellationToken cancellationToken = default)
@@ -156,27 +163,36 @@ public sealed class AuthRoleRightEndpointsTests : IDisposable
             LastMappingsByRoleNames = authRoleNames;
             IReadOnlyDictionary<string, IReadOnlyList<AuthRightDto>> mappings = authRoleNames.ToDictionary(
                 static name => name,
-                static _ => (IReadOnlyList<AuthRightDto>)[]);
+                static _ => (IReadOnlyList<AuthRightDto>)[],
+                StringComparer.Ordinal);
             return Task.FromResult(
                 new Result<IReadOnlyDictionary<string, IReadOnlyList<AuthRightDto>>, Problem>(mappings));
         }
 
         public Task<Result<IReadOnlyList<AuthRightDto>, Problem>> GetAuthRightMappingsByRoleNameAsync(
             string authRoleName,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default)
+        {
             throw new NotSupportedException();
+        }
 
         public Task<Result<AuthRoleRightComposition, Problem>> GetAuthRightCompositionsByRoleIdAsync(
             AuthRoleId authRoleId,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default)
+        {
             throw new NotSupportedException();
+        }
 
         public Task<Result<long?, Problem>> GetMaxConcurrencyTokenRoleRightMappingAsync(
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult<Result<long?, Problem>>(MappingToken);
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<Result<long?, Problem>>(MappingToken);
+        }
 
         public Task<Result<long?, Problem>> GetMaxConcurrencyTokenRoleRightsAsync(
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default)
+        {
             throw new NotSupportedException();
+        }
     }
 }

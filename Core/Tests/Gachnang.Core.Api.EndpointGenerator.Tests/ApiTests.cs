@@ -1,13 +1,14 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.Http.Json;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Gachnang.Core.Api.EndpointGeneration.TestData.Input;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
+using Microsoft.AspNetCore.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Refit;
 using TestJsonSerializerContext = Gachnang.Core.Api.EndpointGeneration.TestData.Input.TestJsonSerializerContext;
 
@@ -31,11 +32,10 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
     /// <summary>Releases the host resources.</summary>
     public void Dispose()
     {
-        GC.SuppressFinalize(this);
         Host.Dispose();
     }
 
-    #region DELETE /examples/{id} Tests
+#region DELETE /examples/{id} Tests
 
     /// <summary>DeleteExampleAsync_WithValidId_ReturnsOkStatusCode</summary>
     [Fact]
@@ -52,9 +52,9 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
         Assert.Equal("To Be Deleted", result.Value.Name);
     }
 
-    #endregion
+#endregion
 
-    #region PATCH /examples/{id} Tests
+#region PATCH /examples/{id} Tests
 
     /// <summary>PatchExampleNameAsync_WithValidId_ReturnsUpdatedName</summary>
     [Fact]
@@ -70,13 +70,13 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(created.Value!.Id, result.Value!.Id);
-        Assert.Equal("After", result.Value!.Name);
+        Assert.Equal(created.Value.Id, result.Value.Id);
+        Assert.Equal("After", result.Value.Name);
     }
 
-    #endregion
+#endregion
 
-    #region GET /aliased/{key} Tests (AliasAs route parameter)
+#region GET /aliased/{key} Tests (AliasAs route parameter)
 
     /// <summary>GetAliasedAsync_WithExistingId_UsesAliasedRouteParameter</summary>
     [Fact]
@@ -89,9 +89,9 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
         Assert.Contains("aliased:Test 1", result, StringComparison.Ordinal);
     }
 
-    #endregion
+#endregion
 
-    #region GET /examples/with-header Tests (static + dynamic headers)
+#region GET /examples/with-header Tests (static + dynamic headers)
 
     /// <summary>GetWithCustomHeaderAsync_SendsStaticAndDynamicHeaders</summary>
     [Fact]
@@ -104,9 +104,9 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
         Assert.Contains("trace:trace-123", result, StringComparison.Ordinal);
     }
 
-    #endregion
+#endregion
 
-    #region GET /examples/report/{id} Tests
+#region GET /examples/report/{id} Tests
 
     /// <summary>GetReportAsync_WithValidId_ReturnsOkStatusCode</summary>
     [Fact]
@@ -122,7 +122,7 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
         Assert.Contains("Report", result, StringComparison.Ordinal);
     }
 
-    #endregion
+#endregion
 
     /// <summary>Builds a client host whose generated Refit service is wired to the test server.</summary>
     private static IHost BuildClientHost(Server server)
@@ -178,7 +178,7 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
         }
     }
 
-    #region Result deserialization Tests
+#region Result deserialization Tests
 
     /// <summary>ResultJsonConverter_DeserializesSuccessValueShape</summary>
     [Fact]
@@ -194,7 +194,7 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(1, result.Value!.Id);
+        Assert.Equal(1, result.Value.Id);
         Assert.Equal("Test 1", result.Value.Name);
     }
 
@@ -212,12 +212,12 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
 
         // Assert
         Assert.False(result.IsSuccess);
-        Assert.Equal("Forbidden", result.Problem!.Title);
+        Assert.Equal("Forbidden", result.Problem.Title);
     }
 
-    #endregion
+#endregion
 
-    #region Result serialization Tests (Write path)
+#region Result serialization Tests (Write path)
 
     /// <summary>ResultJsonConverter_SerializesSuccessValueAsRawBody</summary>
     [Fact]
@@ -232,11 +232,11 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
             options);
 
         // Assert - the value is serialized directly so a plain ExampleDto body round-trips.
-        Result<ExampleDto, Problem> roundTripped =
-            JsonSerializer.Deserialize<Result<ExampleDto, Problem>>(json, options);
+        Result<ExampleDto, Problem> roundTripped
+            = JsonSerializer.Deserialize<Result<ExampleDto, Problem>>(json, options);
 
         Assert.True(roundTripped.IsSuccess);
-        Assert.Equal(1, roundTripped.Value!.Id);
+        Assert.Equal(1, roundTripped.Value.Id);
     }
 
     /// <summary>ResultJsonConverter_SerializesNullValueAsNull</summary>
@@ -268,9 +268,9 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
         Assert.Contains("\"instanceType\":\"ForbiddenProblem\"", json);
     }
 
-    #endregion
+#endregion
 
-    #region GET /examples Tests
+#region GET /examples Tests
 
     /// <summary>GetExamplesAsync_ReturnsOkStatusCode</summary>
     [Fact]
@@ -299,9 +299,9 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
         Assert.Contains(result.Value.Data, e => e.Id == 3 && string.Equals(e.Name, "Test 3", StringComparison.Ordinal));
     }
 
-    #endregion
+#endregion
 
-    #region GET /examples/{id} Tests
+#region GET /examples/{id} Tests
 
     /// <summary>GetExampleAsync_WithValidId_ReturnsOkStatusCode</summary>
     [Fact]
@@ -341,9 +341,9 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
         Assert.Equal(404, result.Problem.Status);
     }
 
-    #endregion
+#endregion
 
-    #region POST /examples Tests
+#region POST /examples Tests
 
     /// <summary>AddExampleAsync_WithValidData_ReturnsCreatedStatusCode</summary>
     [Fact]
@@ -377,14 +377,14 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
         Assert.IsType<ValidationProblem>(result.Problem);
         if (result.Problem is ValidationProblem validationProblem)
         {
-            Assert.Contains(nameof(ExampleDto.Name), validationProblem.Errors.Keys);
+            Assert.Contains(nameof(ExampleDto.Name), validationProblem.Errors.Keys, StringComparer.Ordinal);
             Assert.Equal("Name is required", validationProblem.Errors[nameof(ExampleDto.Name)][0]);
         }
     }
 
-    #endregion
+#endregion
 
-    #region PUT /examples/{id} Tests
+#region PUT /examples/{id} Tests
 
     /// <summary>UpdateExampleAsync_WithValidData_ReturnsOkStatusCode</summary>
     [Fact]
@@ -401,8 +401,8 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(created.Value!.Id, result.Value!.Id);
-        Assert.Equal("Updated Name", result.Value!.Name);
+        Assert.Equal(created.Value.Id, result.Value.Id);
+        Assert.Equal("Updated Name", result.Value.Name);
     }
 
     /// <summary>UpdateExampleAsync_WithValidData_ReturnsOkStatusCode</summary>
@@ -424,14 +424,14 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
         Assert.IsType<ValidationProblem>(result.Problem);
         if (result.Problem is ValidationProblem validationProblem)
         {
-            Assert.Contains(nameof(ExampleDto.Name), validationProblem.Errors.Keys);
+            Assert.Contains(nameof(ExampleDto.Name), validationProblem.Errors.Keys, StringComparer.Ordinal);
             Assert.Equal("Name is required", validationProblem.Errors[nameof(ExampleDto.Name)][0]);
         }
     }
 
-    #endregion
+#endregion
 
-    #region Upload Tests
+#region Upload Tests
 
     /// <summary>GetReportAsync_MissingId_ReturnsNotFoundProblem</summary>
     [Fact]
@@ -520,7 +520,9 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
 
         // Assert - the proxy binds the raw Stream from Form.Files and forwards it; service records its Length.
         Assert.NotNull(result);
-        Assert.Equal("Test stream content".Length.ToString(), result.Name.Split(':')[1].Trim());
+        Assert.Equal(
+            "Test stream content".Length.ToString(CultureInfo.InvariantCulture),
+            result.Name.Split(':')[1].Trim());
     }
 
     /// <summary>UploadBytesAsync_WithValidData_ReturnsCreatedExample</summary>
@@ -535,7 +537,7 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
 
         // Assert - the proxy reads the uploaded bytes and forwards them; service records their Length.
         Assert.NotNull(result);
-        Assert.Equal(fileContent.Length.ToString(), result.Name.Split(':')[1].Trim());
+        Assert.Equal(fileContent.Length.ToString(CultureInfo.InvariantCulture), result.Name.Split(':')[1].Trim());
     }
 
     /// <summary>UploadRawFileInfoAsync_WithValidData_ReturnsCreatedExample</summary>
@@ -555,7 +557,7 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
 
             // Assert - the proxy copies the upload to a temp file and forwards it; service records its Length.
             Assert.NotNull(result);
-            Assert.Equal(fileContent.Length.ToString(), result.Name.Split(':')[1].Trim());
+            Assert.Equal(fileContent.Length.ToString(CultureInfo.InvariantCulture), result.Name.Split(':')[1].Trim());
         }
         finally
         {
@@ -563,5 +565,5 @@ public sealed class ApiTests : IClassFixture<ApiTests.Server>, IDisposable
         }
     }
 
-    #endregion
+#endregion
 }

@@ -1,6 +1,6 @@
+using Gachnang.Core.XmlComments;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
-using Gachnang.Core.XmlComments;
 
 namespace Gachnang.Core.OpenApiTransformers;
 
@@ -59,25 +59,14 @@ internal sealed class XmlCommentTransformer : IOpenApiOperationTransformer, IOpe
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    ///     The schema of a property of <paramref name="schema" />. The document names its properties by the JSON naming
-    ///     policy (camelCase by default) while the documentation carries the property name of the type, so they are matched
-    ///     ignoring the case. A property renamed by <c>JsonPropertyName</c> is not followed.
-    /// </summary>
-    private static IOpenApiSchema? FindProperty(IOpenApiSchema schema, string name) =>
-        schema.Properties != null && schema.Properties.TryGetValue(name, out IOpenApiSchema? propertySchema)
-            ? propertySchema
-            : schema.Properties?.FirstOrDefault(pair => pair.Key.Equals(name, StringComparison.OrdinalIgnoreCase))
-                .Value;
-
     /// <inheritdoc />
     public Task TransformAsync(
         OpenApiOperation operation,
         OpenApiOperationTransformerContext context,
         CancellationToken cancellationToken)
     {
-        List<XmlComment> xmlComments =
-            context.Description.ActionDescriptor.EndpointMetadata.OfType<XmlComment>().ToList();
+        List<XmlComment> xmlComments
+            = context.Description.ActionDescriptor.EndpointMetadata.OfType<XmlComment>().ToList();
 
         foreach (XmlComment xmlComment in xmlComments)
         {
@@ -120,5 +109,18 @@ internal sealed class XmlCommentTransformer : IOpenApiOperationTransformer, IOpe
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    ///     The schema of a property of <paramref name="schema" />. The document names its properties by the JSON naming
+    ///     policy (camelCase by default) while the documentation carries the property name of the type, so they are matched
+    ///     ignoring the case. A property renamed by <c>JsonPropertyName</c> is not followed.
+    /// </summary>
+    private static IOpenApiSchema? FindProperty(IOpenApiSchema schema, string name)
+    {
+        return schema.Properties != null && schema.Properties.TryGetValue(name, out IOpenApiSchema? propertySchema)
+            ? propertySchema
+            : schema.Properties?.FirstOrDefault(pair => pair.Key.Equals(name, StringComparison.OrdinalIgnoreCase))
+                .Value;
     }
 }

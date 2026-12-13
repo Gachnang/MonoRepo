@@ -19,7 +19,7 @@ internal sealed class ApiAudienceConstraint : IRouteConstraint
         RouteDirection routeDirection)
     {
         return values.TryGetValue(routeKey, out object? value) &&
-               value is string valueStr &&
-               Allowed.Contains(valueStr);
+            value is string valueStr &&
+            Allowed.Contains(valueStr);
     }
 }

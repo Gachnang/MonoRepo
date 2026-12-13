@@ -10,8 +10,12 @@ namespace Gachnang.Auth.AuthTenants;
 ///         corresponding to a customer with multiple users. It's a group of users who share the same data.
 ///     </para>
 /// </summary>
-public sealed class AuthTenantDto : IAuthTenant, IHasHistory<TenantId>, IHasCreationTimeAndCreator,
-    IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter, IHasConcurrencyToken
+public sealed class AuthTenantDto : IAuthTenant,
+    IHasHistory<TenantId>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter,
+    IHasConcurrencyToken
 {
     /// <inheritdoc />
     public string TenantName { get; set; } = string.Empty;

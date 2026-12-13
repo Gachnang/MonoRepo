@@ -7,14 +7,14 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Gachnang.Core.Analyzers.Rules;
 
 /// <summary>
-///     Analyzes the methods of a service that receive a concurrency token from the caller and reports the ones saving an
-///     entity without comparing that token first, what makes optimistic concurrency a lie.
+///     Analyzes the methods of a service that receive a concurrency token from the caller and reports the ones saving
+///     an entity without comparing that token first, what makes optimistic concurrency a lie.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ConcurrencyTokenValidationAnalyzer : DiagnosticAnalyzer
 {
-    private const string RuleMessage =
-        "The Validation of the ConcurrencyToken should be done before saving of the Entity";
+    private const string RuleMessage
+        = "The Validation of the ConcurrencyToken should be done before saving of the Entity";
 
     private const string ConcurrencyTokenName = "ConcurrencyToken";
 
@@ -63,8 +63,8 @@ public sealed class ConcurrencyTokenValidationAnalyzer : DiagnosticAnalyzer
         ParameterSyntax? tokenParameter = null;
         foreach (ParameterSyntax parameter in method.ParameterList.Parameters)
         {
-            IParameterSymbol? parameterSymbol =
-                context.SemanticModel.GetDeclaredSymbol(parameter, context.CancellationToken);
+            IParameterSymbol? parameterSymbol
+                = context.SemanticModel.GetDeclaredSymbol(parameter, context.CancellationToken);
             if (HasConcurrencyToken(parameterSymbol?.Type))
             {
                 tokenParameter = parameter;
@@ -118,8 +118,10 @@ public sealed class ConcurrencyTokenValidationAnalyzer : DiagnosticAnalyzer
         return false;
     }
 
-    private static bool HasTokenMember(ITypeSymbol type) =>
-        type.GetMembers(ConcurrencyTokenName).Any(member => member is IPropertySymbol);
+    private static bool HasTokenMember(ITypeSymbol type)
+    {
+        return type.GetMembers(ConcurrencyTokenName).Any(member => member is IPropertySymbol);
+    }
 
     private static InvocationExpressionSyntax? FindFirstSave(SyntaxNode body)
     {
@@ -157,11 +159,11 @@ public sealed class ConcurrencyTokenValidationAnalyzer : DiagnosticAnalyzer
     private static string GetInvocationName(InvocationExpressionSyntax invocation)
     {
         return invocation.Expression switch
-        {
-            MemberAccessExpressionSyntax memberAccess => memberAccess.Name.Identifier.ValueText,
-            IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
-            _ => string.Empty,
-        };
+               {
+                   MemberAccessExpressionSyntax memberAccess => memberAccess.Name.Identifier.ValueText,
+                   IdentifierNameSyntax identifier           => identifier.Identifier.ValueText,
+                   _                                         => string.Empty,
+               };
     }
 
     private static bool RefersToConcurrencyToken(ExpressionSyntax expression)

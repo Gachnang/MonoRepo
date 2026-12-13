@@ -1,12 +1,13 @@
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Gachnang.Core.Api.EndpointGeneration.Attributes;
 using Gachnang.Core.Api.EndpointGeneration.Data;
 using Gachnang.Core.Api.EndpointGeneration.Extensions;
 using Gachnang.Core.Api.EndpointGeneration.XmlComments;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Gachnang.Core.Api.EndpointGeneration;
 
@@ -62,8 +63,8 @@ public class EndpointGenerator : IIncrementalGenerator
         // Comments for members defined in referenced assemblies cannot be read via
         // ISymbol.GetDocumentationCommentXml() (dotnet/roslyn#23673), so they are resolved from the compiler-generated
         // .xml files passed as AdditionalFiles. Source symbols keep their inline documentation.
-        IncrementalValueProvider<ImmutableDictionary<string, XmlComment>> xmlDocComments =
-            GetAdditionalXmlDocumentation(context);
+        IncrementalValueProvider<ImmutableDictionary<string, XmlComment>> xmlDocComments
+            = GetAdditionalXmlDocumentation(context);
 
         context.RegisterSourceOutput(
             GetControllerForRefitAttributes(context).Combine(xmlDocComments),
@@ -88,7 +89,7 @@ public class EndpointGenerator : IIncrementalGenerator
     private static bool ControllerForRefitAttributesFilter(SyntaxNode syntaxNode, CancellationToken cancellationToken)
     {
         return syntaxNode is ClassDeclarationSyntax classDeclarationSyntax &&
-               classDeclarationSyntax.AttributeLists.Count > 0;
+            classDeclarationSyntax.AttributeLists.Count > 0;
     }
 
     /// <summary>Gets the incremental value provider that collects all endpoints decorated with EndpointForRefitAttribute.</summary>
@@ -214,12 +215,12 @@ public class EndpointGenerator : IIncrementalGenerator
             sbRegister
                 .AppendIndented("services.AddScoped<")
                 .Append(
-                    controllerForRefit.EndpointClass!.ContainingNamespace.ToDisplayString(
+                    controllerForRefit.EndpointClass.ContainingNamespace.ToDisplayString(
                         SymbolDisplayFormat.FullyQualifiedFormat))
                 .Append('.')
                 .Append(controllerForRefit.InterfaceName)
                 .Append(", ")
-                .Append(controllerForRefit.EndpointClass!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))
+                .Append(controllerForRefit.EndpointClass.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))
                 .AppendLine(">();");
         }
     }
@@ -237,7 +238,7 @@ public class EndpointGenerator : IIncrementalGenerator
                 .AppendLine("),")
                 .AppendIndented()
                 .Append(
-                    controllerForRefit.EndpointClass!.ContainingNamespace.ToDisplayString(
+                    controllerForRefit.EndpointClass.ContainingNamespace.ToDisplayString(
                         SymbolDisplayFormat.FullyQualifiedFormat))
                 .Append('.')
                 .Append(GetConfigurationClassName(controllerForRefit.InterfaceName!))
@@ -272,7 +273,6 @@ public class EndpointGenerator : IIncrementalGenerator
             sbRegister.AppendIndentedLine(
                 $"services.AddSingleton<IXmlCommentSchemaSource, {Constants.SchemaSourceClassName}>();");
         }
-
 
         sbRegister.AppendIndentedLine("return services;").DecreaseIndentation().AppendIndentedLine("}").AppendLine();
 
@@ -338,6 +338,11 @@ public class EndpointGenerator : IIncrementalGenerator
     }
 
     /// <summary>Generates the code for endpoint <paramref name="endpoint" />.</summary>
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "Only 2 lines over the limit of 60; emits one generated endpoint file top to bottom (namespace, usings, interface declaration, configuration class) in the order the generated code reads.")]
     private static string GenerateCodeEndpoint(
         SourceProductionContext sourceProductionContext,
         Endpoint endpoint,
@@ -383,7 +388,7 @@ public class EndpointGenerator : IIncrementalGenerator
             .AppendIndentedLine("/// <summary>")
             .AppendIndented("/// Configuration for ")
             .Append(interfaceName)
-            .Append(".")
+            .Append('.')
             .AppendIndentedLine("/// </summary>")
             .AppendIndentedLine("[ExcludeFromCodeCoverage]")
             .AppendIndentedLine("[DebuggerNonUserCode]")
@@ -556,7 +561,7 @@ public class EndpointGenerator : IIncrementalGenerator
             .Append(" endpoint = ")
             .Append("httpContext.RequestServices.GetRequiredService<")
             .Append(
-                endpoint.EndpointClass!.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))
+                endpoint.EndpointClass.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))
             .Append('.')
             .Append(interfaceName)
             .AppendLine(">();");
@@ -583,7 +588,7 @@ public class EndpointGenerator : IIncrementalGenerator
 
         foreach (RefitParameter parameter in refitMethod.Parameters)
         {
-            sbMethods.Append(",").AppendLine().AppendIndented().Append(parameter.ParameterSymbol.Name);
+            sbMethods.Append(',').AppendLine().AppendIndented().Append(parameter.ParameterSymbol.Name);
         }
 
         sbMethods.DecreaseIndentation().AppendLine(");").DecreaseIndentation().AppendIndentedLine("}");
@@ -620,6 +625,11 @@ public class EndpointGenerator : IIncrementalGenerator
         AppendMultipartFileConstruction(sbMethods, parameter, formVar);
     }
 
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "100 lines over the limit of 60; one switch arm per multipart file-part type (StreamPart, ByteArrayPart, FileInfoPart, Stream, FileInfo, raw byte[]) emits the exact snippet that type needs; splitting per arm would fragment the emitted code generation.")]
     private static void AppendMultipartFileConstruction(
         StringBuilder sbMethods,
         RefitParameter parameter,
@@ -1015,8 +1025,8 @@ public class EndpointGenerator : IIncrementalGenerator
         List<XmlParameterComment> parameters = new(xmlComment.Parameters.Count);
         foreach (XmlParameterComment parameter in xmlComment.Parameters)
         {
-            IParameterSymbol? symbol =
-                refitMethod.MethodSymbol.Parameters.FirstOrDefault(p => p.Name.Equals(
+            IParameterSymbol? symbol
+                = refitMethod.MethodSymbol.Parameters.FirstOrDefault(p => p.Name.Equals(
                     parameter.Name,
                     StringComparison.Ordinal));
 
@@ -1030,8 +1040,8 @@ public class EndpointGenerator : IIncrementalGenerator
             {
                 // Only documented properties are listed; an undocumented one keeps the description the model metadata
                 // produced for it instead of inheriting the description of the object it belongs to.
-                string? description =
-                    EndpointSchemaWriter.GetPropertyDescription(symbol.Type, property, xmlDocComments);
+                string? description
+                    = EndpointSchemaWriter.GetPropertyDescription(symbol.Type, property, xmlDocComments);
                 if (!string.IsNullOrEmpty(description))
                 {
                     parameters.Add(new(property.Name, description, null, null));
@@ -1053,7 +1063,8 @@ public class EndpointGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    ///     Whether the parameter carries an object that appears as schema in the OpenAPI document: a body or a query object.
+    ///     Whether the parameter carries an object that appears as schema in the OpenAPI document: a body or a query
+    ///     object.
     /// </summary>
     private static bool IsSchemaParameter(RefitParameter parameter)
     {
@@ -1182,6 +1193,11 @@ public class EndpointGenerator : IIncrementalGenerator
     }
 
     /// <summary>Generates the configuration method body for a single Refit endpoint.</summary>
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "Only 2 lines over the limit of 60; assembles the configuration method for one Refit endpoint (doc comment, header, proxy method, MapMethods, produces and accepts, conventions, xml comment, registration) in emission order.")]
     private static void GenerateCodeMethodConfigure(
         Endpoint endpoint,
         RefitMethod refitMethod,
@@ -1195,7 +1211,8 @@ public class EndpointGenerator : IIncrementalGenerator
             // xml comment
             .AppendIndentedLine("/// <summary>")
             .AppendIndented("/// Configures the endpoint for <see cref=\"")
-            .Append(endpoint.EndpointClass!.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))
+            .Append(
+                endpoint.EndpointClass!.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat))
             .Append('.')
             .Append(endpoint.InterfaceName)
             .Append('.')
@@ -1231,15 +1248,15 @@ public class EndpointGenerator : IIncrementalGenerator
         AppendConventions(sbMethods, refitMethod);
         // xmlComment - resolve from AdditionalFiles docs when the inline source comment is absent (metadata symbols).
         XmlComment? xmlComment = refitMethod.XmlComment ??
-                                 XmlCommentTransformer.GetFromLookup(refitMethod.MethodSymbol, xmlDocComments);
+            XmlCommentTransformer.GetFromLookup(refitMethod.MethodSymbol, xmlDocComments);
         AppendXmlComment(sbMethods, xmlComment, refitMethod, xmlDocComments);
 
         // return
         sbMethods.AppendLine(";").DecreaseIndentation().DecreaseIndentation().AppendIndentedLine("}");
 
         // call and add configuration to the list of configureEndpoints
-        string interfaceQualified =
-            endpoint.EndpointClass!.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        string interfaceQualified
+            = endpoint.EndpointClass.ContainingNamespace.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         sbConfigureEndpoints
             .AppendIndented("{nameof(")
             .Append(interfaceQualified)
@@ -1275,7 +1292,7 @@ public class EndpointGenerator : IIncrementalGenerator
                 continue;
             }
 
-            sb.Append(",").AppendLine().AppendIndented();
+            sb.Append(',').AppendLine().AppendIndented();
 
             AppendMethodParameterAttribute(sb, refitMethod, parameter);
 
@@ -1297,6 +1314,11 @@ public class EndpointGenerator : IIncrementalGenerator
     /// <param name="sbMethods">StringBuilder to append the attribute to.</param>
     /// <param name="refitMethod">The containing Refit method.</param>
     /// <param name="parameter">The parameter to generate attribute for.</param>
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "Only 3 lines over the limit of 60; picks the binding attribute for one parameter (multipart form, header, route, body, query or AsParameters); the early-return chain mirrors the documented binding precedence.")]
     private static void AppendMethodParameterAttribute(
         StringBuilder sbMethods,
         RefitMethod refitMethod,
@@ -1454,9 +1476,12 @@ public class EndpointGenerator : IIncrementalGenerator
         }
 
         // Strongly typed ids (TypeConverter + static TryParse) bind as scalar query parameters, like Guid? does.
-        if (typeSymbol.GetAttributes().Any(static a =>
-                a.AttributeClass?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ==
-                "global::System.ComponentModel.TypeConverterAttribute"))
+        if (typeSymbol
+            .GetAttributes()
+            .Any(static a => string.Equals(
+                a.AttributeClass?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                "global::System.ComponentModel.TypeConverterAttribute",
+                StringComparison.Ordinal)))
         {
             return true;
         }
@@ -1484,7 +1509,7 @@ public class EndpointGenerator : IIncrementalGenerator
     private static bool IsSystemCollectionsGeneric(INamedTypeSymbol symbol)
     {
         return symbol.ContainingNamespace?.ToDisplayString() is { } ns &&
-               (ns.StartsWith("System.Collections.Generic", StringComparison.Ordinal) ||
+            (ns.StartsWith("System.Collections.Generic", StringComparison.Ordinal) ||
                 ns.StartsWith("System.Collections.Concurrent", StringComparison.Ordinal));
     }
 

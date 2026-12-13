@@ -1,13 +1,13 @@
 using System.Linq.Expressions;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.Extensions.Logging;
 using Gachnang.Core.Contexts;
 using Gachnang.Core.Entities;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Filters;
 using Gachnang.Core.Triggers;
 using Gachnang.Core.Types;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.Extensions.Logging;
 
 // ReSharper disable MemberCanBePrivate.Global Reason: Core-Library
 
@@ -329,16 +329,16 @@ public abstract class Repository<TDbContext, TEntity, TDatabaseFilters, TDatabas
 /// <typeparam name="TKey">The type of the <typeparamref name="TEntity" /> identifier.</typeparam>
 public abstract class Repository<TDbContext, TEntity, TKey> : Repository<TDbContext, TEntity>,
     IRepository<TEntity, TKey>
-    where TDbContext : GachnangDbContext where TEntity : class, IEntity<TKey> where TKey : struct, IEquatable<TKey>
+    where TDbContext : GachnangDbContext
+    where TEntity : class, IEntity<TKey>
+    where TKey : struct, IEquatable<TKey>
 {
     /// <summary>Initializes a new instance of the <see cref="Repository{TDbContext, TEntity, TKey}" /> class.</summary>
     /// <param name="dbContext">The database context.</param>
     /// <param name="logger">The logger.</param>
     protected Repository(TDbContext dbContext, ILogger<Repository<TDbContext, TEntity, TKey>>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     /// <inheritdoc />
     public virtual Task<TEntity?> GetByIdAsync(
@@ -383,14 +383,13 @@ public abstract class Repository<TDbContext, TEntity, TKey> : Repository<TDbCont
 /// <typeparam name="TEntity">The type of the entity this repository works with.</typeparam>
 public abstract class
     Repository<TDbContext, TEntity> : Repository<TDbContext, TEntity, IDatabaseFilters, IDatabaseTriggers>
-    where TDbContext : GachnangDbContext where TEntity : class
+    where TDbContext : GachnangDbContext
+    where TEntity : class
 {
     /// <inheritdoc />
     protected Repository(
         TDbContext dbContext,
         ILogger<Repository<TDbContext, TEntity, IDatabaseFilters, IDatabaseTriggers>>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 }

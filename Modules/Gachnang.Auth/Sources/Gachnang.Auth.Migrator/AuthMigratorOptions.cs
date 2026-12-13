@@ -23,14 +23,29 @@ public sealed class AuthMigratorOptions
     /// <summary>A list of service accounts to add or update.
     ///     <para>Service accounts missing in this list get removed.</para>
     /// </summary>
+    [SuppressMessage(
+        "ReSharper",
+        "CollectionNeverUpdated.Global",
+        Justification
+            = "Populated by the configuration binder (Configure<AuthMigratorOptions> in ServiceRegistrationAuthMigrator; the Aspire AppHost sets AuthMigratorOptions__ServiceAccounts__0__* environment variables); the migration iterates the list and never updates an entry in place.")]
     public List<AuthMigratorOptionServiceAccount> ServiceAccounts { get; set; } = new();
 
     /// <summary>A list of clients to add or update.
     ///     <para>Only adds new clients or updates secrets of existing ones.</para>
     /// </summary>
+    [SuppressMessage(
+        "ReSharper",
+        "CollectionNeverUpdated.Global",
+        Justification
+            = "Populated by the configuration binder (Configure<AuthMigratorOptions> in ServiceRegistrationAuthMigrator; the Aspire AppHost sets AuthMigratorOptions__Clients__0__* environment variables); the migration iterates the list and never updates an entry in place.")]
     public List<AuthMigratorOptionClient> Clients { get; set; } = new();
 
     /// <summary>Defines a service account.</summary>
+    [SuppressMessage(
+        "ReSharper",
+        "UnusedAutoPropertyAccessor.Global",
+        Justification
+            = "Bound by the configuration binder (AuthMigratorOptions__ServiceAccounts__0__* environment variables set by the Aspire AppHost): the binder writes the properties by reflection; 20250603_AuthServiceAccount consumes the service account option.")]
     public sealed class AuthMigratorOptionServiceAccount
     {
         /// <summary>The name of the service account.</summary>
@@ -47,6 +62,11 @@ public sealed class AuthMigratorOptions
     }
 
     /// <summary>Defines a client.</summary>
+    [SuppressMessage(
+        "ReSharper",
+        "UnusedAutoPropertyAccessor.Global",
+        Justification
+            = "Bound by the configuration binder (AuthMigratorOptions__Clients__0__* environment variables set by the Aspire AppHost): the binder writes the properties by reflection; 20250722_AuthClient consumes RedirectUris and Permissions.")]
     public class AuthMigratorOptionClient
     {
         /// <summary>The display name of the client.</summary>

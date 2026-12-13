@@ -4,7 +4,8 @@ namespace Gachnang.Auth.AuthRoles;
 
 /// <summary>Represents a repository for managing roles in the authentication and authorization system.</summary>
 public interface IAuthRoleRepository : IHistoryRepository<AuthRole, Guid>,
-    IPagedAndFilteredRepository<AuthRole, AuthRolePrivateRequest>, IConcurrencyTokenRepository<AuthRole>
+    IPagedAndFilteredRepository<AuthRole, AuthRolePrivateRequest>,
+    IConcurrencyTokenRepository<AuthRole>
 {
     /// <summary>Gets an entity by its identifier with current unsaved changes.</summary>
     /// <param name="id">The identifier of the entity.</param>

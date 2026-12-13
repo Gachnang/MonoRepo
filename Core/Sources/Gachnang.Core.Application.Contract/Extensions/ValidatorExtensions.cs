@@ -22,8 +22,8 @@ public static class ValidatorExtensions
         ReadOnlySpan<KeyValuePair<string, object?>> contextData,
         CancellationToken cancellationToken = default)
     {
-        ValidationContext<TInstance> validationContext =
-            ValidationContext<TInstance>.CreateWithOptions(instance, options);
+        ValidationContext<TInstance> validationContext
+            = ValidationContext<TInstance>.CreateWithOptions(instance, options);
 
         foreach ((string key, object? value) in contextData)
         {

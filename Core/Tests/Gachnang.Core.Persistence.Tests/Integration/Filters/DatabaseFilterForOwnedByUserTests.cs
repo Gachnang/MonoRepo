@@ -1,9 +1,9 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core.Data;
 using Gachnang.Core.Filters;
 using Gachnang.Core.Identity;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Core.Integration.Filters;
 
@@ -27,8 +27,8 @@ public sealed class DatabaseFilterForOwnedByUserTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task InitializeAsync()
     {
-        _serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(
+        _serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(
                 _db.GetConnectionString(nameof(DatabaseFilterForOwnedByUserTests)));
     }
 
@@ -113,8 +113,8 @@ public sealed class DatabaseFilterForOwnedByUserTests : IAsyncLifetime
             using (authenticationState.Change(new(AbstractGlobalSetup.CreateClaimsPrincipal(userId))))
             {
                 // we get all entities, but only the ones owned by the user should be returned: Filter should work automatically
-                IReadOnlyList<TestEntityOwnedByUser> entities =
-                    (await unitOfWork.TestEntityOwnedByUserRepository.GetAllAsync())
+                IReadOnlyList<TestEntityOwnedByUser> entities
+                    = (await unitOfWork.TestEntityOwnedByUserRepository.GetAllAsync())
                     .Where(e => string.Equals(e.Value, value, StringComparison.Ordinal))
                     .ToList();
 

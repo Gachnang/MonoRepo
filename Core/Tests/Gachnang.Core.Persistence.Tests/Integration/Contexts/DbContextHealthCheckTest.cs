@@ -1,9 +1,9 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Time.Testing;
 using Gachnang.Core.Contexts;
 using Gachnang.Core.Data;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Gachnang.Core.Integration.Contexts;
 
@@ -16,7 +16,10 @@ public class DbContextHealthCheckTest : IAsyncLifetime
     private ServiceProvider _serviceProvider = null!;
 
     /// <summary>Initializes the test.</summary>
-    public DbContextHealthCheckTest(MsSqlTestContainerFixture db) => _db = db;
+    public DbContextHealthCheckTest(MsSqlTestContainerFixture db)
+    {
+        _db = db;
+    }
 
     /// <summary>Initializes the test resources.</summary>
     public async Task InitializeAsync()
@@ -32,7 +35,10 @@ public class DbContextHealthCheckTest : IAsyncLifetime
     }
 
     /// <summary>Disposes the test resources.</summary>
-    public async Task DisposeAsync() => await _serviceProvider.DisposeAsync();
+    public async Task DisposeAsync()
+    {
+        await _serviceProvider.DisposeAsync();
+    }
 
     /// <summary>
     ///     Tests the health check of a database context by ensuring the database is migrated and checking its health
@@ -47,8 +53,8 @@ public class DbContextHealthCheckTest : IAsyncLifetime
         TestDbContext context = scope.ServiceProvider.GetRequiredService<TestDbContext>();
         await context.Database.MigrateAsync();
 
-        DbContextHealthCheck<TestDbContext> healthCheck =
-            scope.ServiceProvider.GetRequiredService<DbContextHealthCheck<TestDbContext>>();
+        DbContextHealthCheck<TestDbContext> healthCheck
+            = scope.ServiceProvider.GetRequiredService<DbContextHealthCheck<TestDbContext>>();
 
         // Act
         HealthCheckResult result = await healthCheck.CheckHealthAsync(new());
@@ -71,8 +77,8 @@ public class DbContextHealthCheckTest : IAsyncLifetime
         // the difference between EnsureCreatedAsync and MigrateAsync is that the historyTable is not created
         await context.Database.EnsureCreatedAsync();
 
-        DbContextHealthCheck<TestDbContext> healthCheck =
-            scope.ServiceProvider.GetRequiredService<DbContextHealthCheck<TestDbContext>>();
+        DbContextHealthCheck<TestDbContext> healthCheck
+            = scope.ServiceProvider.GetRequiredService<DbContextHealthCheck<TestDbContext>>();
 
         // Act
         HealthCheckResult result = await healthCheck.CheckHealthAsync(new());
@@ -90,8 +96,8 @@ public class DbContextHealthCheckTest : IAsyncLifetime
     {
         // Arrange
         await using AsyncServiceScope scope = _serviceProvider.CreateAsyncScope();
-        DbContextHealthCheck<TestDbContext> healthCheck =
-            scope.ServiceProvider.GetRequiredService<DbContextHealthCheck<TestDbContext>>();
+        DbContextHealthCheck<TestDbContext> healthCheck
+            = scope.ServiceProvider.GetRequiredService<DbContextHealthCheck<TestDbContext>>();
 
         // Act
         HealthCheckResult result = await healthCheck.CheckHealthAsync(new());
@@ -109,8 +115,8 @@ public class DbContextHealthCheckTest : IAsyncLifetime
     {
         // Arrange
         await using AsyncServiceScope scope = _serviceProvider.CreateAsyncScope();
-        DbContextHealthCheck<TestDbContext> healthCheck =
-            scope.ServiceProvider.GetRequiredService<DbContextHealthCheck<TestDbContext>>();
+        DbContextHealthCheck<TestDbContext> healthCheck
+            = scope.ServiceProvider.GetRequiredService<DbContextHealthCheck<TestDbContext>>();
 
         // Act - the shared instance is stopped on purpose; every other test of the collection waits for it to be back
         await _db.StopAsync();
@@ -137,8 +143,8 @@ public class DbContextHealthCheckTest : IAsyncLifetime
         TestDbContext context = scope.ServiceProvider.GetRequiredService<TestDbContext>();
         await context.Database.MigrateAsync();
 
-        DbContextHealthCheck<TestDbContext> healthCheck =
-            scope.ServiceProvider.GetRequiredService<DbContextHealthCheck<TestDbContext>>();
+        DbContextHealthCheck<TestDbContext> healthCheck
+            = scope.ServiceProvider.GetRequiredService<DbContextHealthCheck<TestDbContext>>();
 
         // Act - verify healthy first
         HealthCheckResult resultHealthy = await healthCheck.CheckHealthAsync(new());

@@ -1,9 +1,8 @@
 using System.Reflection;
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
-using Gachnang.Auth.Contexts;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.Migrator;
 
@@ -28,8 +27,8 @@ public class AuthRightsMigrationTests
     public async Task AuthRightsMigration_ShouldCreateAndGrantUserAndTenantRights_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
@@ -38,7 +37,7 @@ public class AuthRightsMigrationTests
 
         Type migrationType = typeof(IAuthMigratorRunner)
             .Assembly.GetTypes()
-            .Single(static type => type.Name == "AuthRights");
+            .Single(static type => string.Equals(type.Name, "AuthRights", StringComparison.Ordinal));
         object migration = ActivatorUtilities.CreateInstance(scope.ServiceProvider, migrationType);
         MethodInfo migrateMethod = migrationType.GetMethod("MigrateAsync")!;
 
@@ -50,8 +49,8 @@ public class AuthRightsMigrationTests
         }
 
         // Assert
-        IReadOnlyList<AuthRight> rights =
-            (await rightManager.GetAuthRightByNamesAsync(AuthRightsPrivate.AllRights(), true)).Value!;
+        IReadOnlyList<AuthRight> rights
+            = (await rightManager.GetAuthRightByNamesAsync(AuthRightsPrivate.AllRights(), true)).Value!;
         IReadOnlyList<AuthRole> roles = await roleManager.GetRolesAsync();
 
         string[] readRightNames = [AuthRightsPrivate.AuthUsers.Read, AuthRightsPrivate.AuthTenants.Read];
@@ -65,21 +64,21 @@ public class AuthRightsMigrationTests
             AuthRightsPrivate.AuthTenants.Delete,
         ];
 
-        AuthRole readRole = roles.Single(r => r.Name == "AuthPrivateRead");
-        IReadOnlyList<AuthRoleRight> readGranted =
-            (await rightManager.GetAuthRightsByRoleIdAsync(new(readRole.Id))).Value!;
+        AuthRole readRole = roles.Single(r => string.Equals(r.Name, "AuthPrivateRead", StringComparison.Ordinal));
+        IReadOnlyList<AuthRoleRight> readGranted
+            = (await rightManager.GetAuthRightsByRoleIdAsync(new(readRole.Id))).Value!;
         foreach (string rightName in readRightNames)
         {
-            AuthRight right = rights.Single(r => r.RightName == rightName);
+            AuthRight right = rights.Single(r => string.Equals(r.RightName, rightName, StringComparison.Ordinal));
             Assert.Contains(readGranted, rr => rr.AuthRightId == right.Id);
         }
 
-        AuthRole writeRole = roles.Single(r => r.Name == "AuthPrivateWrite");
-        IReadOnlyList<AuthRoleRight> writeGranted =
-            (await rightManager.GetAuthRightsByRoleIdAsync(new(writeRole.Id))).Value!;
+        AuthRole writeRole = roles.Single(r => string.Equals(r.Name, "AuthPrivateWrite", StringComparison.Ordinal));
+        IReadOnlyList<AuthRoleRight> writeGranted
+            = (await rightManager.GetAuthRightsByRoleIdAsync(new(writeRole.Id))).Value!;
         foreach (string rightName in writeRightNames)
         {
-            AuthRight right = rights.Single(r => r.RightName == rightName);
+            AuthRight right = rights.Single(r => string.Equals(r.RightName, rightName, StringComparison.Ordinal));
             Assert.Contains(writeGranted, rr => rr.AuthRightId == right.Id);
         }
 
@@ -91,8 +90,8 @@ public class AuthRightsMigrationTests
         }
 
         // Assert: the second run creates no right twice and grants nothing twice.
-        IReadOnlyList<AuthRight> rightsAfterRerun =
-            (await rightManager.GetAuthRightByNamesAsync(AuthRightsPrivate.AllRights(), true)).Value!;
+        IReadOnlyList<AuthRight> rightsAfterRerun
+            = (await rightManager.GetAuthRightByNamesAsync(AuthRightsPrivate.AllRights(), true)).Value!;
         Assert.Equal(rights.Count, rightsAfterRerun.Count);
         Assert.Equal(readGranted.Count, (await rightManager.GetAuthRightsByRoleIdAsync(new(readRole.Id))).Value!.Count);
         Assert.Equal(

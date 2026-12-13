@@ -94,8 +94,8 @@ public interface IAuthRightManager
     ///     <paramref name="authRoleId" />.
     ///     <para>Does not  get the effective rights! See Mappings <see cref="GetAuthRightMappingsByRoleNameAsync" />.</para>
     ///     <para>
-    ///         Reads the state of the current unit of work: an assignment that is added or removed there but not
-    ///         committed yet is contained, a caller sees its own unsaved writes.
+    ///         Reads the state of the current unit of work: an assignment that is added or removed there but not committed
+    ///         yet is contained, a caller sees its own unsaved writes.
     ///     </para>
     /// </summary>
     /// <param name="authRoleId">The identifier of the role to be retrieved its associated rights.</param>
@@ -124,8 +124,8 @@ public interface IAuthRightManager
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Removes a right from a role. The re-computation of the affected mappings runs on the state of the current
-    ///     unit of work, so it must be called inside the transaction that also commits the removal.
+    ///     Removes a right from a role. The re-computation of the affected mappings runs on the state of the current unit
+    ///     of work, so it must be called inside the transaction that also commits the removal.
     /// </summary>
     /// <param name="authRoleId">The identifier of the role from which the right will be removed.</param>
     /// <param name="authRightId">The identifier of the right to be removed from the role.</param>
@@ -145,8 +145,9 @@ public interface IAuthRightManager
     /// <summary>
     ///     Gets the maximum <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" /> for RoleRightMapping.
     ///     <para>
-    ///         The <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" /> will be the last time (Ticks of UTC
-    ///         to not get influenced by timezone) this entity was created or updated so it can be used to detect changes.
+    ///         The <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" /> will be the last time (Ticks
+    ///         of UTC to not get influenced by timezone) this entity was created or updated so it can be used to detect
+    ///         changes.
     ///     </para>
     ///     <para>The mapping changes when a right is assigned or removed from a role.</para>
     /// </summary>
@@ -162,8 +163,9 @@ public interface IAuthRightManager
     /// <summary>
     ///     Gets the maximum <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" /> for Rights.
     ///     <para>
-    ///         The <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" /> will be the last time (Ticks of UTC
-    ///         to not get influenced by timezone) this entity was created or updated so it can be used to detect changes.
+    ///         The <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" /> will be the last time (Ticks
+    ///         of UTC to not get influenced by timezone) this entity was created or updated so it can be used to detect
+    ///         changes.
     ///     </para>
     /// </summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -172,8 +174,9 @@ public interface IAuthRightManager
     /// <summary>
     ///     Gets the maximum <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" /> for RoleRights.
     ///     <para>
-    ///         The <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" /> will be the last time (Ticks of UTC
-    ///         to not get influenced by timezone) this entity was created or updated so it can be used to detect changes.
+    ///         The <see cref="Gachnang.Core.Entities.IHasConcurrencyToken.ConcurrencyToken" /> will be the last time (Ticks
+    ///         of UTC to not get influenced by timezone) this entity was created or updated so it can be used to detect
+    ///         changes.
     ///     </para>
     /// </summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
@@ -195,8 +198,8 @@ public interface IAuthRightManager
     ///     Re-computes and syncs the materialized role-right mappings for a single role, including rights inherited from
     ///     parent roles, and propagates the change to all child roles.
     ///     <para>
-    ///         Computes from the state of the current unit of work: uncommitted assignments and inheritance edges are
-    ///         part of the result, so call it inside the transaction that changes them, never on its own.
+    ///         Computes from the state of the current unit of work: uncommitted assignments and inheritance edges are part
+    ///         of the result, so call it inside the transaction that changes them, never on its own.
     ///     </para>
     /// </summary>
     /// <param name="authRoleId">The role whose direct or inherited rights changed.</param>

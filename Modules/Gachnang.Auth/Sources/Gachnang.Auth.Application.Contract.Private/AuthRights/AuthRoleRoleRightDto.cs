@@ -7,8 +7,11 @@ namespace Gachnang.Auth.AuthRights;
 /// <summary>Defines the inheritance of between two role to inherit rights.
 ///     <para>Rights of a parent role is granted to all users within another child role.</para>
 /// </summary>
-public sealed class AuthRoleRoleRightDto : IAuthRoleRoleRight<AuthRoleId>, IHasHistory<AuthRoleRoleRightId>,
-    IHasCreationTimeAndCreator, IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter,
+public sealed class AuthRoleRoleRightDto : IAuthRoleRoleRight<AuthRoleId>,
+    IHasHistory<AuthRoleRoleRightId>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter,
     IHasConcurrencyToken
 {
     /// <inheritdoc />

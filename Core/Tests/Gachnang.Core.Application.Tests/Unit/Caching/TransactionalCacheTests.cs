@@ -1,10 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using Gachnang.Core.Caching;
 using Gachnang.Core.Persistence;
 
 namespace Gachnang.Core.Unit.Caching;
 
 /// <summary>Tests for <see cref="TransactionalCache" />.</summary>
-public class TransactionalCacheTests
+public class TransactionalCacheTests : IDisposable
 {
     private readonly CacheMock _inner = new();
     private readonly TransactionalCache _sut;
@@ -240,8 +241,8 @@ public class TransactionalCacheTests
         await _sut.SetAsync("good", "value");
         _inner.FailKey = "bad";
 
-        AggregateException exception =
-            await Assert.ThrowsAsync<AggregateException>(() => _sut.SaveChangesAsync().AsTask());
+        AggregateException exception
+            = await Assert.ThrowsAsync<AggregateException>(() => _sut.SaveChangesAsync().AsTask());
 
         Assert.Single(exception.InnerExceptions);
         Assert.Equal(1, _inner.Count);
@@ -253,6 +254,11 @@ public class TransactionalCacheTests
     ///     affine: releasing it from a continuation would throw and leave it held forever, blocking every later operation.
     /// </summary>
     [Fact(DisplayName = "SaveChangesAsync_WhenInnerAppliesAsynchronously_DoesNotHoldTheLock")]
+    [SuppressMessage(
+        "ReSharper",
+        "S5034",
+        Justification
+            = "The SaveChangesAsync ValueTask is consumed exactly once via AsTask; the WaitAsync timeout deliberately guards against a flush deadlock (the thread-affine pending lock under test), which would otherwise hang the test run instead of failing it.")]
     public async Task SaveChangesAsync_WhenInnerAppliesAsynchronously_DoesNotHoldTheLock_Async()
     {
         // Arrange: a write that only finishes on a continuation, like the distributed cache does
@@ -356,7 +362,7 @@ public class TransactionalCacheTests
         }
 
         string first = await _sut.GetOrCreateAsync("key", _ => ValueTask.FromResult(First()));
-        string? second = await _sut.GetOrCreateAsync("key", _ => ValueTask.FromResult(Second()));
+        string second = await _sut.GetOrCreateAsync("key", _ => ValueTask.FromResult(Second()));
 
         Assert.Equal("value", first);
         Assert.Equal("value", second);
@@ -378,7 +384,7 @@ public class TransactionalCacheTests
                 calls++;
                 return ValueTask.FromResult("value");
             });
-        string? second = await _sut.GetOrCreateAsync(
+        string second = await _sut.GetOrCreateAsync(
             "key",
             _ =>
             {
@@ -412,6 +418,23 @@ public class TransactionalCacheTests
         for (int i = 0; i < 50; i++)
         {
             Assert.Equal(i, (await _sut.TryGetValueAsync<int>($"key{i}")).Value);
+        }
+    }
+
+    /// <summary>Disposes the transactional cache under test.</summary>
+    public void Dispose()
+    {
+        Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Releases the transactional cache under test.</summary>
+    /// <param name="disposing">A value indicating whether managed and unmanaged resources are released.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _sut.Dispose();
         }
     }
 }

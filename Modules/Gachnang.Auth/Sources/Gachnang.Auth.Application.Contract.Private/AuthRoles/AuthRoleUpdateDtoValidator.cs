@@ -40,8 +40,8 @@ public sealed class AuthRoleUpdateDtoValidator : AbstractValidator<AuthRoleUpdat
                                 $"{nameof(AuthRightId)} not found in validationContext.");
                         }
 
-                        Result<bool, Problem> exists =
-                            await authRoleService.ExistsAuthRoleWithNameAsync(name, authRoleId, cancellationToken);
+                        Result<bool, Problem> exists
+                            = await authRoleService.ExistsAuthRoleWithNameAsync(name, authRoleId, cancellationToken);
 
                         return exists.IsSuccess && !exists.Value;
                     })

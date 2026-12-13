@@ -5,8 +5,12 @@ using Gachnang.Core.StronglyTypedIds;
 namespace Gachnang.Auth.AuthRights;
 
 /// <summary>Represents a right that is granted to all users within a role.</summary>
-public sealed class AuthRoleRightDto : IAuthRoleRight<AuthRoleId>, IHasHistory<AuthRoleRightId>, IHasConcurrencyToken,
-    IHasCreationTimeAndCreator, IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter
+public sealed class AuthRoleRightDto : IAuthRoleRight<AuthRoleId>,
+    IHasHistory<AuthRoleRightId>,
+    IHasConcurrencyToken,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter
 {
     /// <inheritdoc />
     public AuthRoleId AuthRoleId { get; set; }

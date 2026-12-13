@@ -1,6 +1,6 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core;
 using Gachnang.Core.Api;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth;
 

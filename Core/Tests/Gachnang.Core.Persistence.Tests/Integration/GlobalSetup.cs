@@ -1,8 +1,8 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core.Data;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Persistence.Extensions;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Core.Integration;
 
@@ -41,8 +41,8 @@ public static class GlobalSetup
     /// </param>
     /// <param name="configurationConfigure">Allows customization of configuration settings through a provided action.</param>
     /// <param name="ensureDbCreated">
-    ///     If true, the schema of <see cref="TestDbContext" /> is created on the shared instance before
-    ///     the provider is returned.
+    ///     If true, the schema of <see cref="TestDbContext" /> is created on the shared instance
+    ///     before the provider is returned.
     /// </param>
     internal static async Task<ServiceProvider> GetServiceProviderAsync(
         string connectionString,

@@ -1,11 +1,11 @@
 using System.Text.Json;
+using Gachnang.Core;
+using Gachnang.Core.Api;
+using Gachnang.UrlShortener.ShortUrls;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Gachnang.Core;
-using Gachnang.Core.Api;
-using Gachnang.UrlShortener.ShortUrls;
 
 namespace Gachnang.UrlShortener;
 

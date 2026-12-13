@@ -26,8 +26,8 @@ public interface ICacheTransaction : ICache
 
     /// <summary>
     ///     Closes the transaction first and only then applies all buffered write operations, in the order they were
-    ///     issued, to the underlying cache. A write issued while the flush runs is already applied directly instead of
-    ///     being buffered.
+    ///     issued, to the underlying cache. A write issued while the flush runs is already applied directly instead of being
+    ///     buffered.
     ///     <para>Without an open transaction there is nothing to save and this method does nothing.</para>
     /// </summary>
     /// <param name="cancellationToken">

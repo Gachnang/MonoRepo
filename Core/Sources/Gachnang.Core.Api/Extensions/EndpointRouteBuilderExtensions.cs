@@ -1,8 +1,8 @@
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Routing;
 using Gachnang.Core.Api;
 using Gachnang.Core.OpenApiTransformers;
 using Gachnang.Core.XmlComments;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 
 namespace Gachnang.Core.Extensions;
 
@@ -43,8 +43,7 @@ public static class EndpointRouteBuilderExtensions
         return builder.WithMetadata(apiAudience);
     }
 
-    /// <summary>
-    ///     Indicates that the specified API has a localization.
+    /// <summary>Indicates that the specified API has a localization.
     ///     <para>Adds the query parameter <see cref="Gachnang.Core.OpenApiTransformers.RequestLocalizationTransformer" />.</para>
     /// </summary>
     /// <typeparam name="TBuilder">The extended type.</typeparam>

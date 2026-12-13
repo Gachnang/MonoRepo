@@ -1,11 +1,10 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthTenants;
 using Gachnang.Auth.Contexts;
-using Gachnang.Auth.AuthTenants;
 using Gachnang.Core.Entities;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.Tenants;
 
@@ -65,9 +64,9 @@ public class AuthTenantRepositoryTests : IAsyncLifetime
 
         // Assert
         Assert.NotNull(byName);
-        Assert.Equal(tenantName, byName!.TenantName);
+        Assert.Equal(tenantName, byName.TenantName);
         Assert.NotNull(byId);
-        Assert.Equal(authTenant.Id, byId!.Id);
+        Assert.Equal(authTenant.Id, byId.Id);
     }
 
     /// <summary>Ensures GetByTenantNameAsync returns null if no tenant exists.</summary>

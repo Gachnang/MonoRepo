@@ -1,15 +1,13 @@
 using System.Text.Json;
-using Microsoft.AspNetCore.Http;
 using Gachnang.Core.Api;
 using Gachnang.Core.Caches;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Pagination;
+using Microsoft.AspNetCore.Http;
 
 namespace Gachnang.Auth.AuthRights;
 
-/// <summary>
-///     Provides API endpoints for managing authentication rights.
-/// </summary>
+/// <summary>Provides API endpoints for managing authentication rights.</summary>
 [EndpointForRefit<IAuthRightServicePrivate>]
 public sealed class AuthRightEndpoints : IAuthRightServicePrivateEndpoints
 {
@@ -62,17 +60,19 @@ public sealed class AuthRightEndpoints : IAuthRightServicePrivateEndpoints
     public async Task<IResult> UpdateAuthRightAsync(
         HttpContext httpContext,
         AuthRightId authRightId,
-        AuthRightUpdateDto dto)
+        AuthRightUpdateDto authRightUpdateDto)
     {
-        return (await _authRightService.UpdateAuthRightAsync(authRightId, dto, httpContext.RequestAborted)).ToOkResult(
-            _jsonSerializerOptions);
+        return (await _authRightService.UpdateAuthRightAsync(
+            authRightId,
+            authRightUpdateDto,
+            httpContext.RequestAborted)).ToOkResult(_jsonSerializerOptions);
     }
 
     /// <inheritdoc />
-    public async Task<IResult> CreateAuthRightAsync(HttpContext httpContext, AuthRightCreateDto dto)
+    public async Task<IResult> CreateAuthRightAsync(HttpContext httpContext, AuthRightCreateDto authRightCreateDto)
     {
-        return (await _authRightService.CreateAuthRightAsync(dto, httpContext.RequestAborted)).ToCreatedResult(
-            _jsonSerializerOptions);
+        return (await _authRightService.CreateAuthRightAsync(authRightCreateDto, httpContext.RequestAborted))
+            .ToCreatedResult(_jsonSerializerOptions);
     }
 
     /// <inheritdoc />

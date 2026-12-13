@@ -4,7 +4,8 @@ namespace Gachnang.UrlShortener.ShortUrls;
 
 /// <summary>Represents a repository for <see cref="ShortUrl" /> entities.</summary>
 public interface IShortUrlRepository : IHistoryRepository<ShortUrl, ShortUrlId>,
-    IPagedAndFilteredRepository<ShortUrl, ShortUrlRequest>, IConcurrencyTokenRepository<ShortUrl>
+    IPagedAndFilteredRepository<ShortUrl, ShortUrlRequest>,
+    IConcurrencyTokenRepository<ShortUrl>
 {
     /// <summary>Gets a single <see cref="ShortUrl" /> by its <see cref="ShortUrl.ShortenedUrl" />.</summary>
     /// <param name="shortenedUrl">The shortened URL to search for.</param>

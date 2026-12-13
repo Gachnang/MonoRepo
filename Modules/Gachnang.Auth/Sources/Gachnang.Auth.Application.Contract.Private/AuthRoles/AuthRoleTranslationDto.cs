@@ -4,8 +4,11 @@ using Gachnang.Core.StronglyTypedIds;
 namespace Gachnang.Auth.AuthRoles;
 
 /// <summary>Defines a translation of an authorization role.</summary>
-public sealed class AuthRoleTranslationDto : IAuthRoleTranslation, IHasHistory<AuthRoleTranslationId>,
-    IHasCreationTimeAndCreator, IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter,
+public sealed class AuthRoleTranslationDto : IAuthRoleTranslation,
+    IHasHistory<AuthRoleTranslationId>,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter,
     IHasConcurrencyToken
 {
     /// <summary>Gets or sets the identifier for the authentication role associated with the translation.</summary>

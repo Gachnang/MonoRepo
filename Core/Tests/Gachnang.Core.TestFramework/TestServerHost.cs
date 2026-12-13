@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
@@ -21,10 +22,15 @@ public sealed class TestServerHost : IDisposable
     ///     any middleware added here is covered by exception surfacing.
     /// </param>
     /// <param name="environmentName">
-    ///     The environment the host runs as; Development default gives wildcard CORS, loopback proxy trust and
-    ///     the Swagger UI fallback. Pass <see cref="Environments.Production" /> to exercise the fail-fast startup
+    ///     The environment the host runs as; Development default gives wildcard CORS, loopback proxy
+    ///     trust and the Swagger UI fallback. Pass <see cref="Environments.Production" /> to exercise the fail-fast startup
     ///     checks of deployed environments.
     /// </param>
+    [SuppressMessage(
+        "ReSharper",
+        "VSTHRD002",
+        Justification
+            = "Test-process host lifecycle; the test runner has no synchronization context, so blocking on the in-memory TestServer startup cannot deadlock, and an async startup would ripple through the constructor-based fixture API.")]
     public TestServerHost(
         Action<IServiceCollection> configureServices,
         Action<WebApplication>? configureApp = null,
@@ -82,7 +88,7 @@ public sealed class TestServerHost : IDisposable
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine(
+                await Console.Error.WriteLineAsync(
                     $"[testserver] {context.Request.Method} {context.Request.Path}{context.Request.QueryString}\n{ex}");
                 context.Response.StatusCode = StatusCodes.Status500InternalServerError;
                 await context.Response.WriteAsync(ex.ToString());

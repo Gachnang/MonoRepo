@@ -1,21 +1,18 @@
+using Gachnang.Auth.AuthTenants;
+using Gachnang.Auth.Contexts;
+using Gachnang.Core.Extensions;
+using Gachnang.Core.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Gachnang.Auth.Contexts;
-using Gachnang.Auth.AuthTenants;
-using Gachnang.Core.Entities;
-using Gachnang.Core.Extensions;
-using Gachnang.Core.Pagination;
-using Gachnang.Core.Repositories;
 
 namespace Gachnang.Auth.AuthRoles;
 
 internal sealed class AuthUserTenantRoleRepository :
-    HistoryRepository<AuthDbContext, AuthUserTenantRole, AuthUserTenantRoleId>, IAuthUserTenantRoleRepository
+    HistoryRepository<AuthDbContext, AuthUserTenantRole, AuthUserTenantRoleId>,
+    IAuthUserTenantRoleRepository
 {
     public AuthUserTenantRoleRepository(AuthDbContext dbContext, ILogger<AuthUserTenantRoleRepository>? logger = null) :
-        base(dbContext, logger)
-    {
-    }
+        base(dbContext, logger) { }
 
     /// <inheritdoc />
     public async Task<long?> GetMaxConcurrencyTokenAsync(CancellationToken cancellationToken = default)

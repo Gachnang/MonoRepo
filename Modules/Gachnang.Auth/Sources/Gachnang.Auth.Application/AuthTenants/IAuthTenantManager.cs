@@ -2,6 +2,7 @@ using Gachnang.Auth.AuthUsers;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Types;
+
 namespace Gachnang.Auth.AuthTenants;
 
 /// <summary>Provides functionality to manage tenants.</summary>

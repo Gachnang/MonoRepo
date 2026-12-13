@@ -4,7 +4,8 @@ namespace Gachnang.Auth.AuthUsers;
 
 /// <summary>Represents a repository for managing users in the authentication and authorization system.</summary>
 public interface IAuthUserRepository : IHistoryRepository<AuthUser, Guid>,
-    IPagedAndFilteredRepository<AuthUser, AuthUserRequest>, IConcurrencyTokenRepository<AuthUser>
+    IPagedAndFilteredRepository<AuthUser, AuthUserRequest>,
+    IConcurrencyTokenRepository<AuthUser>
 {
     /// <summary>Gets a user by their normalized username.</summary>
     /// <param name="normalizedUserName">The normalized username of the user to retrieve.</param>

@@ -4,8 +4,11 @@ using Gachnang.Core.StronglyTypedIds;
 namespace Gachnang.Core.Data;
 
 /// <summary>Test entity for testing purposes.</summary>
-public class TestEntity : ITestEntity, IHasConcurrencyToken, IHasCreationTimeAndCreator,
-    IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter
+public class TestEntity : ITestEntity,
+    IHasConcurrencyToken,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter
 {
     /// <inheritdoc />
     public long ConcurrencyToken { get; set; }

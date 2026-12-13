@@ -1,9 +1,9 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Testcontainers;
 using Gachnang.Core.Types;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthRoles;
 
@@ -28,8 +28,8 @@ public class AuthRoleRoleRightServiceTests
     public async Task AddInheritance_WithoutGoingThroughTheService_SyncsTheInheritedRights_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
@@ -59,17 +59,17 @@ public class AuthRoleRoleRightServiceTests
         // Act: the manager alone adds the inheritance, no service in between.
         await using (await uow.BeginAsync())
         {
-            Result<AuthRoleRoleRight, Problem> inherited =
-                await roleManager.AddInheritanceAsync(new(parent.Id), new(child.Id));
+            Result<AuthRoleRoleRight, Problem> inherited
+                = await roleManager.AddInheritanceAsync(new(parent.Id), new(child.Id));
             Assert.True(inherited.IsSuccess, "Expected the inheritance to be accepted.");
 
             await uow.CommitAsync();
         }
 
         // Assert: the materialized rights of the child contain the right of its new parent.
-        IReadOnlyList<AuthRight> childRights =
-            (await rightManager.GetAuthRightMappingsByRoleNameAsync(child.Name)).Value!;
-        Assert.Contains(childRights, r => r.RightName == parentRight.RightName);
+        IReadOnlyList<AuthRight> childRights
+            = (await rightManager.GetAuthRightMappingsByRoleNameAsync(child.Name)).Value!;
+        Assert.Contains(childRights, r => string.Equals(r.RightName, parentRight.RightName, StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -80,8 +80,8 @@ public class AuthRoleRoleRightServiceTests
     public async Task AddInheritance_ClosingALoop_IsRejectedByTheManager_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
@@ -138,15 +138,15 @@ public class AuthRoleRoleRightServiceTests
     public async Task AddRightToRole_ShouldSaveAndCreatedMappings_MultyRoles_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
         IAuthRoleManager roleManager = scope.ServiceProvider.GetRequiredService<IAuthRoleManager>();
         IAuthRightManager rightManager = scope.ServiceProvider.GetRequiredService<IAuthRightManager>();
-        IAuthRoleRoleRightServicePrivate roleRoleRightService =
-            scope.ServiceProvider.GetRequiredService<IAuthRoleRoleRightServicePrivate>();
+        IAuthRoleRoleRightServicePrivate roleRoleRightService
+            = scope.ServiceProvider.GetRequiredService<IAuthRoleRoleRightServicePrivate>();
 
         AuthRole role1;
         AuthRole role2;
@@ -191,10 +191,10 @@ public class AuthRoleRoleRightServiceTests
         }
 
         // Add role to another role (service methods manage their own unit of work)
-        addedRoleRoleRight1 =
-            (await roleRoleRightService.AddAuthRoleRoleRightAsync(new(role1.Id), new(role2.Id))).Value!;
-        addedRoleRoleRight2 =
-            (await roleRoleRightService.AddAuthRoleRoleRightAsync(new(role2.Id), new(role3.Id))).Value!;
+        addedRoleRoleRight1
+            = (await roleRoleRightService.AddAuthRoleRoleRightAsync(new(role1.Id), new(role2.Id))).Value!;
+        addedRoleRoleRight2
+            = (await roleRoleRightService.AddAuthRoleRoleRightAsync(new(role2.Id), new(role3.Id))).Value!;
 
         // Assert
         IReadOnlyList<AuthRoleRight> rights1 = (await rightManager.GetAuthRightsByRoleIdAsync(new(role1.Id))).Value!;
@@ -224,12 +224,12 @@ public class AuthRoleRoleRightServiceTests
         Assert.Equal(role2.Id, addedRoleRoleRight2.ParentRoleId.Value);
         Assert.Equal(role3.Id, addedRoleRoleRight2.ChildRoleId.Value);
 
-        IReadOnlyList<AuthRight> mappings1 =
-            (await rightManager.GetAuthRightMappingsByRoleNameAsync(role1.Name)).Value!;
-        IReadOnlyList<AuthRight> mappings2 =
-            (await rightManager.GetAuthRightMappingsByRoleNameAsync(role2.Name)).Value!;
-        IReadOnlyList<AuthRight> mappings3 =
-            (await rightManager.GetAuthRightMappingsByRoleNameAsync(role3.Name)).Value!;
+        IReadOnlyList<AuthRight>
+            mappings1 = (await rightManager.GetAuthRightMappingsByRoleNameAsync(role1.Name)).Value!;
+        IReadOnlyList<AuthRight>
+            mappings2 = (await rightManager.GetAuthRightMappingsByRoleNameAsync(role2.Name)).Value!;
+        IReadOnlyList<AuthRight>
+            mappings3 = (await rightManager.GetAuthRightMappingsByRoleNameAsync(role3.Name)).Value!;
 
         Assert.Single(mappings1);
         Assert.Equal(2, mappings2.Count);
@@ -241,14 +241,14 @@ public class AuthRoleRoleRightServiceTests
     public async Task AddRightRoleToRole_ShouldReturnError_WhenLoop_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
         IAuthRoleManager roleManager = scope.ServiceProvider.GetRequiredService<IAuthRoleManager>();
-        IAuthRoleRoleRightServicePrivate roleRoleRightService =
-            scope.ServiceProvider.GetRequiredService<IAuthRoleRoleRightServicePrivate>();
+        IAuthRoleRoleRightServicePrivate roleRoleRightService
+            = scope.ServiceProvider.GetRequiredService<IAuthRoleRoleRightServicePrivate>();
 
         AuthRole role1;
         AuthRole role2;
@@ -277,7 +277,7 @@ public class AuthRoleRoleRightServiceTests
         Assert.True(add2To1.IsSuccess);
         Assert.True(add3To2.IsSuccess);
         Assert.False(add1To3.IsSuccess);
-        Assert.Equal(400, add1To3.Problem!.Status);
+        Assert.Equal(400, add1To3.Problem.Status);
     }
 
     /// <summary>
@@ -288,14 +288,14 @@ public class AuthRoleRoleRightServiceTests
     public async Task Inheritance_UnknownDeleteNotFound_ReAddUndeletes_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
         IAuthRoleManager roleManager = scope.ServiceProvider.GetRequiredService<IAuthRoleManager>();
-        IAuthRoleRoleRightServicePrivate roleRoleRightService =
-            scope.ServiceProvider.GetRequiredService<IAuthRoleRoleRightServicePrivate>();
+        IAuthRoleRoleRightServicePrivate roleRoleRightService
+            = scope.ServiceProvider.GetRequiredService<IAuthRoleRoleRightServicePrivate>();
 
         AuthRole parent;
         AuthRole child;
@@ -310,25 +310,25 @@ public class AuthRoleRoleRightServiceTests
         }
 
         // Act + Assert: deleting an unknown pair is a not found problem.
-        Result<AuthRoleRoleRightDto, Problem> unknownDelete =
-            await roleRoleRightService.DeleteAuthRoleRoleRightAsync(new(parent.Id), new(child.Id));
+        Result<AuthRoleRoleRightDto, Problem> unknownDelete
+            = await roleRoleRightService.DeleteAuthRoleRoleRightAsync(new(parent.Id), new(child.Id));
         Assert.Equal(404, unknownDelete.Problem!.Status);
 
         // Act + Assert: adding persists and deleting soft-deletes the relation.
-        Result<AuthRoleRoleRightDto, Problem> added =
-            await roleRoleRightService.AddAuthRoleRoleRightAsync(new(parent.Id), new(child.Id));
+        Result<AuthRoleRoleRightDto, Problem> added
+            = await roleRoleRightService.AddAuthRoleRoleRightAsync(new(parent.Id), new(child.Id));
         Assert.True(added.IsSuccess, Message(added));
 
-        Result<AuthRoleRoleRightDto, Problem> deleted =
-            await roleRoleRightService.DeleteAuthRoleRoleRightAsync(new(parent.Id), new(child.Id));
+        Result<AuthRoleRoleRightDto, Problem> deleted
+            = await roleRoleRightService.DeleteAuthRoleRoleRightAsync(new(parent.Id), new(child.Id));
         Assert.True(deleted.IsSuccess, Message(deleted));
-        Assert.Equal(parent.Id, deleted.Value!.ParentRoleId.Value);
+        Assert.Equal(parent.Id, deleted.Value.ParentRoleId.Value);
 
         // Act + Assert: re-adding undeletes the same relation instead of violating the unique index.
-        Result<AuthRoleRoleRightDto, Problem> reAdded =
-            await roleRoleRightService.AddAuthRoleRoleRightAsync(new(parent.Id), new(child.Id));
+        Result<AuthRoleRoleRightDto, Problem> reAdded
+            = await roleRoleRightService.AddAuthRoleRoleRightAsync(new(parent.Id), new(child.Id));
         Assert.True(reAdded.IsSuccess, Message(reAdded));
-        Assert.Equal(child.Id, reAdded.Value!.ChildRoleId.Value);
+        Assert.Equal(child.Id, reAdded.Value.ChildRoleId.Value);
     }
 
     /// <summary>
@@ -339,8 +339,8 @@ public class AuthRoleRoleRightServiceTests
     public async Task AddInheritance_AfterTheParentWasRemoved_DoesNotResurrectItsRights_Async()
     {
         // Arrange
-        await using ServiceProvider serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
+        await using ServiceProvider serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
@@ -386,17 +386,19 @@ public class AuthRoleRoleRightServiceTests
         // Act: a second parent without any right takes over.
         await using (await uow.BeginAsync())
         {
-            Result<AuthRoleRoleRight, Problem> inherited =
-                await roleManager.AddInheritanceAsync(new(otherParent.Id), new(child.Id));
+            Result<AuthRoleRoleRight, Problem> inherited
+                = await roleManager.AddInheritanceAsync(new(otherParent.Id), new(child.Id));
             Assert.True(inherited.IsSuccess, Message(inherited));
 
             await uow.CommitAsync();
         }
 
         // Assert: the deleted edge stays out of the effective rights.
-        IReadOnlyList<AuthRight> childRights =
-            (await rightManager.GetAuthRightMappingsByRoleNameAsync(child.Name)).Value!;
-        Assert.DoesNotContain(childRights, right => right.RightName == parentRight.RightName);
+        IReadOnlyList<AuthRight> childRights
+            = (await rightManager.GetAuthRightMappingsByRoleNameAsync(child.Name)).Value!;
+        Assert.DoesNotContain(
+            childRights,
+            right => string.Equals(right.RightName, parentRight.RightName, StringComparison.Ordinal));
     }
 
     /// <summary>Formats the problem of a faulted result for an assertion message.</summary>

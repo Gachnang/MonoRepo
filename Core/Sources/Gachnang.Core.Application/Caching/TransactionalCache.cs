@@ -116,7 +116,7 @@ internal sealed class TransactionalCache : ICacheTransaction, IDisposable
             _pendingLock.ExitWriteLock();
         }
 
-        throw new AggregateException([.. failures.Select(failure => failure.Error)]);
+        throw new AggregateException(failures.Select(failure => failure.Error).ToArray());
     }
 
     /// <inheritdoc />
@@ -139,16 +139,16 @@ internal sealed class TransactionalCache : ICacheTransaction, IDisposable
 
         if (!shadowed.Exists)
         {
-            return new(false, default);
+            return new(false, default(T?));
         }
 
         // a buffered value of another type is a miss; a buffered null stays a hit for every nullable T
         return shadowed.Value switch
-        {
-            T value => new(true, value),
-            null when default(T) is null => new(true, default),
-            _ => new(false, default)
-        };
+               {
+                   T value                      => new(true, value),
+                   null when default(T) is null => new(true, default(T?)),
+                   _                            => new(false, default(T?)),
+               };
     }
 
     /// <inheritdoc />
@@ -229,7 +229,7 @@ internal sealed class TransactionalCache : ICacheTransaction, IDisposable
                 null,
                 Array.Empty<string>(),
                 true,
-                ct => Inner.RemoveAsync(key, ct)))
+                ct => Inner.RemoveAsync(key, ct))),
         ];
 
         return TryBuffer(changes) ? ValueTask.CompletedTask : Inner.RemoveAsync(keyArray, cancellationToken);
@@ -326,10 +326,12 @@ internal sealed class TransactionalCache : ICacheTransaction, IDisposable
     }
 
     /// <summary>A write operation that is not applied to the underlying cache yet.</summary>
-    private sealed record PendingChange(
+    private sealed record PendingChange
+    (
         string? Key,
         object? Value,
         IReadOnlyCollection<string> Tags,
         bool IsRemove,
-        Func<CancellationToken, ValueTask> Apply);
+        Func<CancellationToken, ValueTask> Apply
+    );
 }

@@ -1,8 +1,9 @@
-using Microsoft.Extensions.Logging;
+using System.Diagnostics.CodeAnalysis;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Core.Identity;
 using Gachnang.Core.Problems;
 using Gachnang.Core.Types;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthRoles;
 
@@ -29,6 +30,11 @@ internal sealed class AuthRoleRightService : IAuthRoleRightServicePrivate
     }
 
     /// <inheritdoc />
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "17 lines over the limit of 60; the standard service flow (authorize, validate that the role and the right exist with the NotFoundProblem-to-ValidationProblem mapping, add the mapping in one UoW, log, map) for one relation.")]
     public async Task<Result<AuthRoleRightDto, Problem>> AddAuthRightToAuthRoleAsync(
         AuthRoleId authRoleId,
         AuthRightId authRightId,
@@ -92,8 +98,8 @@ internal sealed class AuthRoleRightService : IAuthRoleRightServicePrivate
         AuthRoleRight authRoleRight;
         await using (await _unitOfWork.BeginAsync(cancellationToken))
         {
-            Result<AuthRoleRight, Problem> addResult =
-                await _authRightManager.AddAuthRightToAuthRoleAsync(authRoleId, authRightId, cancellationToken);
+            Result<AuthRoleRight, Problem> addResult
+                = await _authRightManager.AddAuthRightToAuthRoleAsync(authRoleId, authRightId, cancellationToken);
 
             if (addResult.IsFaulted)
             {
@@ -131,8 +137,8 @@ internal sealed class AuthRoleRightService : IAuthRoleRightServicePrivate
 
         await using (await _unitOfWork.BeginAsync(cancellationToken))
         {
-            Result<AuthRoleRight, Problem> removeResult =
-                await _authRightManager.RemoveAuthRightFromAuthRoleAsync(authRoleId, authRightId, cancellationToken);
+            Result<AuthRoleRight, Problem> removeResult
+                = await _authRightManager.RemoveAuthRightFromAuthRoleAsync(authRoleId, authRightId, cancellationToken);
 
             if (removeResult.IsFaulted)
             {
@@ -146,8 +152,8 @@ internal sealed class AuthRoleRightService : IAuthRoleRightServicePrivate
 
         _logger.LogDebug(
             "AuthRight with id {AuthRightId} got removed from AuthRole with id {AuthRoleId}",
-            authRightId,
-            authRoleId);
+            authRightId.Value,
+            authRoleId.Value);
         return AuthRoleRightMapper.ToDto(authRoleRight);
     }
 
@@ -166,8 +172,8 @@ internal sealed class AuthRoleRightService : IAuthRoleRightServicePrivate
         }
 
         // act
-        Result<IReadOnlyList<AuthRoleRight>, Problem> rightsResult =
-            await _authRightManager.GetAuthRightsByRoleIdAsync(authRoleId, cancellationToken);
+        Result<IReadOnlyList<AuthRoleRight>, Problem> rightsResult
+            = await _authRightManager.GetAuthRightsByRoleIdAsync(authRoleId, cancellationToken);
 
         return rightsResult.IsFaulted
             ? rightsResult.Problem
@@ -193,8 +199,8 @@ internal sealed class AuthRoleRightService : IAuthRoleRightServicePrivate
 
         foreach (string authRoleName in authRoleNames)
         {
-            Result<IReadOnlyList<AuthRight>, Problem> mappings =
-                await _authRightManager.GetAuthRightMappingsByRoleNameAsync(authRoleName, cancellationToken);
+            Result<IReadOnlyList<AuthRight>, Problem> mappings
+                = await _authRightManager.GetAuthRightMappingsByRoleNameAsync(authRoleName, cancellationToken);
 
             // a non-existent role name resolves to an empty list; any other failure is propagated instead of being
             // silently swallowed into an empty right list
@@ -224,8 +230,8 @@ internal sealed class AuthRoleRightService : IAuthRoleRightServicePrivate
         }
 
         // act — uses manager for inheritance-aware resolved mappings
-        Result<IReadOnlyList<AuthRight>, Problem> mappings =
-            await _authRightManager.GetAuthRightMappingsByRoleNameAsync(authRoleName, cancellationToken);
+        Result<IReadOnlyList<AuthRight>, Problem> mappings
+            = await _authRightManager.GetAuthRightMappingsByRoleNameAsync(authRoleName, cancellationToken);
 
         if (mappings.IsFaulted)
         {
@@ -250,8 +256,8 @@ internal sealed class AuthRoleRightService : IAuthRoleRightServicePrivate
         }
 
         // act — uses AuthRightManager because composition logic involves role-role-rights traversal
-        Result<AuthRoleRightComposition, Problem> composition =
-            await _authRightManager.GetAuthRightCompositionsByRoleIdAsync(authRoleId, cancellationToken);
+        Result<AuthRoleRightComposition, Problem> composition
+            = await _authRightManager.GetAuthRightCompositionsByRoleIdAsync(authRoleId, cancellationToken);
 
         return composition.IsFaulted ? composition.Problem : composition.Value;
     }

@@ -1,9 +1,9 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Core.Caching;
 using Gachnang.Core.Persistence;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Auth.Integration.AuthRights;
 
@@ -155,7 +155,7 @@ public class AuthRightManagerCacheTests
                 CancellationToken.None);
             Assert.NotNull(relation);
 
-            await uow.AuthRoleRights.RemoveAsync(relation!, CancellationToken.None);
+            await uow.AuthRoleRights.RemoveAsync(relation, CancellationToken.None);
             await uow.CommitAsync();
         }
 

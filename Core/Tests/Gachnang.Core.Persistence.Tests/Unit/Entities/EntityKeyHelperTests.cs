@@ -23,8 +23,8 @@ public class EntityKeyHelperTests
         Type entityType = typeof(EntityWithoutKey);
 
         // Act
-        EntityKeyHelper.EntityKeyMetadataEntry entityKeyMetadataEntry =
-            EntityKeyHelper.CreateEntityKeyMetadata(entityType);
+        EntityKeyHelper.EntityKeyMetadataEntry entityKeyMetadataEntry
+            = EntityKeyHelper.CreateEntityKeyMetadata(entityType);
 
         // Assert
         Assert.NotNull(entityKeyMetadataEntry);
@@ -45,8 +45,8 @@ public class EntityKeyHelperTests
         Type entityType = typeof(EntityWithGuidKey);
 
         // Act
-        EntityKeyHelper.EntityKeyMetadataEntry entityKeyMetadataEntry =
-            EntityKeyHelper.CreateEntityKeyMetadata(entityType);
+        EntityKeyHelper.EntityKeyMetadataEntry entityKeyMetadataEntry
+            = EntityKeyHelper.CreateEntityKeyMetadata(entityType);
 
         // Assert
         Assert.NotNull(entityKeyMetadataEntry);
@@ -67,8 +67,8 @@ public class EntityKeyHelperTests
         Type entityType = typeof(EntityWithStronglyGuidKey);
 
         // Act
-        EntityKeyHelper.EntityKeyMetadataEntry entityKeyMetadataEntry =
-            EntityKeyHelper.CreateEntityKeyMetadata(entityType);
+        EntityKeyHelper.EntityKeyMetadataEntry entityKeyMetadataEntry
+            = EntityKeyHelper.CreateEntityKeyMetadata(entityType);
 
         // Assert
         Assert.NotNull(entityKeyMetadataEntry);
@@ -97,8 +97,8 @@ public class EntityKeyHelperTests
         Type entityType = typeof(EntityWithIntKey);
 
         // Act
-        EntityKeyHelper.EntityKeyMetadataEntry entityKeyMetadataEntry =
-            EntityKeyHelper.CreateEntityKeyMetadata(entityType);
+        EntityKeyHelper.EntityKeyMetadataEntry entityKeyMetadataEntry
+            = EntityKeyHelper.CreateEntityKeyMetadata(entityType);
 
         // Assert
         Assert.NotNull(entityKeyMetadataEntry);
@@ -119,8 +119,8 @@ public class EntityKeyHelperTests
         Type entityType = typeof(EntityWithStronglyIntKey);
 
         // Act
-        EntityKeyHelper.EntityKeyMetadataEntry entityKeyMetadataEntry =
-            EntityKeyHelper.CreateEntityKeyMetadata(entityType);
+        EntityKeyHelper.EntityKeyMetadataEntry entityKeyMetadataEntry
+            = EntityKeyHelper.CreateEntityKeyMetadata(entityType);
 
         // Assert
         Assert.NotNull(entityKeyMetadataEntry);

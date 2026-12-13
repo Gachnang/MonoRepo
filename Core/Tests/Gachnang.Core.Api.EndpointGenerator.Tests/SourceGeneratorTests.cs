@@ -9,6 +9,10 @@ namespace Gachnang.Core.Api.EndpointGeneration;
 /// <summary>Verifies the source generator produces output and matches expected golden files.</summary>
 public class SourceGeneratorTests
 {
+    private static readonly Regex CrlfRegex = new("\r?\n", RegexOptions.None, TimeSpan.FromSeconds(1));
+
+    private static readonly Regex WhitespaceRegex = new(@"\s+", RegexOptions.None, TimeSpan.FromSeconds(1));
+
     /// <summary>Verifies that running the generator over TestData input produces generated trees.</summary>
     [Fact]
     public async Task Generator_ProducesOutput()
@@ -100,12 +104,12 @@ public class SourceGeneratorTests
         }
 
         // Run the tests with UPDATE_EXPECTED=1 to refresh the golden files from the current generator output.
-        if (Environment.GetEnvironmentVariable("UPDATE_EXPECTED") == "1")
+        if (string.Equals(Environment.GetEnvironmentVariable("UPDATE_EXPECTED"), "1", StringComparison.Ordinal))
         {
             string sourceExpectedDir = FindSourceExpectedDir(AppContext.BaseDirectory)!;
             foreach (KeyValuePair<string, string> actual in actualSources)
             {
-                string text = Regex.Replace(actual.Value, "\r?\n", "\r\n");
+                string text = CrlfRegex.Replace(actual.Value, "\r\n");
                 await File.WriteAllTextAsync(Path.Combine(sourceExpectedDir, actual.Key), text);
                 await File.WriteAllTextAsync(Path.Combine(expectedDir, actual.Key), text);
             }
@@ -120,8 +124,8 @@ public class SourceGeneratorTests
             if (expectedSources.TryGetValue(kvp.Key, out string? expected))
             {
                 // Normalize line endings before comparing (CRLF vs LF) and ignore whitespace differences
-                string normalizedActual = Regex.Replace(kvp.Value.Replace("\r\n", "\n"), @"\s+", " ");
-                string normalizedExpected = Regex.Replace(expected.Replace("\r\n", "\n"), @"\s+", " ");
+                string normalizedActual = WhitespaceRegex.Replace(kvp.Value.Replace("\r\n", "\n"), " ");
+                string normalizedExpected = WhitespaceRegex.Replace(expected.Replace("\r\n", "\n"), " ");
                 Assert.Equal(normalizedExpected, normalizedActual);
             }
             else

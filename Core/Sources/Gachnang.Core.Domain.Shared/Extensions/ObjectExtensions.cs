@@ -33,8 +33,8 @@ public static class ObjectExtensions
     /// </param>
     public static void SetWeakReferenceValue(this object obj, string key, object? value)
     {
-        ConcurrentDictionary<string, object> weakReference =
-            ServiceCollectionWeakReference.GetValue(obj, _ => new(StringComparer.Ordinal));
+        ConcurrentDictionary<string, object> weakReference
+            = ServiceCollectionWeakReference.GetValue(obj, _ => new(StringComparer.Ordinal));
         if (value == null)
         {
             weakReference.TryRemove(key, out _);
@@ -61,7 +61,7 @@ public static class ObjectExtensions
     /// <returns>The weak reference value or <see langword="default" /> when not found.</returns>
     public static TValue? GetWeakReferenceValue<TValue>(this object obj, string key)
     {
-        return obj.TryGetWeakReferenceValue(key, out TValue? value) ? value : default;
+        return obj.TryGetWeakReferenceValue(key, out TValue? value) ? value : default(TValue?);
     }
 
     /// <summary>Tries to get the weak reference value from the object.</summary>
@@ -76,9 +76,9 @@ public static class ObjectExtensions
     {
         value = null;
         return ServiceCollectionWeakReference.TryGetValue(
-                   obj,
-                   out ConcurrentDictionary<string, object>? weakReference) &&
-               weakReference.TryGetValue(key, out value);
+                obj,
+                out ConcurrentDictionary<string, object>? weakReference) &&
+            weakReference.TryGetValue(key, out value);
     }
 
     /// <summary>Tries to get the weak reference value from the object.</summary>
@@ -103,7 +103,7 @@ public static class ObjectExtensions
             return true;
         }
 
-        value = default;
+        value = default(TValue);
         return false;
     }
 }

@@ -1,9 +1,9 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Localization;
 using Gachnang.Core.Common;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Identity;
 using Gachnang.Core.Localization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 
 namespace Gachnang.Core;
 
@@ -16,7 +16,8 @@ public static class ServiceRegistrationCoreCommon
     public static IServiceCollection AddGachnangCoreCommon(this IServiceCollection serviceCollection)
     {
         // Prevent duplicate registration
-        if (serviceCollection.TryGetWeakReferenceValue(nameof(AddGachnangCoreCommon), out bool alreadyAdded) && alreadyAdded)
+        if (serviceCollection.TryGetWeakReferenceValue(nameof(AddGachnangCoreCommon), out bool alreadyAdded) &&
+            alreadyAdded)
         {
             return serviceCollection;
         }

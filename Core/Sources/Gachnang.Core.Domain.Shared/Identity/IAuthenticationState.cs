@@ -52,9 +52,6 @@ public interface IAuthenticationState : IContextValue<AuthenticationStateValue?>
 
     /// <summary>Returns a value that indicates whether the user is in the specified role.</summary>
     /// <param name="roleName">The role for which to check.</param>
-    /// <returns>
-    ///     <see langword="true" /> if claims principal is in the specified role; otherwise,
-    ///     <see langword="false" />.
-    /// </returns>
+    /// <returns><see langword="true" /> if claims principal is in the specified role; otherwise, <see langword="false" />.</returns>
     bool IsInRole(string roleName);
 }

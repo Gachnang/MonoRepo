@@ -1,6 +1,6 @@
-using Microsoft.AspNetCore.Identity;
 using Gachnang.Core.Entities;
 using Gachnang.Core.StronglyTypedIds;
+using Microsoft.AspNetCore.Identity;
 
 namespace Gachnang.Auth.AuthRoles;
 
@@ -9,8 +9,12 @@ namespace Gachnang.Auth.AuthRoles;
 ///     authorization system.
 /// </summary>
 /// <remarks>Represents a user-role association.</remarks>
-public sealed class AuthUserRole : IdentityUserRole<Guid>, IAuthUserRole<Guid, Guid>, IHasHistory<Guid>,
-    IHasCreationTimeAndCreator, IHasDeletionTimeAndDeleter, IHasConcurrencyToken
+public sealed class AuthUserRole : IdentityUserRole<Guid>,
+    IAuthUserRole<Guid, Guid>,
+    IHasHistory<Guid>,
+    IHasCreationTimeAndCreator,
+    IHasDeletionTimeAndDeleter,
+    IHasConcurrencyToken
 {
     /// <inheritdoc />
     public long ConcurrencyToken { get; set; }

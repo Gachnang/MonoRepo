@@ -1,6 +1,6 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using Gachnang.Core.Logger;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Gachnang.Core.Logger;
 
 // ReSharper disable UnusedMethodReturnValue.Global Reason: Core-Library
 

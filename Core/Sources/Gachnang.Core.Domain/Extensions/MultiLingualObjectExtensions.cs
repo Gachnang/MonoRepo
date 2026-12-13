@@ -122,8 +122,8 @@ public static class MultiLingualObjectExtensions
             return null;
         }
 
-        TTranslation? translation =
-            translations.FirstOrDefault(pt => IsLanguageEquals(pt.CultureCode.Value, culture.Name));
+        TTranslation? translation
+            = translations.FirstOrDefault(pt => IsLanguageEquals(pt.CultureCode.Value, culture.Name));
 
         return translation ?? FindTranslationByParentRecursive(culture.Parent, translations, currentDepth + 1);
     }

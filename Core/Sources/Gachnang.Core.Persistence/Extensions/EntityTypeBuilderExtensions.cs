@@ -1,12 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Gachnang.Core.Contexts;
 using Gachnang.Core.Entities;
 using Gachnang.Core.Localization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using PropertyBuilder = Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder;
 
 // ReSharper disable UnusedMethodReturnValue.Global Reason: Core-Library
@@ -59,8 +59,8 @@ public static class EntityTypeBuilderExtensions
     [SuppressMessage(
         "MA0051",
         "MA0051",
-        Justification =
-            "Only 4 lines over the limit of 60; handles entity key configuration with strongly-typed ID detection which requires conditional logic.")]
+        Justification
+            = "Only 4 lines over the limit of 60; handles entity key configuration with strongly-typed ID detection which requires conditional logic.")]
     private static void ConfigureEntityKey(
         this EntityTypeBuilder entityTypeBuilder,
         IDbContextMetadata dbContextMetadata)
@@ -219,8 +219,9 @@ public static class EntityTypeBuilderExtensions
         entityTypeBuilder
             .Metadata.GetProperties()
             .Select(property => (Property: property,
-                BaseProperty: Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType,
-                ValueProperty: (Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType).GetProperty("Value")))
+                                 BaseProperty: Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType,
+                                 ValueProperty: (Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType)
+                                 .GetProperty("Value")))
             .Where(x => x.ValueProperty != null)
             .ToList()
             .ForEach(x =>
@@ -236,8 +237,8 @@ public static class EntityTypeBuilderExtensions
         Type type = Nullable.GetUnderlyingType(propertyBuilder.Metadata.ClrType) ?? propertyBuilder.Metadata.ClrType;
 
         PropertyInfo valueProperty = type.GetProperty("Value") ??
-                                     throw new InvalidOperationException(
-                                         $"Property \"Value\" not found on \"{type.FullName ?? type.Name}\": {nameof(HasStronglyTypedIdConversion)} needs to be applied on a StronglyTypedId");
+            throw new InvalidOperationException(
+                $"Property \"Value\" not found on \"{type.FullName ?? type.Name}\": {nameof(HasStronglyTypedIdConversion)} needs to be applied on a StronglyTypedId");
 
         return propertyBuilder.HasStronglyTypedIdConversion(type, valueProperty);
     }
@@ -266,18 +267,17 @@ public static class EntityTypeBuilderExtensions
 
         // create valueConverter
         ConstructorInfo constructor = typeof(ValueConverter<,>)
-                                          .MakeGenericType(clrType, valueProperty.PropertyType)
-                                          .GetConstructor(
-                                          [
-                                              convertToProviderExpression.GetType(),
-                                              convertFromProviderExpression.GetType(),
-                                              typeof(ConverterMappingHints),
-                                          ]) ??
-                                      throw new InvalidOperationException(
-                                          $"Constructor for \"{typeof(ValueConverter<,>).FullName}\" not found!");
+                .MakeGenericType(clrType, valueProperty.PropertyType)
+                .GetConstructor(
+                    [
+                        convertToProviderExpression.GetType(),
+                        convertFromProviderExpression.GetType(),
+                        typeof(ConverterMappingHints),
+                    ]) ??
+            throw new InvalidOperationException($"Constructor for \"{typeof(ValueConverter<,>).FullName}\" not found!");
 
-        ValueConverter valueConverter =
-            (ValueConverter)constructor.Invoke([convertToProviderExpression, convertFromProviderExpression, null]);
+        ValueConverter valueConverter
+            = (ValueConverter)constructor.Invoke([convertToProviderExpression, convertFromProviderExpression, null]);
 
         // apply valueConverter to property
         return propertyBuilder.HasConversion(valueConverter);

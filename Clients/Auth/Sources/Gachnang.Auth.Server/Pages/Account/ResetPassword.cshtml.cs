@@ -49,7 +49,8 @@ public abstract class ResetPasswordModel : PageModel
 }
 
 public class ResetPasswordModel<TUser, TKey> : ResetPasswordModel
-    where TUser : IdentityUser<TKey>, new() where TKey : IEquatable<TKey>
+    where TUser : IdentityUser<TKey>, new()
+    where TKey : IEquatable<TKey>
 {
     private readonly UserManager<TUser> _userManager;
 

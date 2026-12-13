@@ -9,12 +9,12 @@ namespace Gachnang.Core.Api.EndpointGeneration;
 public class SchemaTests
 {
     private const string Header = "using System;\n" +
-                                  "using System.Collections.Generic;\n" +
-                                  "using System.IO;\n" +
-                                  "using System.Threading;\n" +
-                                  "using System.Threading.Tasks;\n" +
-                                  "using Refit;\n" +
-                                  "using Gachnang.Core.Api;\n\n";
+        "using System.Collections.Generic;\n" +
+        "using System.IO;\n" +
+        "using System.Threading;\n" +
+        "using System.Threading.Tasks;\n" +
+        "using Refit;\n" +
+        "using Gachnang.Core.Api;\n\n";
 
     /// <summary>Types shared by the tests: a documented interface, a DTO implementing it and a body type.</summary>
     private const string Types = """
@@ -66,7 +66,17 @@ public class SchemaTests
                                  }
                                  """;
 
-    private static string Normalize(string text) => Regex.Replace(text, "\\s+", " ");
+    private static readonly Regex WhitespaceRegex = new(@"\s+", RegexOptions.None, TimeSpan.FromSeconds(1));
+
+    private static readonly Regex FeatureDtoSchemaRegex = new(
+        "new XmlCommentSchema\\(\"FeatureDto\"",
+        RegexOptions.None,
+        TimeSpan.FromSeconds(1));
+
+    private static string Normalize(string text)
+    {
+        return WhitespaceRegex.Replace(text, " ");
+    }
 
     /// <summary>Runs the generator over an interface with a single endpoint class.</summary>
     private static async Task<(string Endpoint, string Register)> GenerateAsync(string refitInterface)
@@ -74,14 +84,14 @@ public class SchemaTests
         Dictionary<string, string> sources = new(StringComparer.Ordinal)
         {
             ["IFeatureService.cs"] = Header + Types + refitInterface,
-            ["FeatureEndpoints.cs"] =
-                "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<IFeatureService>] public sealed class FeatureEndpoints : IFeatureServiceEndpoints {} }",
+            ["FeatureEndpoints.cs"]
+                = "using Gachnang.Core.Api;\nnamespace TestNs { [EndpointForRefit<IFeatureService>] public sealed class FeatureEndpoints : IFeatureServiceEndpoints {} }",
         };
 
         (Dictionary<string, string> generated, _) = await GeneratorTestHelper.RunGeneratorAsync(sources);
 
         return (Normalize(generated["IFeatureServiceEndpoints.g.cs"]),
-            Normalize(generated["RefitEndpointRegister.g.cs"]));
+                Normalize(generated["RefitEndpointRegister.g.cs"]));
     }
 
     /// <summary>A query object is documented by its properties and not by the object itself.</summary>
@@ -200,6 +210,6 @@ public class SchemaTests
             register,
             StringComparison.Ordinal);
         Assert.Contains("new XmlCommentSchema(\"FeatureDto\"", register, StringComparison.Ordinal);
-        Assert.Equal(1, Regex.Matches(register, "new XmlCommentSchema\\(\"FeatureDto\"").Count);
+        Assert.Single(FeatureDtoSchemaRegex.Matches(register));
     }
 }

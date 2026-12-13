@@ -1,23 +1,21 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.Contexts;
-using Gachnang.Core.Entities;
 using Gachnang.Core.Extensions;
-using Gachnang.Core.Pagination;
 using Gachnang.Core.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthRights;
 
 internal sealed class AuthRoleRightRepository : HistoryRepository<AuthDbContext, AuthRoleRight, AuthRoleRightId>,
     IAuthRoleRightRepository
 {
-    /// <inheritdoc />
+    /// <summary>Initializes a new instance of the <see cref="AuthRoleRightRepository" /> class.</summary>
+    /// <param name="dbContext">The database context used for data access.</param>
+    /// <param name="logger">The logger instance for logging operations.</param>
     public AuthRoleRightRepository(AuthDbContext dbContext, ILogger<AuthRoleRightRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<AuthRoleRight>> GetByRoleIdAsync(

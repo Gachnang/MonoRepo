@@ -10,7 +10,5 @@ internal sealed class DatabaseTriggerForOwnedByTenant : DatabaseTrigger<IDatabas
     /// <summary>Initializes a new instance of <see cref="DatabaseTriggerForOwnedByTenant" />.</summary>
     /// <param name="contextSwitch">The context switch to determine if the trigger is enabled.</param>
     public DatabaseTriggerForOwnedByTenant(IContextSwitch<IDatabaseTriggerForOwnedByTenant> contextSwitch) : base(
-        contextSwitch)
-    {
-    }
+        contextSwitch) { }
 }

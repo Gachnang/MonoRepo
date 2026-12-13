@@ -4,8 +4,12 @@ using Gachnang.Core.StronglyTypedIds;
 namespace Gachnang.Auth.AuthRoles;
 
 /// <summary>Defines the data transfer object for an authentication role.</summary>
-public class AuthRoleDto : IAuthRole, IHasHistory<AuthRoleId>, IHasConcurrencyToken, IHasCreationTimeAndCreator,
-    IHasLastModificationTimeAndLastModifier, IHasDeletionTimeAndDeleter
+public class AuthRoleDto : IAuthRole,
+    IHasHistory<AuthRoleId>,
+    IHasConcurrencyToken,
+    IHasCreationTimeAndCreator,
+    IHasLastModificationTimeAndLastModifier,
+    IHasDeletionTimeAndDeleter
 {
     /// <summary>Gets or sets the translated name for this role.</summary>
     public string? TranslatedName { get; set; }

@@ -16,7 +16,8 @@ namespace Gachnang.Core.Types;
 /// <typeparam name="TProblem">The type of the problem when the result is faulted.</typeparam>
 [StructLayout(LayoutKind.Sequential)]
 public readonly struct Result<TValue, TProblem> : IEqualityComparer<Result<TValue, TProblem>>,
-    IEquatable<Result<TValue, TProblem>>, IComparable<Result<TValue, TProblem>>
+    IEquatable<Result<TValue, TProblem>>,
+    IComparable<Result<TValue, TProblem>>
 {
     /// <summary>Gets the value of the result if <see cref="IsSuccess" /> is <see langword="true" />.</summary>
     private readonly TValue? _value;
@@ -30,7 +31,7 @@ public readonly struct Result<TValue, TProblem> : IEqualityComparer<Result<TValu
     {
         IsSuccess = true;
         _value = value;
-        _problem = default;
+        _problem = default(TProblem?);
     }
 
     /// <summary>Initializes a new instance of a faulted <see cref="Result{TValue, TProblem}" />.</summary>
@@ -39,7 +40,7 @@ public readonly struct Result<TValue, TProblem> : IEqualityComparer<Result<TValu
     {
         IsSuccess = false;
         _problem = problem;
-        _value = default;
+        _value = default(TValue?);
     }
 
     /// <summary>Gets the value indicating whether the result is successful.</summary>
@@ -123,8 +124,8 @@ public readonly struct Result<TValue, TProblem> : IEqualityComparer<Result<TValu
     public bool Equals(Result<TValue, TProblem> x, Result<TValue, TProblem> y)
     {
         return x.IsSuccess == y.IsSuccess &&
-               EqualityComparer<TValue?>.Default.Equals(x._value, y._value) &&
-               EqualityComparer<TProblem?>.Default.Equals(x._problem, y._problem);
+            EqualityComparer<TValue?>.Default.Equals(x._value, y._value) &&
+            EqualityComparer<TProblem?>.Default.Equals(x._problem, y._problem);
     }
 
     /// <inheritdoc />

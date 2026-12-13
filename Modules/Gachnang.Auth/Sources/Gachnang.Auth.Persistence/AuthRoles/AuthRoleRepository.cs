@@ -1,21 +1,20 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.Contexts;
-using Gachnang.Core.Entities;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Pagination;
 using Gachnang.Core.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthRoles;
 
 internal sealed class AuthRoleRepository : HistoryRepository<AuthDbContext, AuthRole, Guid>, IAuthRoleRepository
 {
-    /// <inheritdoc />
+    /// <summary>Initializes a new instance of the <see cref="AuthRoleRepository" /> class.</summary>
+    /// <param name="dbContext">The database context used for data access.</param>
+    /// <param name="logger">The logger instance for logging operations.</param>
     public AuthRoleRepository(AuthDbContext dbContext, ILogger<AuthRoleRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     /// <inheritdoc />
     public async Task<PagedResult<AuthRole>> GetPagedListAsync(
@@ -56,7 +55,7 @@ internal sealed class AuthRoleRepository : HistoryRepository<AuthDbContext, Auth
     {
         return await GetQueryable()
             .Where(role => role.NormalizedName == normalizedRoleName &&
-                           (!excludedRoleId.HasValue || role.Id != excludedRoleId))
+                (!excludedRoleId.HasValue || role.Id != excludedRoleId))
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -68,7 +67,7 @@ internal sealed class AuthRoleRepository : HistoryRepository<AuthDbContext, Auth
     {
         return await GetFirstOrDefaultWithLocalChangesAsync(
             role => role.NormalizedName == normalizedRoleName &&
-                    (!excludedRoleId.HasValue || role.Id != excludedRoleId),
+                (!excludedRoleId.HasValue || role.Id != excludedRoleId),
             cancellationToken);
     }
 

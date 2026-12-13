@@ -35,10 +35,10 @@ internal sealed class AuthRightManager : IAuthRightManager
 
         // a soft-deleted right keeps its name for auditing only, the name itself is free again
         return await _unitOfWork.AuthRights.GetByRightNameAsync(
-                   normalizedRightName,
-                   excludedRightId,
-                   cancellationToken: cancellationToken) !=
-               null;
+                normalizedRightName,
+                excludedRightId,
+                cancellationToken: cancellationToken) !=
+            null;
     }
 
     /// <inheritdoc />
@@ -77,8 +77,8 @@ internal sealed class AuthRightManager : IAuthRightManager
         bool asNoTracking = false,
         CancellationToken cancellationToken = default)
     {
-        AuthRight? foundAuthRight =
-            await _unitOfWork.AuthRights.GetByIdAsync(authRightId, asNoTracking, cancellationToken);
+        AuthRight? foundAuthRight
+            = await _unitOfWork.AuthRights.GetByIdAsync(authRightId, asNoTracking, cancellationToken);
         return foundAuthRight == null ? NotFoundProblem.Instance : foundAuthRight;
     }
 
@@ -131,8 +131,8 @@ internal sealed class AuthRightManager : IAuthRightManager
         string normalizedRoleName = _normalizer.NormalizeName(authRoleName);
         string cacheKey = $"{nameof(Gachnang)}_{nameof(Auth)}_RightsByRoleName_{normalizedRoleName}";
 
-        (bool cacheExists, IReadOnlyList<AuthRight>? result) =
-            await _unitOfWork.Cache.TryGetValueAsync<IReadOnlyList<AuthRight>>(cacheKey, cancellationToken);
+        (bool cacheExists, IReadOnlyList<AuthRight>? result)
+            = await _unitOfWork.Cache.TryGetValueAsync<IReadOnlyList<AuthRight>>(cacheKey, cancellationToken);
 
         if (cacheExists && result != null)
         {
@@ -165,8 +165,8 @@ internal sealed class AuthRightManager : IAuthRightManager
         AuthRoleId authRoleId,
         CancellationToken cancellationToken = default)
     {
-        AuthRole? authRole =
-            await _unitOfWork.AuthRoles.GetByIdWithLocalChangesAsync(authRoleId.Value, cancellationToken);
+        AuthRole? authRole
+            = await _unitOfWork.AuthRoles.GetByIdWithLocalChangesAsync(authRoleId.Value, cancellationToken);
         return authRole == null
             ? NotFoundProblem.Instance
             : new Result<IReadOnlyList<AuthRoleRight>, Problem>(
@@ -192,13 +192,13 @@ internal sealed class AuthRightManager : IAuthRightManager
             : new AuthRoleRightComposition
             {
                 AuthRoleId = authRoleId,
-                AuthRoleRights =
-                    (await _unitOfWork.AuthRoleRights.GetByRoleIdAsync(authRoleId.Value, true, cancellationToken))
+                AuthRoleRights
+                    = (await _unitOfWork.AuthRoleRights.GetByRoleIdAsync(authRoleId.Value, true, cancellationToken))
                     .Select(AuthRoleRightMapper.ToDto)
                     .ToList(),
-                AuthRoleRoleRights =
-                    await GetAuthRoleRoleRightCompositionByChildAsync(_unitOfWork, authRoleId, cancellationToken)
-                        .ToListAsync(cancellationToken)
+                AuthRoleRoleRights
+                    = await GetAuthRoleRoleRightCompositionByChildAsync(_unitOfWork, authRoleId, cancellationToken)
+                        .ToListAsync(cancellationToken),
             };
     }
 
@@ -318,8 +318,8 @@ internal sealed class AuthRightManager : IAuthRightManager
     [SuppressMessage(
         "MA0051",
         "MA0051",
-        Justification =
-            "Implements a single correct algorithm (effective rights computation with cycle detection); splitting would break the logical flow of this business-critical code.")]
+        Justification
+            = "Implements a single correct algorithm (effective rights computation with cycle detection); splitting would break the logical flow of this business-critical code.")]
     public async Task<(List<AuthRoleRightMapping> Added, List<AuthRoleRightMapping> Removed)>
         ValidateAndUpdateAuthRightMappingsAsync(CancellationToken cancellationToken = default)
     {
@@ -334,8 +334,8 @@ internal sealed class AuthRightManager : IAuthRightManager
         IReadOnlyList<AuthRoleRoleRight> roleRoleRights = await _unitOfWork.AuthRoleRoleRights.GetAllAsync(
             asNoTracking: true,
             cancellationToken: cancellationToken);
-        IReadOnlyList<AuthRoleRightMapping> existingMappings =
-            await _unitOfWork.AuthRoleRightMappings.GetAllAsync(
+        IReadOnlyList<AuthRoleRightMapping> existingMappings
+            = await _unitOfWork.AuthRoleRightMappings.GetAllAsync(
                 cancellationToken: cancellationToken); // tracking (default) so we can remove
 
         // Build lookup dictionaries for fast access.
@@ -562,8 +562,8 @@ internal sealed class AuthRightManager : IAuthRightManager
     [SuppressMessage(
         "MA0051",
         "MA0051",
-        Justification =
-            "Recursive method with visitedRoles tracking; the recursion and child processing must stay together for correctness.")]
+        Justification
+            = "Recursive method with visitedRoles tracking; the recursion and child processing must stay together for correctness.")]
     private static async Task<Problem?> UpdateChangedRightsOnRoleAsync(
         IAuthUnitOfWork unitOfWork,
         AuthRoleId authRoleId,
@@ -579,26 +579,26 @@ internal sealed class AuthRightManager : IAuthRightManager
                 Detail = "Loop detected in role hierarchy.",
                 Errors = new Dictionary<string, string[]>(StringComparer.Ordinal)
                 {
-                    [nameof(AuthRoleId)] = ["Loop detected in role hierarchy."]
-                }
+                    [nameof(AuthRoleId)] = ["Loop detected in role hierarchy."],
+                },
             };
         }
 
         // Current mappings (tracked) – includes local unsaved changes via repository helper
-        List<AuthRoleRightMapping> currentMapping =
-            (await unitOfWork.AuthRoleRightMappings.GetByRoleIdWithLocalChangesAsync(
+        List<AuthRoleRightMapping> currentMapping
+            = (await unitOfWork.AuthRoleRightMappings.GetByRoleIdWithLocalChangesAsync(
                 authRoleId.Value,
                 cancellationToken))
             .OrderBy(x => x.AuthRightId)
             .ToList();
 
         // Direct rights (includes local changes)
-        IReadOnlyList<AuthRoleRight> currentRights =
-            await unitOfWork.AuthRoleRights.GetByRoleIdWithLocalChangesAsync(authRoleId.Value, cancellationToken);
+        IReadOnlyList<AuthRoleRight> currentRights
+            = await unitOfWork.AuthRoleRights.GetByRoleIdWithLocalChangesAsync(authRoleId.Value, cancellationToken);
 
         // Inherited parent role relations (includes local changes)
-        IReadOnlyList<AuthRoleRoleRight> roleRoleRightsParents =
-            await unitOfWork.AuthRoleRoleRights.GetByChildRoleIdRecursiveWithLocalChangesAsync(
+        IReadOnlyList<AuthRoleRoleRight> roleRoleRightsParents
+            = await unitOfWork.AuthRoleRoleRights.GetByChildRoleIdRecursiveWithLocalChangesAsync(
                 authRoleId.Value,
                 cancellationToken);
 
@@ -631,8 +631,8 @@ internal sealed class AuthRightManager : IAuthRightManager
         }
 
         // Update child roles recursively – loop detection through visitedRoles
-        IReadOnlyList<AuthRoleRoleRight> childrenRoles =
-            await unitOfWork.AuthRoleRoleRights.GetByParentRoleIdWithLocalChangesAsync(
+        IReadOnlyList<AuthRoleRoleRight> childrenRoles
+            = await unitOfWork.AuthRoleRoleRights.GetByParentRoleIdWithLocalChangesAsync(
                 authRoleId.Value,
                 cancellationToken);
         foreach (AuthRoleRoleRight childRole in childrenRoles)
@@ -657,8 +657,8 @@ internal sealed class AuthRightManager : IAuthRightManager
         AuthRoleId childRoleId,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<AuthRoleRoleRight> roleRoleRights =
-            await unitOfWork.AuthRoleRoleRights.GetByChildRoleIdAsync(childRoleId.Value, true, cancellationToken);
+        IReadOnlyList<AuthRoleRoleRight> roleRoleRights
+            = await unitOfWork.AuthRoleRoleRights.GetByChildRoleIdAsync(childRoleId.Value, true, cancellationToken);
 
         if (roleRoleRights.Count == 0)
         {
@@ -673,13 +673,16 @@ internal sealed class AuthRightManager : IAuthRightManager
                 Id = roleRoleRight.Id,
                 ParentRoleId = parentRoleId,
                 ChildRoleId = childRoleId,
-                AuthRoleRights =
-                    (await unitOfWork.AuthRoleRights.GetByRoleIdAsync(parentRoleId.Value, false, cancellationToken))
+                AuthRoleRights
+                    = (await unitOfWork.AuthRoleRights.GetByRoleIdAsync(
+                        parentRoleId.Value,
+                        false,
+                        cancellationToken))
                     .Select(AuthRoleRightMapper.ToDto)
                     .ToList(),
-                AuthRoleRoleRights =
-                    await GetAuthRoleRoleRightCompositionByChildAsync(unitOfWork, parentRoleId, cancellationToken)
-                        .ToListAsync(cancellationToken)
+                AuthRoleRoleRights
+                    = await GetAuthRoleRoleRightCompositionByChildAsync(unitOfWork, parentRoleId, cancellationToken)
+                        .ToListAsync(cancellationToken),
             };
         }
     }

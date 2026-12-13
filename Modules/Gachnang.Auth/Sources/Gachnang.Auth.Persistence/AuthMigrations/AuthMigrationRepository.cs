@@ -1,8 +1,8 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.Contexts;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthMigrations;
 
@@ -15,9 +15,7 @@ internal sealed class AuthMigrationRepository : Repository<AuthDbContext, AuthMi
     /// <param name="logger">The logger.</param>
     public AuthMigrationRepository(AuthDbContext dbContext, ILogger<AuthMigrationRepository>? logger = null) : base(
         dbContext,
-        logger)
-    {
-    }
+        logger) { }
 
     /// <inheritdoc />
     public async Task<long?> GetMaxConcurrencyTokenAsync(CancellationToken cancellationToken = default)

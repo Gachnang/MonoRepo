@@ -1,9 +1,9 @@
-using Microsoft.Extensions.DependencyInjection;
 using Gachnang.Core.Data;
 using Gachnang.Core.Filters;
 using Gachnang.Core.Identity;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Testcontainers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Gachnang.Core.Integration.Filters;
 
@@ -27,8 +27,8 @@ public sealed class DatabaseFilterForOwnedByTenantTests : IAsyncLifetime
     /// <inheritdoc />
     public async Task InitializeAsync()
     {
-        _serviceProvider =
-            await GlobalSetup.GetServiceProviderAsync(
+        _serviceProvider
+            = await GlobalSetup.GetServiceProviderAsync(
                 _db.GetConnectionString(nameof(DatabaseFilterForOwnedByTenantTests)));
     }
 
@@ -110,8 +110,8 @@ public sealed class DatabaseFilterForOwnedByTenantTests : IAsyncLifetime
         {
             using (authenticationState.Change(new(AbstractGlobalSetup.CreateClaimsPrincipal(tenantId: tenantId))))
             {
-                IReadOnlyList<TestEntityOwnedByTenant> entities =
-                    (await unitOfWork.TestEntityOwnedByTenantRepository.GetAllAsync())
+                IReadOnlyList<TestEntityOwnedByTenant> entities
+                    = (await unitOfWork.TestEntityOwnedByTenantRepository.GetAllAsync())
                     .Where(e => string.Equals(e.Value, value, StringComparison.Ordinal))
                     .ToList();
 

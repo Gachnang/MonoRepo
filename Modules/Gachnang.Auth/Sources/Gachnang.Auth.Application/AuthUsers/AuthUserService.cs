@@ -1,7 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
 using FluentValidation.Results;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Logging;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthTenants;
 using Gachnang.Core.Extensions;
@@ -10,6 +9,8 @@ using Gachnang.Core.Pagination;
 using Gachnang.Core.Problems;
 using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Types;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 
 namespace Gachnang.Auth.AuthUsers;
 
@@ -50,7 +51,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
     /// <summary>The one problem every failed password reset produces: it must not reveal whether an email belongs to a user.</summary>
     private static Problem ResetPasswordFailedProblem { get; } = new()
     {
-        Title = "Could not reset the password", Detail = "The token is invalid or expired."
+        Title = "Could not reset the password", Detail = "The token is invalid or expired.",
     };
 
     /// <summary>
@@ -59,7 +60,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
     /// </summary>
     private static Problem ConfirmEmailFailedProblem { get; } = new()
     {
-        Title = "Could not confirm the email", Detail = "The token is invalid or expired."
+        Title = "Could not confirm the email", Detail = "The token is invalid or expired.",
     };
 
     /// <inheritdoc />
@@ -82,6 +83,11 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
     }
 
     /// <inheritdoc />
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "13 lines over the limit of 60; the standard service flow (authorize, validate, tenant guard, act in UoW creating the user and its tenant membership in one transaction, log, map) for one user.")]
     public async Task<Result<AuthUserDto, Problem>> CreateAuthUserAsync(
         AuthUserCreateDto authUserCreateDto,
         CancellationToken cancellationToken = default)
@@ -110,7 +116,8 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
         {
             return new Problem
             {
-                Title = "Could not create the user", Detail = "The caller has no active tenant to own the new user."
+                Title = "Could not create the user",
+                Detail = "The caller has no active tenant to own the new user.",
             };
         }
 
@@ -136,19 +143,19 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not create the user",
-                    Detail = string.Join("\n", createResult.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", createResult.Errors.Select(e => e.Description)),
                 };
             }
 
-            IdentityResult memberResult =
-                await _authUserManager.AddUserToTenantAsync(user, memberTenant, cancellationToken);
+            IdentityResult memberResult
+                = await _authUserManager.AddUserToTenantAsync(user, memberTenant, cancellationToken);
             if (!memberResult.Succeeded)
             {
                 // TODO: Localize the error message
                 return new Problem
                 {
                     Title = "Could not add the user to the tenant",
-                    Detail = string.Join("\n", memberResult.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", memberResult.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -211,7 +218,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not update the user",
-                    Detail = string.Join("\n", updateResult.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", updateResult.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -253,7 +260,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not delete the user",
-                    Detail = string.Join("\n", deleteResult.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", deleteResult.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -345,7 +352,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
             return new Problem
             {
                 Title = "Could not send the password reset token",
-                Detail = string.Join("; ", sent.Errors.Select(e => e.Description))
+                Detail = string.Join("; ", sent.Errors.Select(e => e.Description)),
             };
         }
 
@@ -454,8 +461,8 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
         IReadOnlyList<AuthRole> roles;
         await using (await _unitOfWork.BeginAsync(cancellationToken))
         {
-            AuthUserRole? removed =
-                await _authUserManager.RemoveAuthUserFromRoleAsync(userId, authRoleId, cancellationToken);
+            AuthUserRole? removed
+                = await _authUserManager.RemoveAuthUserFromRoleAsync(userId, authRoleId, cancellationToken);
             if (removed == null)
             {
                 return NotFoundProblem.Instance;
@@ -516,14 +523,18 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
         // act
         PagedResult<AuthUser> users = await _authUserManager.GetAuthUsersAsync(request, cancellationToken);
         IReadOnlyCollection<UserId> userIds = [.. users.Data.Select(user => new UserId(user.Id))];
-        IReadOnlyDictionary<UserId, IReadOnlyList<AuthRole>> rolesByUserId =
-            await _authUserManager.GetAuthRolesByUserIdsAsync(userIds, cancellationToken);
+        IReadOnlyDictionary<UserId, IReadOnlyList<AuthRole>> rolesByUserId
+            = await _authUserManager.GetAuthRolesByUserIdsAsync(userIds, cancellationToken);
 
         List<AuthUserWithRolesDto> dtos =
         [
             .. users.Data.Select(user => AuthUserMapper.ToWithRolesDto(
                 user,
-                rolesByUserId.TryGetValue(new(user.Id), out IReadOnlyList<AuthRole>? roles) ? roles : []))
+                rolesByUserId.TryGetValue(
+                    new(user.Id),
+                    out IReadOnlyList<AuthRole>? roles)
+                    ? roles
+                    : [])),
         ];
 
         return new PagedResult<AuthUserWithRolesDto>(users.TotalCount, dtos);
@@ -619,15 +630,15 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
         // act
         await using (await _unitOfWork.BeginAsync(cancellationToken))
         {
-            IdentityResult changeResult =
-                await _authUserManager.ChangePasswordAsync(user, currentPassword, newPassword);
+            IdentityResult changeResult
+                = await _authUserManager.ChangePasswordAsync(user, currentPassword, newPassword);
             if (!changeResult.Succeeded)
             {
                 // TODO: Localize the error message
                 return new Problem
                 {
                     Title = "Could not change the password",
-                    Detail = string.Join("\n", changeResult.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", changeResult.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -672,9 +683,9 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                     {
                         [nameof(AuthUserTwoFactorToggleDto.CurrentPassword)] =
                         [
-                            "The current password is required to disable two-factor authentication."
-                        ]
-                    }
+                            "The current password is required to disable two-factor authentication.",
+                        ],
+                    },
                 };
             }
         }
@@ -683,6 +694,11 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
     }
 
     /// <inheritdoc />
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "Only 1 line over the limit of 60; the token-based reset flow (tenant filter off, email normalization, lookup, password reset and lockout cleanup in one UoW) must answer an unknown email exactly like a failed token, so the single linear flow reads best as one method.")]
     public async Task<Result<bool, Problem>> ResetPasswordAsync(
         AuthUserPasswordResetDto dto,
         CancellationToken cancellationToken = default)
@@ -727,7 +743,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not reset the lockout",
-                    Detail = string.Join("\n", accessFailedResult.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", accessFailedResult.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -738,7 +754,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not reset the lockout",
-                    Detail = string.Join("\n", lockoutEndResult.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", lockoutEndResult.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -807,7 +823,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
             return new Problem
             {
                 Title = "Could not send the email confirmation token",
-                Detail = string.Join("; ", sent.Errors.Select(e => e.Description))
+                Detail = string.Join("; ", sent.Errors.Select(e => e.Description)),
             };
         }
 
@@ -847,7 +863,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not set the lockout",
-                    Detail = string.Join("\n", result.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", result.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -888,7 +904,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not reset the lockout",
-                    Detail = string.Join("\n", accessFailedResult.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", accessFailedResult.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -899,7 +915,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not reset the lockout",
-                    Detail = string.Join("\n", lockoutEndResult.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", lockoutEndResult.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -1021,7 +1037,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not add the user to the tenant",
-                    Detail = string.Join("\n", result.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", result.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -1079,7 +1095,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not remove the user from the tenant",
-                    Detail = string.Join("\n", result.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", result.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -1117,12 +1133,17 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
         IReadOnlyList<AuthUserTenant>
             associations = await _authUserManager.GetUserTenantsAsync(user, cancellationToken);
         IReadOnlyList<TenantId> tenantIds = [.. associations.Select(association => association.TenantId)];
-        IReadOnlyList<AuthTenant> tenants =
-            await _authTenantManager.GetTenantByIdsAsync(tenantIds, true, cancellationToken);
+        IReadOnlyList<AuthTenant> tenants
+            = await _authTenantManager.GetTenantByIdsAsync(tenantIds, true, cancellationToken);
         return tenants.Select(AuthTenantMapper.ToDto).ToList();
     }
 
     /// <inheritdoc />
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "18 lines over the limit of 60; checks the member-administration right and the separate grant right, validates tenant access and the user, tenant, membership and role, then adds the role in one UoW; the two right checks are deliberately adjacent.")]
     public async Task<Result<AuthUserDto, Problem>> AddAuthRoleToAuthUserInTenantAsync(
         UserId userId,
         TenantId tenantId,
@@ -1193,7 +1214,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not add the role to the user in the tenant",
-                    Detail = string.Join("\n", result.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", result.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -1209,6 +1230,11 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
     }
 
     /// <inheritdoc />
+    [SuppressMessage(
+        "MA0051",
+        "MA0051",
+        Justification
+            = "18 lines over the limit of 60; the mirror of the add flow: member-administration and revoke right checks, tenant access validation and entity checks, then removes the role in one UoW; the two right checks are deliberately adjacent.")]
     public async Task<Result<AuthUserDto, Problem>> RemoveAuthRoleFromAuthUserInTenantAsync(
         UserId userId,
         TenantId tenantId,
@@ -1279,7 +1305,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not remove the role from the user in the tenant",
-                    Detail = string.Join("\n", result.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", result.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -1341,7 +1367,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not set the claim",
-                    Detail = string.Join("\n", result.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", result.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -1387,10 +1413,8 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
             // like SetUserClaimAsync the claim is keyed by its type, so a stale value never hides a real claim
             List<Claim> currentClaims =
             [
-                .. (await _authUserManager.GetClaimsAsync(user)).Where(current => string.Equals(
-                    current.Type,
-                    claim.Type,
-                    StringComparison.Ordinal))
+                .. (await _authUserManager.GetClaimsAsync(user)).Where(current =>
+                    string.Equals(current.Type, claim.Type, StringComparison.Ordinal)),
             ];
             if (currentClaims.Count == 0)
             {
@@ -1404,7 +1428,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not remove the claim",
-                    Detail = string.Join("\n", result.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", result.Errors.Select(e => e.Description)),
                 };
             }
 
@@ -1437,7 +1461,7 @@ internal sealed class AuthUserService : IAuthUserServicePrivate
                 return new Problem
                 {
                     Title = "Could not set the two factor authentication",
-                    Detail = string.Join("\n", result.Errors.Select(e => e.Description))
+                    Detail = string.Join("\n", result.Errors.Select(e => e.Description)),
                 };
             }
 

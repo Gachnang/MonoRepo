@@ -1,8 +1,8 @@
-using Microsoft.EntityFrameworkCore;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthTenants;
 using Gachnang.Core.Contexts;
 using Gachnang.Core.Extensions;
+using Microsoft.EntityFrameworkCore;
 
 namespace Gachnang.Auth.AuthUsers;
 

@@ -106,6 +106,22 @@ internal sealed class AuthenticationState : IAuthenticationState
     public string[] Roles => ContextValue.Current?.ClaimsPrincipalCurrentUser.GetRoles() ?? [];
 
     /// <inheritdoc />
+    [ExcludeFromCodeCoverage(Justification = $"Tested via {nameof(ClaimsPrincipalExtensions)}")]
+    public DateTimeOffset? ExpirationTime => ContextValue.Current?.ClaimsPrincipalCurrentUser.GetExpirationTime();
+
+    /// <inheritdoc />
+    [ExcludeFromCodeCoverage(Justification = $"Tested via {nameof(ClaimsPrincipalExtensions)}")]
+    public DateTimeOffset? IssuedAt => ContextValue.Current?.ClaimsPrincipalCurrentUser.GetIssuedAt();
+
+    /// <inheritdoc />
+    [ExcludeFromCodeCoverage(Justification = $"Tested via {nameof(ClaimsPrincipalExtensions)}")]
+    public DateTimeOffset? NotBefore => ContextValue.Current?.ClaimsPrincipalCurrentUser.GetNotBefore();
+
+    /// <inheritdoc />
+    [ExcludeFromCodeCoverage(Justification = $"Tested via {nameof(ClaimsPrincipalExtensions)}")]
+    public string? JwtId => ContextValue.Current?.ClaimsPrincipalCurrentUser.GetJwtId();
+
+    /// <inheritdoc />
     public bool IsInRole(string roleName)
     {
         return Roles.Contains(roleName, StringComparer.OrdinalIgnoreCase);

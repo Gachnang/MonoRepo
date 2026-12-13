@@ -42,6 +42,18 @@ public static class GachnangClaimTypes
     /// <summary>The claim type for the security stamp.</summary>
     public const string SecurityStamp = "security_stamp";
 
+    /// <summary>The claim type for the JWT expiration time.</summary>
+    public const string ExpirationTime = "exp";
+
+    /// <summary>The claim type for the JWT issued at time.</summary>
+    public const string IssuedAt = "iat";
+
+    /// <summary>The claim type for the JWT not before time.</summary>
+    public const string NotBefore = "nbf";
+
+    /// <summary>The claim type for the JWT ID.</summary>
+    public const string JwtId = "jti";
+
     /// <summary>All the claim types.</summary>
     public static readonly string[] AllClaims =
     [
@@ -58,5 +70,9 @@ public static class GachnangClaimTypes
         ImpersonatorTenantId,
         ImpersonatorTenantName,
         SecurityStamp,
+        ExpirationTime,
+        IssuedAt,
+        NotBefore,
+        JwtId,
     ];
 }

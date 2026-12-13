@@ -137,4 +137,45 @@ public static class ClaimsPrincipalExtensions
                 .ToArray() ??
             [];
     }
+
+    /// <summary>Gets the JWT expiration time.</summary>
+    /// <param name="claimsPrincipal">The <see cref="ClaimsPrincipal" /> to get the expiration time from. </param>
+    /// <returns>The expiration time as a <see cref="DateTimeOffset" />, or <see langword="null" /> if not present.</returns>
+    public static DateTimeOffset? GetExpirationTime(this ClaimsPrincipal? claimsPrincipal)
+    {
+        string? expString = claimsPrincipal?.FindFirst(GachnangClaimTypes.ExpirationTime)?.Value;
+        return expString != null && long.TryParse(expString, out long expSeconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(expSeconds)
+            : null;
+    }
+
+    /// <summary>Gets the JWT issued at time.</summary>
+    /// <param name="claimsPrincipal">The <see cref="ClaimsPrincipal" /> to get the issued at time from. </param>
+    /// <returns>The issued at time as a <see cref="DateTimeOffset" />, or <see langword="null" /> if not present.</returns>
+    public static DateTimeOffset? GetIssuedAt(this ClaimsPrincipal? claimsPrincipal)
+    {
+        string? iatString = claimsPrincipal?.FindFirst(GachnangClaimTypes.IssuedAt)?.Value;
+        return iatString != null && long.TryParse(iatString, out long iatSeconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(iatSeconds)
+            : null;
+    }
+
+    /// <summary>Gets the JWT not before time.</summary>
+    /// <param name="claimsPrincipal">The <see cref="ClaimsPrincipal" /> to get the not before time from. </param>
+    /// <returns>The not before time as a <see cref="DateTimeOffset" />, or <see langword="null" /> if not present.</returns>
+    public static DateTimeOffset? GetNotBefore(this ClaimsPrincipal? claimsPrincipal)
+    {
+        string? nbfString = claimsPrincipal?.FindFirst(GachnangClaimTypes.NotBefore)?.Value;
+        return nbfString != null && long.TryParse(nbfString, out long nbfSeconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(nbfSeconds)
+            : null;
+    }
+
+    /// <summary>Gets the JWT ID.</summary>
+    /// <param name="claimsPrincipal">The <see cref="ClaimsPrincipal" /> to get the JWT ID from. </param>
+    /// <returns>The JWT ID as a <see cref="string" />, or <see langword="null" /> if not present.</returns>
+    public static string? GetJwtId(this ClaimsPrincipal? claimsPrincipal)
+    {
+        return claimsPrincipal?.FindFirst(GachnangClaimTypes.JwtId)?.Value;
+    }
 }

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using Gachnang.Core.Caching;
 using Gachnang.Core.Context;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Problems;
@@ -15,22 +16,27 @@ internal sealed class AuthenticationState : IAuthenticationState
 {
     private readonly IServiceProvider _serviceProvider;
 
-    private IAuthorisation? _authorisation;
-
-    private IContextValue<AuthenticationStateValue?>? _contextValue;
-
     /// <summary>Creates a new <see cref="AuthenticationState" /> object.</summary>
     public AuthenticationState(IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
     }
 
-    private IAuthorisation Authorisation
+    private ICache Cache
     {
         get
         {
-            _authorisation ??= _serviceProvider.GetRequiredService<IAuthorisation>();
-            return _authorisation;
+            field ??= _serviceProvider.GetRequiredService<ICache>();
+            return field;
+        }
+    }
+
+    private ICurrentUserRightsProvider CurrentUserRightsProvider
+    {
+        get
+        {
+            field ??= _serviceProvider.GetRequiredService<ICurrentUserRightsProvider>();
+            return field;
         }
     }
 
@@ -38,8 +44,17 @@ internal sealed class AuthenticationState : IAuthenticationState
     {
         get
         {
-            _contextValue ??= _serviceProvider.GetRequiredService<IContextValue<AuthenticationStateValue?>>();
-            return _contextValue;
+            field ??= _serviceProvider.GetRequiredService<IContextValue<AuthenticationStateValue?>>();
+            return field;
+        }
+    }
+
+    private TimeProvider TimeProvider
+    {
+        get
+        {
+            field ??= _serviceProvider.GetRequiredService<TimeProvider>();
+            return field;
         }
     }
 
@@ -106,30 +121,117 @@ internal sealed class AuthenticationState : IAuthenticationState
     public string[] Roles => ContextValue.Current?.ClaimsPrincipalCurrentUser.GetRoles() ?? [];
 
     /// <inheritdoc />
+    [ExcludeFromCodeCoverage(Justification = $"Tested via {nameof(ClaimsPrincipalExtensions)}")]
+    public DateTimeOffset? ExpirationTime => ContextValue.Current?.ClaimsPrincipalCurrentUser.GetExpirationTime();
+
+    /// <inheritdoc />
+    [ExcludeFromCodeCoverage(Justification = $"Tested via {nameof(ClaimsPrincipalExtensions)}")]
+    public DateTimeOffset? IssuedAt => ContextValue.Current?.ClaimsPrincipalCurrentUser.GetIssuedAt();
+
+    /// <inheritdoc />
+    [ExcludeFromCodeCoverage(Justification = $"Tested via {nameof(ClaimsPrincipalExtensions)}")]
+    public DateTimeOffset? NotBefore => ContextValue.Current?.ClaimsPrincipalCurrentUser.GetNotBefore();
+
+    /// <inheritdoc />
+    [ExcludeFromCodeCoverage(Justification = $"Tested via {nameof(ClaimsPrincipalExtensions)}")]
+    public string? JwtId => ContextValue.Current?.ClaimsPrincipalCurrentUser.GetJwtId();
+
+    /// <inheritdoc />
     public bool IsInRole(string roleName)
     {
         return Roles.Contains(roleName, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <inheritdoc />
-    public ValueTask<Result<bool, Problem>> HasRightAsync(
+    public async ValueTask<Result<bool, Problem>> HasRightAsync(
         string rightName,
         CancellationToken cancellationToken = default)
     {
-        return Authorisation.HasRightAsync(rightName, cancellationToken);
+        Result<IReadOnlySet<string>, Problem> rights = await GetRightsAsync(cancellationToken);
+        if (rights.IsFaulted)
+        {
+            return rights.Problem;
+        }
+
+        return rights.Value.Contains(rightName);
     }
 
     /// <inheritdoc />
-    public ValueTask<Result<IReadOnlySet<string>, Problem>> GetRightsAsync(
+    public async ValueTask<Result<IReadOnlySet<string>, Problem>> GetRightsAsync(
         CancellationToken cancellationToken = default)
     {
-        return Authorisation.GetRightsAsync(cancellationToken);
+        if (!IsAuthenticated)
+        {
+            return UnauthorizedProblem.Instance;
+        }
+
+        string cacheKey = GetCurrentUserRightsCacheKey();
+
+        (bool cacheExists, string[]? cachedRights)
+            = await Cache.TryGetValueAsync<string[]>(cacheKey, cancellationToken);
+
+        if (cacheExists && cachedRights != null)
+        {
+            return new HashSet<string>(cachedRights, StringComparer.OrdinalIgnoreCase);
+        }
+
+        Result<IReadOnlySet<string>, Problem> rightsResult
+            = await CurrentUserRightsProvider.GetCurrentUserRightsAsync(cancellationToken);
+        if (rightsResult.IsFaulted)
+        {
+            return rightsResult.Problem;
+        }
+
+        string[] rights = rightsResult.Value.ToArray();
+        CacheEntryOptions? cacheOptions = null;
+        bool canCache = true;
+        if (ExpirationTime.HasValue)
+        {
+            TimeSpan remainingLifetime = ExpirationTime.Value - TimeProvider.GetUtcNow();
+            if (remainingLifetime <= TimeSpan.Zero)
+            {
+                canCache = false;
+            }
+            else
+            {
+                cacheOptions = new() { Expiration = remainingLifetime };
+            }
+        }
+
+        if (canCache)
+        {
+            await Cache.SetAsync(cacheKey, rights, cacheOptions, [GachnangCacheTags.AuthRights], cancellationToken);
+        }
+
+        return new HashSet<string>(rights, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <inheritdoc />
-    public ValueTask<Problem?> ValidateRightAsync(string rightName, CancellationToken cancellationToken = default)
+    public async ValueTask<Problem?> ValidateRightAsync(string rightName, CancellationToken cancellationToken = default)
     {
-        return Authorisation.ValidateRightAsync(rightName, cancellationToken);
+        Result<bool, Problem> hasRight = await HasRightAsync(rightName, cancellationToken);
+        if (hasRight.IsFaulted)
+        {
+            return hasRight.Problem;
+        }
+
+        return hasRight.Value ? null : new ForbiddenProblem(rightName);
+    }
+
+    private string GetCurrentUserRightsCacheKey()
+    {
+        string userId = FormatId(UserId?.Value);
+        string tenantId = FormatId(TenantId?.Value);
+        string impersonatorUserId = FormatId(ImpersonatorUserId?.Value);
+        string impersonatorTenantId = FormatId(ImpersonatorTenantId?.Value);
+
+        return
+            $"{nameof(Gachnang)}_{nameof(AuthenticationState)}_CurrentUserRights_{userId}_{tenantId}_{impersonatorUserId}_{impersonatorTenantId}";
+    }
+
+    private static string FormatId(Guid? id)
+    {
+        return id?.ToString("D") ?? "none";
     }
 
     /// <inheritdoc />

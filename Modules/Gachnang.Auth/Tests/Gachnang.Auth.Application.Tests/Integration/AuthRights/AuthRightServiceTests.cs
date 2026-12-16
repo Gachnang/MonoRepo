@@ -1,5 +1,8 @@
 using Gachnang.Auth.AuthRights;
+using Gachnang.Core;
+using Gachnang.Core.Identity;
 using Gachnang.Core.Problems;
+using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Testcontainers;
 using Gachnang.Core.Types;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +33,7 @@ public class AuthRightServiceTests
         await using ServiceProvider serviceProvider
             = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
+        using IDisposable _ = Authenticate(scope.ServiceProvider);
 
         IAuthRightServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthRightServicePrivate>();
         await SeedRightAsync(scope.ServiceProvider, "Existing.Right");
@@ -66,6 +70,7 @@ public class AuthRightServiceTests
         await using ServiceProvider serviceProvider
             = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
+        using IDisposable _ = Authenticate(scope.ServiceProvider);
 
         IAuthRightServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthRightServicePrivate>();
         AuthRight own = await SeedRightAsync(scope.ServiceProvider, "Own.Right");
@@ -105,6 +110,13 @@ public class AuthRightServiceTests
         }
 
         return (await rightManager.GetAuthRightByIdAsync(right.Id, true)).Value!;
+    }
+
+    private static IDisposable Authenticate(IServiceProvider serviceProvider)
+    {
+        IAuthenticationState authenticationState = serviceProvider.GetRequiredService<IAuthenticationState>();
+        return authenticationState.Change(
+            new(AbstractGlobalSetup.CreateClaimsPrincipal(new UserId(Guid.NewGuid()), new TenantId(Guid.NewGuid()))));
     }
 
     /// <summary>Formats the problem of a faulted result for an assertion message.</summary>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Gachnang.Core.Extensions;
 using Gachnang.Core.Identity;
@@ -725,5 +726,290 @@ public class ClaimsPrincipalExtensionsTests
 
         // Assert
         Assert.Empty(result);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetExpirationTime(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns the expiration time when it is present.
+    /// </summary>
+    [Fact(DisplayName = "GetExpirationTime_ShouldReturnExpirationTime_WhenPresent")]
+    public void GetExpirationTime_ShouldReturnExpirationTime_WhenPresent()
+    {
+        // Arrange
+        long expirationUnixTime = 1735689600; // 2025-01-01 00:00:00 UTC
+        List<Claim> claims =
+        [
+            new(
+                GachnangClaimTypes.ExpirationTime,
+                expirationUnixTime.ToString(CultureInfo.InvariantCulture)),
+        ];
+        ClaimsPrincipal claimsPrincipal = new(new ClaimsIdentity(claims));
+
+        // Act
+        DateTimeOffset? result = claimsPrincipal.GetExpirationTime();
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(expirationUnixTime), result.Value);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetExpirationTime(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns null when the expiration time is not present.
+    /// </summary>
+    [Fact(DisplayName = "GetExpirationTime_ShouldReturnNull_WhenNotPresent")]
+    public void GetExpirationTime_ShouldReturnNull_WhenNotPresent()
+    {
+        // Arrange
+        ClaimsPrincipal claimsPrincipal = new(new ClaimsIdentity());
+
+        // Act
+        DateTimeOffset? result = claimsPrincipal.GetExpirationTime();
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetExpirationTime(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns null when the ClaimsPrincipal is null.
+    /// </summary>
+    [Fact(DisplayName = "GetExpirationTime_ShouldReturnNull_WhenClaimsPrincipalIsNull")]
+    public void GetExpirationTime_ShouldReturnNull_WhenClaimsPrincipalIsNull()
+    {
+        // Act
+        DateTimeOffset? result = ClaimsPrincipalExtensions.GetExpirationTime(null);
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetExpirationTime(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns null when the claim value is not a numeric date.
+    /// </summary>
+    [Fact(DisplayName = "GetExpirationTime_ShouldReturnNull_WhenValueIsInvalid")]
+    public void GetExpirationTime_ShouldReturnNull_WhenValueIsInvalid()
+    {
+        // Arrange
+        List<Claim> claims =
+        [
+            new(GachnangClaimTypes.ExpirationTime, "not-a-numeric-date"),
+        ];
+        ClaimsPrincipal claimsPrincipal = new(new ClaimsIdentity(claims));
+
+        // Act
+        DateTimeOffset? result = claimsPrincipal.GetExpirationTime();
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetIssuedAt(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns the issued at time when it is present.
+    /// </summary>
+    [Fact(DisplayName = "GetIssuedAt_ShouldReturnIssuedAt_WhenPresent")]
+    public void GetIssuedAt_ShouldReturnIssuedAt_WhenPresent()
+    {
+        // Arrange
+        long issuedAtUnixTime = 1735603200; // 2024-12-31 00:00:00 UTC
+        List<Claim> claims =
+        [
+            new(
+                GachnangClaimTypes.IssuedAt,
+                issuedAtUnixTime.ToString(CultureInfo.InvariantCulture)),
+        ];
+        ClaimsPrincipal claimsPrincipal = new(new ClaimsIdentity(claims));
+
+        // Act
+        DateTimeOffset? result = claimsPrincipal.GetIssuedAt();
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(issuedAtUnixTime), result.Value);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetIssuedAt(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns null when the issued at time is not present.
+    /// </summary>
+    [Fact(DisplayName = "GetIssuedAt_ShouldReturnNull_WhenNotPresent")]
+    public void GetIssuedAt_ShouldReturnNull_WhenNotPresent()
+    {
+        // Arrange
+        ClaimsPrincipal claimsPrincipal = new(new ClaimsIdentity());
+
+        // Act
+        DateTimeOffset? result = claimsPrincipal.GetIssuedAt();
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetIssuedAt(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns null when the ClaimsPrincipal is null.
+    /// </summary>
+    [Fact(DisplayName = "GetIssuedAt_ShouldReturnNull_WhenClaimsPrincipalIsNull")]
+    public void GetIssuedAt_ShouldReturnNull_WhenClaimsPrincipalIsNull()
+    {
+        // Act
+        DateTimeOffset? result = ClaimsPrincipalExtensions.GetIssuedAt(null);
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetIssuedAt(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns null when the claim value is not a numeric date.
+    /// </summary>
+    [Fact(DisplayName = "GetIssuedAt_ShouldReturnNull_WhenValueIsInvalid")]
+    public void GetIssuedAt_ShouldReturnNull_WhenValueIsInvalid()
+    {
+        // Arrange
+        List<Claim> claims =
+        [
+            new(GachnangClaimTypes.IssuedAt, "not-a-numeric-date"),
+        ];
+        ClaimsPrincipal claimsPrincipal = new(new ClaimsIdentity(claims));
+
+        // Act
+        DateTimeOffset? result = claimsPrincipal.GetIssuedAt();
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetNotBefore(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns the not before time when it is present.
+    /// </summary>
+    [Fact(DisplayName = "GetNotBefore_ShouldReturnNotBefore_WhenPresent")]
+    public void GetNotBefore_ShouldReturnNotBefore_WhenPresent()
+    {
+        // Arrange
+        long notBeforeUnixTime = 1735516800; // 2024-12-30 00:00:00 UTC
+        List<Claim> claims =
+        [
+            new(
+                GachnangClaimTypes.NotBefore,
+                notBeforeUnixTime.ToString(CultureInfo.InvariantCulture)),
+        ];
+        ClaimsPrincipal claimsPrincipal = new(new ClaimsIdentity(claims));
+
+        // Act
+        DateTimeOffset? result = claimsPrincipal.GetNotBefore();
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(notBeforeUnixTime), result.Value);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetNotBefore(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns null when the not before time is not present.
+    /// </summary>
+    [Fact(DisplayName = "GetNotBefore_ShouldReturnNull_WhenNotPresent")]
+    public void GetNotBefore_ShouldReturnNull_WhenNotPresent()
+    {
+        // Arrange
+        ClaimsPrincipal claimsPrincipal = new(new ClaimsIdentity());
+
+        // Act
+        DateTimeOffset? result = claimsPrincipal.GetNotBefore();
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetNotBefore(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns null when the ClaimsPrincipal is null.
+    /// </summary>
+    [Fact(DisplayName = "GetNotBefore_ShouldReturnNull_WhenClaimsPrincipalIsNull")]
+    public void GetNotBefore_ShouldReturnNull_WhenClaimsPrincipalIsNull()
+    {
+        // Act
+        DateTimeOffset? result = ClaimsPrincipalExtensions.GetNotBefore(null);
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetNotBefore(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns null when the claim value is not a numeric date.
+    /// </summary>
+    [Fact(DisplayName = "GetNotBefore_ShouldReturnNull_WhenValueIsInvalid")]
+    public void GetNotBefore_ShouldReturnNull_WhenValueIsInvalid()
+    {
+        // Arrange
+        List<Claim> claims =
+        [
+            new(GachnangClaimTypes.NotBefore, "not-a-numeric-date"),
+        ];
+        ClaimsPrincipal claimsPrincipal = new(new ClaimsIdentity(claims));
+
+        // Act
+        DateTimeOffset? result = claimsPrincipal.GetNotBefore();
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetJwtId(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns the JWT ID when it is present.
+    /// </summary>
+    [Fact(DisplayName = "GetJwtId_ShouldReturnJwtId_WhenPresent")]
+    public void GetJwtId_ShouldReturnJwtId_WhenPresent()
+    {
+        // Arrange
+        const string jwtId = "abc123def456";
+        List<Claim> claims =
+        [
+            new(GachnangClaimTypes.JwtId, jwtId),
+        ];
+        ClaimsPrincipal claimsPrincipal = new(new ClaimsIdentity(claims));
+
+        // Act
+        string? result = claimsPrincipal.GetJwtId();
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(jwtId, result);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetJwtId(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns null when the JWT ID is not present.
+    /// </summary>
+    [Fact(DisplayName = "GetJwtId_ShouldReturnNull_WhenNotPresent")]
+    public void GetJwtId_ShouldReturnNull_WhenNotPresent()
+    {
+        // Arrange
+        ClaimsPrincipal claimsPrincipal = new(new ClaimsIdentity());
+
+        // Act
+        string? result = claimsPrincipal.GetJwtId();
+
+        // Assert
+        Assert.Null(result);
+    }
+
+    /// <summary>
+    ///     Tests the <see cref="ClaimsPrincipalExtensions.GetJwtId(ClaimsPrincipal?)" /> method. Ensures that it
+    ///     returns null when the ClaimsPrincipal is null.
+    /// </summary>
+    [Fact(DisplayName = "GetJwtId_ShouldReturnNull_WhenClaimsPrincipalIsNull")]
+    public void GetJwtId_ShouldReturnNull_WhenClaimsPrincipalIsNull()
+    {
+        // Act
+        string? result = ClaimsPrincipalExtensions.GetJwtId(null);
+
+        // Assert
+        Assert.Null(result);
     }
 }

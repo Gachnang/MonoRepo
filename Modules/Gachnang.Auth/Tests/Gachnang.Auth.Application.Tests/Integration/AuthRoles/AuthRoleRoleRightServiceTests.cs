@@ -1,6 +1,9 @@
 using Gachnang.Auth.AuthRights;
 using Gachnang.Auth.AuthRoles;
+using Gachnang.Core;
+using Gachnang.Core.Identity;
 using Gachnang.Core.Problems;
+using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Testcontainers;
 using Gachnang.Core.Types;
 using Microsoft.Extensions.DependencyInjection;
@@ -141,6 +144,7 @@ public class AuthRoleRoleRightServiceTests
         await using ServiceProvider serviceProvider
             = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
+        using IDisposable _ = Authenticate(scope.ServiceProvider);
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
         IAuthRoleManager roleManager = scope.ServiceProvider.GetRequiredService<IAuthRoleManager>();
@@ -244,6 +248,7 @@ public class AuthRoleRoleRightServiceTests
         await using ServiceProvider serviceProvider
             = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
+        using IDisposable _ = Authenticate(scope.ServiceProvider);
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
         IAuthRoleManager roleManager = scope.ServiceProvider.GetRequiredService<IAuthRoleManager>();
@@ -291,6 +296,7 @@ public class AuthRoleRoleRightServiceTests
         await using ServiceProvider serviceProvider
             = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
+        using IDisposable _ = Authenticate(scope.ServiceProvider);
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
         IAuthRoleManager roleManager = scope.ServiceProvider.GetRequiredService<IAuthRoleManager>();
@@ -399,6 +405,13 @@ public class AuthRoleRoleRightServiceTests
         Assert.DoesNotContain(
             childRights,
             right => string.Equals(right.RightName, parentRight.RightName, StringComparison.Ordinal));
+    }
+
+    private static IDisposable Authenticate(IServiceProvider serviceProvider)
+    {
+        IAuthenticationState authenticationState = serviceProvider.GetRequiredService<IAuthenticationState>();
+        return authenticationState.Change(
+            new(AbstractGlobalSetup.CreateClaimsPrincipal(new UserId(Guid.NewGuid()), new TenantId(Guid.NewGuid()))));
     }
 
     /// <summary>Formats the problem of a faulted result for an assertion message.</summary>

@@ -35,9 +35,9 @@ public static class GlobalSetup
                 sc.AddDbContextForTesting<AuthDbContext>();
 
                 // Integration tests exercise service and persistence logic, not authorisation:
-                // register a permissive IAuthorisation (last registration wins) so services with
-                // ValidateRightAsync calls work without an authenticated test user.
-                sc.AddScoped<IAuthorisation>(_ => new AllowAllAuthorisation());
+                // register a permissive rights provider (last registration wins) so services with
+                // ValidateRightAsync calls work with an authenticated test user.
+                sc.AddScoped<ICurrentUserRightsProvider>(_ => new AllowAllCurrentUserRightsProvider());
                 serviceCollectionConfigure?.Invoke(sc);
             });
 

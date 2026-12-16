@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Gachnang.Core.Identity;
 using Gachnang.Core.StronglyTypedIds;
@@ -136,5 +137,45 @@ public static class ClaimsPrincipalExtensions
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray() ??
             [];
+    }
+
+    /// <summary>Gets the JWT expiration time.</summary>
+    /// <param name="claimsPrincipal">The <see cref="ClaimsPrincipal" /> to get the expiration time from. </param>
+    /// <returns>The expiration time as a <see cref="DateTimeOffset" />, or <see langword="null" /> if not present.</returns>
+    public static DateTimeOffset? GetExpirationTime(this ClaimsPrincipal? claimsPrincipal)
+    {
+        return GetNumericDateClaim(claimsPrincipal, GachnangClaimTypes.ExpirationTime);
+    }
+
+    /// <summary>Gets the JWT issued at time.</summary>
+    /// <param name="claimsPrincipal">The <see cref="ClaimsPrincipal" /> to get the issued at time from. </param>
+    /// <returns>The issued at time as a <see cref="DateTimeOffset" />, or <see langword="null" /> if not present.</returns>
+    public static DateTimeOffset? GetIssuedAt(this ClaimsPrincipal? claimsPrincipal)
+    {
+        return GetNumericDateClaim(claimsPrincipal, GachnangClaimTypes.IssuedAt);
+    }
+
+    /// <summary>Gets the JWT not before time.</summary>
+    /// <param name="claimsPrincipal">The <see cref="ClaimsPrincipal" /> to get the not before time from. </param>
+    /// <returns>The not before time as a <see cref="DateTimeOffset" />, or <see langword="null" /> if not present.</returns>
+    public static DateTimeOffset? GetNotBefore(this ClaimsPrincipal? claimsPrincipal)
+    {
+        return GetNumericDateClaim(claimsPrincipal, GachnangClaimTypes.NotBefore);
+    }
+
+    /// <summary>Gets the JWT ID.</summary>
+    /// <param name="claimsPrincipal">The <see cref="ClaimsPrincipal" /> to get the JWT ID from. </param>
+    /// <returns>The JWT ID as a <see cref="string" />, or <see langword="null" /> if not present.</returns>
+    public static string? GetJwtId(this ClaimsPrincipal? claimsPrincipal)
+    {
+        return claimsPrincipal?.FindFirst(GachnangClaimTypes.JwtId)?.Value;
+    }
+
+    private static DateTimeOffset? GetNumericDateClaim(ClaimsPrincipal? claimsPrincipal, string claimType)
+    {
+        string? value = claimsPrincipal?.FindFirst(claimType)?.Value;
+        return value != null && long.TryParse(value, CultureInfo.InvariantCulture, out long seconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds)
+            : null;
     }
 }

@@ -19,7 +19,8 @@ Layer position and the rules for which layer a type belongs in are in
 | `Types`          | `Result<TValue, TProblem>`, `OrderString`                                                                                     | The return type of every service method and the sort expression used by paged requests.                                 |
 | `Problems`       | `Problem`, `IProblem`, `NotFoundProblem`, `ValidationProblem`, `UnauthorizedProblem`, `ForbiddenProblem`, `ConcurrencyProblem`, `ProblemException` | The failure half of `Result`. Serialises polymorphically, which is what lets a client rebuild the concrete problem.       |
 | `StronglyTypedIds` | `UserId`, `TenantId`, `HistoryId` (`Template.Guid`), `CultureCode` (`Template.String`, with `De`, `It`, `Fr`, `En`)             | No two ids are interchangeable at compile time.                                                                          |
-| `Identity`       | `IAuthenticationState`, `IAuthorisation`, `AuthenticationStateValue`, `GachnangClaimTypes`, `GachnangScopes`, `GachnangRoles` | Who the caller is and whether a right is granted - as interfaces, so implementations live in a higher layer.              |
+| `Identity`       | `IAuthenticationState`, `ICurrentUserRightsProvider`, `AuthenticationStateValue`, `GachnangClaimTypes`, `GachnangScopes`, `GachnangRoles` | Who the caller is and whether a right is granted - as interfaces, so implementations live in a higher layer.              |
+| `Caching`        | `GachnangCacheTags`                                                                                                           | Cache tag names shared between the core and modules; `AuthRights` is the tag Auth uses to invalidate right-related entries. |
 | `Context`        | `IContextValue<TValue>` / `ContextValue<TValue>`, `IContextSwitch<TSwitch>` / `ContextSwitch<TSwitch>`                        | Ambient, async-flow-aware values (the authentication state) and switches (query filters), changed with `using` blocks.    |
 | `Pagination`     | `PagedRequest` (`Skip` 0, `Take` 50, `SortOrder`), `PagedResult<TData>` (`Data`, `TotalCount`)                                 | The one paging shape all list endpoints use.                                                                              |
 | `Localization`   | `Language`, `LocalizationConsts`, `IMultiLingualObject<TTranslation>`, `IObjectTranslation`                                     | Translatable entities; default culture `de`, available `de`, `it`, `fr`, `en`.                                            |
@@ -61,7 +62,9 @@ names. Register them with `AddContextValue<TValue>()` / `AddContextSwitch<TSwitc
 
 `IAuthenticationState` extends `IContextValue<AuthenticationStateValue?>`: the same request can be re-run as another user by
 changing the value, which is how delegated access and impersonation work. `AuthenticationStateValue` carries both
-`ClaimsPrincipalCurrentUser` and the optional `ClaimsPrincipalDelegatedAccess`.
+`ClaimsPrincipalCurrentUser` and the optional `ClaimsPrincipalDelegatedAccess`. The rights methods (`HasRightAsync`,
+`GetRightsAsync`, `ValidateRightAsync`) live on `IAuthenticationState`; its implementation fetches rights through
+`ICurrentUserRightsProvider` and caches successful results.
 
 ## Identity vocabulary
 

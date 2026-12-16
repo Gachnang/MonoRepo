@@ -53,11 +53,13 @@ the link. Management is gated by rights instead, seeded through the Auth migrato
 them happens through the administration. The seed reruns on every runner start, so revoking a seeded right from
 these roles is reverted by the next run.
 
-`ShortUrlService` cannot check the rights yet: its `IAuthorisation` comes from the public auth client, which throws
-`NotImplementedException`; the design for making it read the current user's rights from the Auth module - over the
-contract, cached per group-set, rights kept out of the JWT - is the TODO in
-[Gachnang.Auth/README.md](../Gachnang.Auth/README.md). Until that lands, the audience gate is the only wall of the
-management endpoints.
+`ShortUrlService` does not check the seeded rights yet: it does not inject `IAuthenticationState` and its methods do
+not call `ValidateRightAsync`. The public Auth client registers the current-user rights contract, and
+`AuthenticationState` caches successful results until the JWT expires, but the Auth API client has no caller-token
+authentication or propagation yet, so over HTTP the rights call arrives anonymous (401). Wiring the four `ShortUrls.*`
+checks into `GetPagedListAsync`, `CreateAsync`, `UpdateAsync` and `DeleteAsync`, and implementing Auth client
+authentication, are both open TODOs. Until then, the audience gate is the only wall of the management endpoints. Rights
+stay out of the JWT; it carries the user's roles and the auth rights service resolves the effective set.
 
 ## Tables and relationships
 
@@ -108,8 +110,9 @@ chain (`AddGachnangUrlShortenerApi`, `UseGachnangUrlShortenerApi`) is the refere
 ## TODOs
 
 - [ ] Check the seeded rights in `ShortUrlService`: `GetPagedListAsync`, `CreateAsync`, `UpdateAsync` and
-  `DeleteAsync` each call `_authenticationState.ValidateRightAsync` with their `ShortUrls.*` right - blocked on the
-  client-side `IAuthorisation`, see [Access rights](#access-rights) and
+  `DeleteAsync` must call `_authenticationState.ValidateRightAsync` with their `ShortUrls.*` right. The service does
+  not inject `IAuthenticationState` or call the checks yet, and the public Auth client still needs caller-token
+  authentication before remote right checks can succeed - see [Access rights](#access-rights) and
   [Gachnang.Auth](../Gachnang.Auth/README.md).
 - [ ] No use of the cache infrastructure ([Gachnang.Core.Application](../../Core/Sources/Gachnang.Core.Application/README.md))
   although redirect resolution is a read-only hot path.

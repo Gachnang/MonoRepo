@@ -70,9 +70,5 @@ public static class GachnangClaimTypes
         ImpersonatorTenantId,
         ImpersonatorTenantName,
         SecurityStamp,
-        ExpirationTime,
-        IssuedAt,
-        NotBefore,
-        JwtId,
     ];
 }

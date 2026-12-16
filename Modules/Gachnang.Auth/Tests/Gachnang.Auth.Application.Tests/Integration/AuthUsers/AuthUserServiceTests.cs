@@ -518,10 +518,12 @@ public class AuthUserServiceTests
         // Arrange
         await using ServiceProvider serviceProvider = await GlobalSetup.GetServiceProviderAsync(
             _db.GetUniqueConnectionString(),
-            sc => sc.AddScoped<IAuthorisation>(_ => new DenyAllAuthorisation()));
+            sc => sc.AddScoped<ICurrentUserRightsProvider>(_ => new DenyAllCurrentUserRightsProvider()));
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
+        (AuthUser seededUser, AuthTenant tenant) = await SeedUserInTenantAsync(scope.ServiceProvider);
+        Authenticate(scope.ServiceProvider, seededUser, tenant);
         UserId unknownUserId = new(Guid.NewGuid());
 
         // Act
@@ -534,13 +536,13 @@ public class AuthUserServiceTests
     }
 
     /// <summary>
-    ///     Tests that the token based flows still find a user that belongs to no tenant while the caller stays anonymous,
-    ///     although the very same user stays unreachable through every tenant filtered read.
+    ///     Tests that the token based flows still find a user that belongs to no tenant while the caller is authenticated
+    ///     without a tenant claim, although the very same user stays unreachable through every tenant filtered read.
     /// </summary>
     [Fact(DisplayName = "TokenFlows_FindUserThatTheTenantFilterWouldHide")]
     public async Task TokenFlows_FindUserThatTheTenantFilterWouldHide_Async()
     {
-        // Arrange: a user without any tenant membership and an anonymous caller.
+        // Arrange: a user without any tenant membership and an authenticated caller without a tenant claim.
         await using ServiceProvider serviceProvider
             = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
@@ -549,6 +551,7 @@ public class AuthUserServiceTests
 
         (AuthUser user, string confirmToken, string resetToken)
             = await SeedTenantlessUserWithTokensAsync(scope.ServiceProvider);
+        Authenticate(scope.ServiceProvider, user);
         UserId userId = new(user.Id);
 
         // Act + Assert: the tenant filtered read does not see the user.
@@ -575,7 +578,7 @@ public class AuthUserServiceTests
         // Arrange: every right check is denied and the caller stays anonymous.
         await using ServiceProvider serviceProvider = await GlobalSetup.GetServiceProviderAsync(
             _db.GetUniqueConnectionString(),
-            sc => sc.AddScoped<IAuthorisation>(_ => new DenyAllAuthorisation()));
+            sc => sc.AddScoped<ICurrentUserRightsProvider>(_ => new DenyAllCurrentUserRightsProvider()));
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -708,8 +711,8 @@ public class AuthUserServiceTests
         // Arrange
         await using ServiceProvider serviceProvider = await GlobalSetup.GetServiceProviderAsync(
             _db.GetUniqueConnectionString(),
-            static sc =>
-                sc.AddScoped<IAuthorisation>(_ => new DenyRightAuthorisation(AuthRightsPrivate.AuthTenants.Update)));
+            static sc => sc.AddScoped<ICurrentUserRightsProvider>(_ =>
+                new DenyRightCurrentUserRightsProvider(AuthRightsPrivate.AuthTenants.Update)));
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -886,8 +889,8 @@ public class AuthUserServiceTests
         // Arrange
         await using ServiceProvider serviceProvider = await GlobalSetup.GetServiceProviderAsync(
             _db.GetUniqueConnectionString(),
-            sc => sc.AddScoped<IAuthorisation>(_ =>
-                new DenyRightAuthorisation(AuthRightsPrivate.AuthRoleRights.Create)));
+            sc => sc.AddScoped<ICurrentUserRightsProvider>(_ =>
+                new DenyRightCurrentUserRightsProvider(AuthRightsPrivate.AuthRoleRights.Create)));
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
         IAuthUserServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthUserServicePrivate>();
@@ -946,10 +949,10 @@ public class AuthUserServiceTests
 
     /// <summary>Authenticates the ambient authentication state as <paramref name="user" /> within <paramref name="tenant" />.</summary>
     /// <remarks>The authentication state is an ambient async local value, so it has to be changed inside of the test itself.</remarks>
-    private static void Authenticate(IServiceProvider serviceProvider, AuthUser user, AuthTenant tenant)
+    private static void Authenticate(IServiceProvider serviceProvider, AuthUser user, AuthTenant? tenant = null)
     {
         IAuthenticationState authenticationState = serviceProvider.GetRequiredService<IAuthenticationState>();
-        authenticationState.Change(new(AbstractGlobalSetup.CreateClaimsPrincipal(new(user.Id), tenant.Id)));
+        authenticationState.Change(new(AbstractGlobalSetup.CreateClaimsPrincipal(new(user.Id), tenant?.Id)));
     }
 
     /// <summary>Formats the problem of a faulted result for an assertion message.</summary>
@@ -993,56 +996,32 @@ public class AuthUserServiceTests
         Assert.Equal(invalidToken.Problem.Detail, unknownId.Problem.Detail);
     }
 
-    /// <summary>Test double that denies one named right and allows every other one.</summary>
-    private sealed class DenyRightAuthorisation(string deniedRight) : IAuthorisation
+    /// <summary>Test double that denies one named right and allows every other Auth right.</summary>
+    private sealed class DenyRightCurrentUserRightsProvider(string deniedRight) : ICurrentUserRightsProvider
     {
-        /// <inheritdoc />
-        public ValueTask<Result<bool, Problem>> HasRightAsync(
-            string rightName,
-            CancellationToken cancellationToken = default)
-        {
-            return new(!string.Equals(rightName, deniedRight, StringComparison.Ordinal));
-        }
+        private readonly IReadOnlySet<string> _rights = AuthRightsPublic
+            .AllRights()
+            .Concat(AuthRightsPrivate.AllRights())
+            .Where(right => !string.Equals(right, deniedRight, StringComparison.Ordinal))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         /// <inheritdoc />
-        public ValueTask<Result<IReadOnlySet<string>, Problem>> GetRightsAsync(
+        public ValueTask<Result<IReadOnlySet<string>, Problem>> GetCurrentUserRightsAsync(
             CancellationToken cancellationToken = default)
         {
-            return new(new HashSet<string>(StringComparer.Ordinal));
-        }
-
-        /// <inheritdoc />
-        public ValueTask<Problem?> ValidateRightAsync(string rightName, CancellationToken cancellationToken = default)
-        {
-            return new(
-                string.Equals(rightName, deniedRight, StringComparison.Ordinal)
-                    ? new ForbiddenProblem(rightName)
-                    : null);
+            return new(new Result<IReadOnlySet<string>, Problem>(_rights));
         }
     }
 
     /// <summary>Test double that denies every right check.</summary>
-    private sealed class DenyAllAuthorisation : IAuthorisation
+    private sealed class DenyAllCurrentUserRightsProvider : ICurrentUserRightsProvider
     {
         /// <inheritdoc />
-        public ValueTask<Result<bool, Problem>> HasRightAsync(
-            string rightName,
+        public ValueTask<Result<IReadOnlySet<string>, Problem>> GetCurrentUserRightsAsync(
             CancellationToken cancellationToken = default)
         {
-            return new(false);
-        }
-
-        /// <inheritdoc />
-        public ValueTask<Result<IReadOnlySet<string>, Problem>> GetRightsAsync(
-            CancellationToken cancellationToken = default)
-        {
-            return new(new HashSet<string>(StringComparer.Ordinal));
-        }
-
-        /// <inheritdoc />
-        public ValueTask<Problem?> ValidateRightAsync(string rightName, CancellationToken cancellationToken = default)
-        {
-            return new(new ForbiddenProblem(rightName));
+            return new(
+                new Result<IReadOnlySet<string>, Problem>(new HashSet<string>(StringComparer.OrdinalIgnoreCase)));
         }
     }
 }

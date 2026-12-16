@@ -9,7 +9,6 @@ using Gachnang.Auth.AuthTenants;
 using Gachnang.Auth.AuthTokens;
 using Gachnang.Auth.AuthUsers;
 using Gachnang.Auth.Contexts;
-using Gachnang.Auth.Identity;
 using Gachnang.Auth.Shedulers;
 using Gachnang.Core;
 using Gachnang.Core.Extensions;
@@ -280,8 +279,8 @@ public static class ServiceRegistrationAuthApplication
             .AddScoped<AuthTenantService>()
             .AddForward<IAuthTenantServicePrivate, AuthTenantService>()
 
-            // services 
-            .AddScoped<IAuthorisation, Authorisation>();
+            // services
+            .AddScoped<ICurrentUserRightsProvider, CurrentUserRightsProvider>();
     }
 
     private static X509Certificate2 GetCertificate(string path, string? key)

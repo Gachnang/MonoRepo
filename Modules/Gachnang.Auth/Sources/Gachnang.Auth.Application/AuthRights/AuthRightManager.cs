@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Gachnang.Auth.AuthRoles;
+using Gachnang.Core.Caching;
 using Gachnang.Core.Common;
 using Gachnang.Core.Entities;
 using Gachnang.Core.Extensions;
@@ -14,7 +15,7 @@ namespace Gachnang.Auth.AuthRights;
 internal sealed class AuthRightManager : IAuthRightManager
 {
     /// <summary>Cache tag reused for all right related queries. Allows to clear all right related caches when rights change.</summary>
-    private static readonly string[] CacheTagRights = [$"{nameof(Gachnang)}_{nameof(Auth)}_Rights"];
+    private static readonly string[] CacheTagRights = [GachnangCacheTags.AuthRights];
 
     private readonly ILookupNormalizer _normalizer;
     private readonly IAuthUnitOfWork _unitOfWork;

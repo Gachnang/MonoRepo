@@ -64,8 +64,11 @@ scope shares one buffer - which is the point.
 claim names in `GachnangClaimTypes` are interpreted. `IsAuthenticated` is annotated
 `[MemberNotNullWhen(true, nameof(UserId), nameof(UserName))]`, so the compiler enforces the check before the id is used.
 
-Authorisation (`HasRightAsync`, `GetRightsAsync`, `ValidateRightAsync`) is resolved from `IAuthorisation` lazily through
-the service provider, which keeps this project independent of any concrete rights store - the module supplies it.
+The rights checks (`HasRightAsync`, `GetRightsAsync`, `ValidateRightAsync`) are part of `IAuthenticationState`.
+`AuthenticationState` lazily resolves `ICurrentUserRightsProvider`, `ICache` and `TimeProvider`; it caches successful
+rights per user, tenant and impersonator identity until the JWT expiration (or the cache default TTL when `exp` is
+absent), tagged with `GachnangCacheTags.AuthRights` so Auth invalidations clear the entries. Faults are not cached and
+unauthenticated callers receive `UnauthorizedProblem`.
 
 `Change(newValue)` gives the "run the rest of this block as another user" primitive used by background jobs and
 delegated access; the returned `IDisposable` restores the previous value.

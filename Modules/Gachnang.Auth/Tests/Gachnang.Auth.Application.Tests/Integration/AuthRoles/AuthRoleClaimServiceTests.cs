@@ -2,8 +2,10 @@ using System.Collections.Immutable;
 using System.Security.Claims;
 using Gachnang.Auth.AuthRoles;
 using Gachnang.Auth.AuthUsers;
+using Gachnang.Core;
 using Gachnang.Core.Identity;
 using Gachnang.Core.Problems;
+using Gachnang.Core.StronglyTypedIds;
 using Gachnang.Core.Testcontainers;
 using Gachnang.Core.Types;
 using Microsoft.AspNetCore.Identity;
@@ -33,6 +35,7 @@ public class AuthRoleClaimServiceTests
         await using ServiceProvider serviceProvider
             = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
+        using IDisposable _ = Authenticate(scope.ServiceProvider);
 
         IAuthRoleServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthRoleServicePrivate>();
         AuthRoleId roleId = new((await SeedRoleAsync(scope.ServiceProvider)).Id);
@@ -69,6 +72,7 @@ public class AuthRoleClaimServiceTests
         await using ServiceProvider serviceProvider
             = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
+        using IDisposable _ = Authenticate(scope.ServiceProvider);
 
         IAuthRoleServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthRoleServicePrivate>();
         AuthRoleId roleId = new((await SeedRoleAsync(scope.ServiceProvider)).Id);
@@ -101,6 +105,7 @@ public class AuthRoleClaimServiceTests
         await using ServiceProvider serviceProvider
             = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
+        using IDisposable _ = Authenticate(scope.ServiceProvider);
 
         IAuthRoleServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthRoleServicePrivate>();
         AuthRoleId roleId = new((await SeedRoleAsync(scope.ServiceProvider)).Id);
@@ -125,6 +130,7 @@ public class AuthRoleClaimServiceTests
         await using ServiceProvider serviceProvider
             = await GlobalSetup.GetServiceProviderAsync(_db.GetUniqueConnectionString());
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
+        using IDisposable _ = Authenticate(scope.ServiceProvider);
 
         IAuthUnitOfWork uow = scope.ServiceProvider.GetRequiredService<IAuthUnitOfWork>();
         IAuthUserManager userManager = scope.ServiceProvider.GetRequiredService<IAuthUserManager>();
@@ -175,9 +181,10 @@ public class AuthRoleClaimServiceTests
         // Arrange
         await using ServiceProvider serviceProvider = await GlobalSetup.GetServiceProviderAsync(
             _db.GetUniqueConnectionString(),
-            sc => sc.AddScoped<IAuthorisation>(_ => new DenyAllAuthorisation()));
+            sc => sc.AddScoped<ICurrentUserRightsProvider>(_ => new DenyAllCurrentUserRightsProvider()));
         await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
+        using IDisposable _ = Authenticate(scope.ServiceProvider);
         IAuthRoleServicePrivate service = scope.ServiceProvider.GetRequiredService<IAuthRoleServicePrivate>();
         AuthRoleId roleId = new(Guid.NewGuid());
 
@@ -212,6 +219,13 @@ public class AuthRoleClaimServiceTests
         return role;
     }
 
+    private static IDisposable Authenticate(IServiceProvider serviceProvider)
+    {
+        IAuthenticationState authenticationState = serviceProvider.GetRequiredService<IAuthenticationState>();
+        return authenticationState.Change(
+            new(AbstractGlobalSetup.CreateClaimsPrincipal(new UserId(Guid.NewGuid()), new TenantId(Guid.NewGuid()))));
+    }
+
     private static string Message<T>(Result<T, Problem> result)
     {
         return result.IsFaulted
@@ -220,27 +234,14 @@ public class AuthRoleClaimServiceTests
     }
 
     /// <summary>Test double that denies every right check.</summary>
-    private sealed class DenyAllAuthorisation : IAuthorisation
+    private sealed class DenyAllCurrentUserRightsProvider : ICurrentUserRightsProvider
     {
         /// <inheritdoc />
-        public ValueTask<Result<bool, Problem>> HasRightAsync(
-            string rightName,
+        public ValueTask<Result<IReadOnlySet<string>, Problem>> GetCurrentUserRightsAsync(
             CancellationToken cancellationToken = default)
         {
-            return new(false);
-        }
-
-        /// <inheritdoc />
-        public ValueTask<Result<IReadOnlySet<string>, Problem>> GetRightsAsync(
-            CancellationToken cancellationToken = default)
-        {
-            return new(new HashSet<string>(StringComparer.Ordinal));
-        }
-
-        /// <inheritdoc />
-        public ValueTask<Problem?> ValidateRightAsync(string rightName, CancellationToken cancellationToken = default)
-        {
-            return new(new ForbiddenProblem(rightName));
+            return new(
+                new Result<IReadOnlySet<string>, Problem>(new HashSet<string>(StringComparer.OrdinalIgnoreCase)));
         }
     }
 }
